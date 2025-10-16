@@ -25,7 +25,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\EzTrip.Api\EzTrip.Api.csproj" />
     <ProjectReference Include="..\..\src\Modules\Trips\Trips.Infrastructure\Trips.Infrastructure.csproj" />
-    <ProjectReference Include="..\..\src\SharedKernel\SharedKernel.csproj" />
   </ItemGroup>
 
 </Project>

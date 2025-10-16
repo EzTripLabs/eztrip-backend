@@ -1,5 +1,5 @@
-﻿using MediatR;
+﻿using Trips.Application.Abstractions;
 
 namespace Trips.Application.FeatureName.Commands.CreateFeatureName;
 
-public record FeatureNameCommand() : IRequest<Guid>;
+public record CreateFeatureNameCommand() : ICommand<Guid>;

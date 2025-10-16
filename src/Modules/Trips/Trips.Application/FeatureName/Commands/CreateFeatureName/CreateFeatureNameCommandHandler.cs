@@ -1,8 +1,8 @@
-﻿using MediatR;
+﻿using Trips.Application.Abstractions;
 
 namespace Trips.Application.FeatureName.Commands.CreateFeatureName;
 
-public class CreateFeatureNameHandler() : IRequestHandler<CreateFeatureNameCommand, Guid>
+public class CreateFeatureNameCommandHandler() : ICommandHandler<CreateFeatureNameCommand, Guid>
 {
 	public async Task<Guid> Handle(CreateFeatureNameCommand command, CancellationToken cancellationToken)
 	{

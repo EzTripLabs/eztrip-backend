@@ -17,7 +17,6 @@
   <ItemGroup>
     <ProjectReference Include="..\Modules\Trips\Trips.Application\Trips.Application.csproj" />
     <ProjectReference Include="..\Modules\Trips\Trips.Infrastructure\Trips.Infrastructure.csproj" />
-    <ProjectReference Include="..\SharedKernel\SharedKernel.csproj" />
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,5 @@
-﻿using MediatR;
+﻿using Trips.Application.Abstractions;
 
 namespace Trips.Application.FeatureName.Queries.GetFeatureName;
 
-public record GetFeatureNameQuery() : IRequest<string[]>;
+public record GetFeatureNameQuery() : IQuery<string[]>;

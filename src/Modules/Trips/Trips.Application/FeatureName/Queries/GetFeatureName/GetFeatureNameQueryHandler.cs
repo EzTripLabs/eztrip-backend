@@ -1,8 +1,8 @@
-﻿using MediatR;
+﻿using Trips.Application.Abstractions;
 
 namespace Trips.Application.FeatureName.Queries.GetFeatureName;
 
-public class GetFeatureNameHandler() : IRequestHandler<GetFeatureNameQuery, string[]>
+public class GetFeatureNameQueryHandler() : IQueryHandler<GetFeatureNameQuery, string[]>
 {
 	public async Task<string[]> Handle(GetFeatureNameQuery command, CancellationToken cancellationToken)
 	{
