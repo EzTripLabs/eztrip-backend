@@ -51,9 +51,8 @@ app.MapGet("/", () =>
 app.Run();
 
 
-// TODO: Criar estrutura de pastas do dominio
 // TODO: Documentar regras de codigo para Use Cases / Application Layer
-// TODO: Criar testes de arquitetura para garantir nomenclatura e referencias entre projetos
+
 // TODO: Adicionar o docker-compose para subir os serviçoes essenciais (Ex: BD)
 // TODO: Adicionar exemplo de na camada de Infrastructure
 // TODO: Iniciar com um UnitOfWork base
