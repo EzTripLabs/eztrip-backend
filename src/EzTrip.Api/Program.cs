@@ -14,6 +14,8 @@ builder.Host.UseSerilog((context, loggerConfig) =>
 	loggerConfig.ReadFrom.Configuration(context.Configuration)
 );
 
+builder.Services.AddControllers();
+
 builder.Services
 	.AddDatabase(builder.Configuration)
 	.AddApplication()
@@ -40,20 +42,11 @@ app.UseSerilogRequestLogging(options =>
 app.AddMiddlewares();
 app.UseDevSwagger();
 app.UseHttpsRedirection();
-
-app.MapGet("/", () =>
-{
-	return "Hello World!";
-})
-.WithTags("A", "B")
-.WithOpenApi();
+app.MapControllers();
 
 app.Run();
 
 
-// TODO: Documentar regras de codigo para Use Cases / Application Layer
-
 // TODO: Adicionar o docker-compose para subir os serviçoes essenciais (Ex: BD)
-// TODO: Adicionar exemplo de na camada de Infrastructure
-// TODO: Iniciar com um UnitOfWork base
+
 // TODO: Verificar configuração do SignalR
