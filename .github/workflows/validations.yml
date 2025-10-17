@@ -14,11 +14,6 @@ jobs:
         with:
           fetch-depth: 0 # histórico completo, essencial para comparação de branches
 
-      - name: Setup .NET 8
-        uses: actions/setup-dotnet@v3
-        with:
-          dotnet-version: "8.0.x"
-
       - name: Ensure branch is up-to-date with main
         run: |
           git fetch origin main
@@ -28,6 +23,11 @@ jobs:
             echo "Your branch is not up-to-date with main. Please merge/rebase main first."
             exit 1
           fi
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: "8.0.x"
 
       - name: Restore dependencies
         run: dotnet restore
