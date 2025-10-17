@@ -1,0 +1,23 @@
+# --- Ignore build outputs ---
+**/bin/
+**/obj/
+
+
+# --- Ignore local tools & secrets ---
+.vs/
+.vscode/
+.idea/
+.env
+.env.*
+
+# --- Ignore Git & Docker meta ---
+.git
+.gitignore
+.dockerignore
+.editorconfig
+Dockerfile
+docker-compose.yml
+LICENSE
+
+.github/
+tests/

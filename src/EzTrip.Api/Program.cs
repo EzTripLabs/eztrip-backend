@@ -6,8 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Configuration
 	.SetBasePath(Directory.GetCurrentDirectory())
-	.AddJsonFile("Properties/appsettings.json", optional: false, reloadOnChange: true)
-	.AddJsonFile($"Properties/appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
+	.AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+	.AddJsonFile($"appsettings.{builder.Environment.EnvironmentName}.json", optional: true, reloadOnChange: true)
 	.AddEnvironmentVariables();
 
 builder.Host.UseSerilog((context, loggerConfig) =>
@@ -33,7 +33,7 @@ app.UseSerilogRequestLogging(options =>
 		if (ex != null || status >= 400)
 			return LogEventLevel.Error;
 
-		// Caso contrário -> Info
+		// Caso contrï¿½rio -> Info
 		return LogEventLevel.Information;
 	};
 });
@@ -45,8 +45,3 @@ app.UseHttpsRedirection();
 app.MapControllers();
 
 app.Run();
-
-
-// TODO: Adicionar o docker-compose para subir os serviçoes essenciais (Ex: BD)
-
-// TODO: Verificar configuração do SignalR
