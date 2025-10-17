@@ -11,6 +11,8 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
+        with:
+          fetch-depth: 0 # histórico completo, essencial para comparação de branches
 
       - name: Setup .NET 8
         uses: actions/setup-dotnet@v3
@@ -20,6 +22,8 @@ jobs:
       - name: Ensure branch is up-to-date with main
         run: |
           git fetch origin main
+          git fetch origin '+refs/heads/*:refs/remotes/origin/*'
+          git checkout ${{ github.head_ref }}
           if [ $(git rev-list --left-only --count origin/main...HEAD) -ne 0 ]; then
             echo "Your branch is not up-to-date with main. Please merge/rebase main first."
             exit 1
