@@ -1,0 +1,35 @@
+name: PR validation
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Setup .NET 8
+        uses: actions/setup-dotnet@v3
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Ensure branch is up-to-date with main
+        run: |
+          git fetch origin main
+          if [ $(git rev-list --left-only --count origin/main...HEAD) -ne 0 ]; then
+            echo "Your branch is not up-to-date with main. Please merge/rebase main first."
+            exit 1
+          fi
+
+      - name: Restore dependencies
+        run: dotnet restore
+
+      - name: Build solution
+        run: dotnet build --no-restore --configuration Release
+
+      - name: Run tests
+        run: dotnet test --no-build --verbosity normal --configuration Release
