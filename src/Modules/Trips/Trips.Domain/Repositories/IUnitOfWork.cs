@@ -1,0 +1,12 @@
+﻿using System.Data;
+
+namespace Trips.Domain.Repositories;
+
+public interface IUnitOfWork
+{
+	IDbConnection GetConnection();
+	IDbTransaction StartTransaction();
+	IUnitOfWork WithTransaction(IDbTransaction transaction = null);
+
+	public IExampleRepository ExampleRepository { get; }
+}

@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:18
+    networks:
+      - backend
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: eztrip
+    ports:
+      - 5432:5432
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  api:
+    image: eztrip-api:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    networks:
+      - backend
+    depends_on:
+      - postgres
+    ports:
+      - "5000:5000"
+    environment:
+      ConnectionStrings__PostgreSql: Host=postgres;Port=5432;Database=eztrip;Username=postgres;Password=postgres
+
+networks:
+  backend:
+    driver: bridge
+
+volumes:
+  pgdata:
+  
