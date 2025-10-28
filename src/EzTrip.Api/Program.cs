@@ -18,8 +18,10 @@ builder.Services.AddControllers();
 
 builder.Services
 	.AddDatabase(builder.Configuration)
-	.AddApplication()
-	.AddSwagger();
+	.AddMigrations(builder.Configuration)
+	.AddMediator()
+	.AddSwagger()
+	.AddDependencyInjection();
 
 var app = builder.Build();
 
@@ -38,7 +40,7 @@ app.UseSerilogRequestLogging(options =>
 	};
 });
 
-//app.RunMigrations();
+app.RunMigrations();
 app.AddMiddlewares();
 app.UseDevSwagger();
 app.UseHttpsRedirection();
