@@ -62,4 +62,10 @@ public class Account : Entity
 		RefreshToken = refreshToken;
 		RefreshTokenExpiresAt = refreshTokenExpiresAt;
 	}
+
+	public void ClearRefreshToken()
+	{
+		RefreshToken = null;
+		RefreshTokenExpiresAt = null;
+	}
 }

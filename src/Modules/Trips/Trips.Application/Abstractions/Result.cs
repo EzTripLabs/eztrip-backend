@@ -15,6 +15,8 @@ public class Result
 	public static Result Failure(Error error) => new(false, [error]);
 	public static Result Failure(string errorMessage) => new(false, [new Error(errorMessage)]);
 	public static Result Failure(string errorMessage, object errorMessageValues) => new(false, [new Error(errorMessage, errorMessageValues)]);
+
+	public static implicit operator Result(string errorMessage) => Result.Failure(errorMessage);
 }
 
 public class Result<TData>

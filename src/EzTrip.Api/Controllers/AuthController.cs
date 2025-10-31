@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Abstractions;
 using Trips.Application.Auth.Commands.LoginCommand;
+using Trips.Application.Auth.Commands.LogoutCommand;
 using Trips.Application.Auth.Commands.RefreshCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
 
@@ -51,8 +52,9 @@ public class AuthController : ControllerBase
 	public async Task<IActionResult> Refresh()
 	{
 		var refreshToken = Request.Cookies["refreshToken"];
-		if (string.IsNullOrEmpty(refreshToken))
-			return Unauthorized("Missing refresh token");
+
+		if (string.IsNullOrWhiteSpace(refreshToken))
+			return Unauthorized(Result.Failure("Missing refresh token"));
 
 		var command = new RefreshCommand(refreshToken);
 		var result = await mediator.Send(command).ConfigureAwait(false);
@@ -63,6 +65,26 @@ public class AuthController : ControllerBase
 		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
 
 		return Ok(new AuthResponse(result.Data.AccessToken, result.Data.User));
+	}
+
+	[HttpPost("logout")]
+	public async Task<IActionResult> Logout()
+	{
+		var refreshToken = Request.Cookies["refreshToken"];
+
+		if (string.IsNullOrEmpty(refreshToken))
+			return BadRequest(Result.Failure("No refresh token found"));
+
+		var command = new LogoutCommand(refreshToken);
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		// Sempre apaga o cookie local
+		Response.Cookies.Delete("refreshToken");
+
+		if (!result.IsSuccess)
+			return BadRequest(result);
+
+		return Ok();
 	}
 
 	private CookieOptions BuildRefreshTokenCookieOptions()
