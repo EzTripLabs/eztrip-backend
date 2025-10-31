@@ -3,6 +3,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Abstractions;
 using Trips.Application.Auth.Commands.LoginCommand;
+using Trips.Application.Auth.Commands.RefreshCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
 
 namespace EzTrip.Api.Controllers;
@@ -30,7 +31,7 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("login")]
-	[ProducesDefaultResponseType(typeof(Result<LoginCommandResponse>))]
+	[ProducesDefaultResponseType(typeof(Result<AuthResponse>))]
 	public async Task<IActionResult> Login([FromBody] LoginRequest request)
 	{
 		var command = new LoginCommand(request.Email, request.Password);
@@ -39,6 +40,25 @@ public class AuthController : ControllerBase
 
 		if (!result.IsSuccess)
 			return BadRequest(result);
+
+		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
+
+		return Ok(new AuthResponse(result.Data.AccessToken, result.Data.User));
+	}
+
+	[HttpPost("refresh")]
+	[ProducesDefaultResponseType(typeof(Result<AuthResponse>))]
+	public async Task<IActionResult> Refresh()
+	{
+		var refreshToken = Request.Cookies["refreshToken"];
+		if (string.IsNullOrEmpty(refreshToken))
+			return Unauthorized("Missing refresh token");
+
+		var command = new RefreshCommand(refreshToken);
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return Unauthorized(result);
 
 		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
 

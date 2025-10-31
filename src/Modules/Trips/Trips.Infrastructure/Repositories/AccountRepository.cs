@@ -67,6 +67,31 @@ public class AccountRepository : IAccountRepository
 		return dao.Export();
 	}
 
+	public async Task<Account> FindUniqueByRefreshToken(string refreshToken)
+	{
+		var sql = @"
+			SELECT
+				a.id,
+				a.user_id,
+				a.email,
+				a.password_hash,
+				a.refresh_token,
+				a.refresh_token_expires_at,
+				a.active,
+				a.created_at,
+				a.updated_at
+			FROM accounts a
+			WHERE a.refresh_token = @refreshToken
+		";
+
+		var dao = await connection.QuerySingleOrDefaultAsync<AccountDao>(sql, new { refreshToken }, transaction).ConfigureAwait(false);
+
+		if (dao is null)
+			return null;
+
+		return dao.Export();
+	}
+
 	public async Task Insert(Account account)
 	{
 		var dao = AccountDao.FromEntitie(account);
