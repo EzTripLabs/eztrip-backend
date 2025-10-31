@@ -1,0 +1,67 @@
+﻿using System.Data;
+using FluentMigrator.Runner;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+using EzTrip.Api.Extensions;
+using FluentMigrator.Runner.Processors;
+
+namespace Tests.Integration.Abstractions;
+
+public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+	private readonly PostgreSqlContainer dbContainer = new PostgreSqlBuilder().WithImage("postgres:18").Build();
+
+	protected override void ConfigureWebHost(IWebHostBuilder builder)
+	{
+		builder.ConfigureAppConfiguration((context, configBuilder) =>
+		{
+			var testConfig = new Dictionary<string, string?>
+			{
+				["ConnectionStrings:PostgreSql"] = dbContainer.GetConnectionString(),
+			};
+
+			configBuilder.AddInMemoryCollection(testConfig);
+		});
+
+		builder.ConfigureTestServices(services =>
+		{
+			List<Type> serviceTypesToRemove = [typeof(IDbConnection), typeof(IMigrationRunner)];
+
+			var serviceDescriptorsToRemove = services.Where(
+				s => serviceTypesToRemove.Contains(s.ServiceType)
+			).ToList();
+
+			foreach (var serviceDescriptorToRemove in serviceDescriptorsToRemove)
+				services.Remove(serviceDescriptorToRemove);
+
+			var sp = services.BuildServiceProvider();
+			var configuration = sp.GetRequiredService<IConfiguration>();
+
+			if (configuration is not null)
+			{
+				services.AddDatabase(configuration);
+				services.AddMigrations(configuration);
+			}
+
+			// Necessário para a Migration rodar sem erros
+			services.Configure<SelectingProcessorAccessorOptions>(options =>
+			{
+				options.ProcessorId = "PostgreSQL";
+			});
+		});
+	}
+
+	public async Task InitializeAsync()
+	{
+		await dbContainer.StartAsync();
+	}
+
+	public async Task DisposeAsync()
+	{
+		await dbContainer.StopAsync();
+	}
+}

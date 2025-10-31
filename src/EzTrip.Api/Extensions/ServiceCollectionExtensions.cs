@@ -7,7 +7,7 @@ using Trips.Infrastructure.Repositories;
 
 namespace EzTrip.Api.Extensions;
 
-internal static class ServiceCollectionExtensions
+public static class ServiceCollectionExtensions
 {
 	public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration config)
 	{
