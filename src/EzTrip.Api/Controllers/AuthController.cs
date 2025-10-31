@@ -40,6 +40,21 @@ public class AuthController : ControllerBase
 		if (!result.IsSuccess)
 			return BadRequest(result);
 
-		return Ok(result);
+		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
+
+		return Ok(new AuthResponse(result.Data.AccessToken, result.Data.User));
+	}
+
+	private CookieOptions BuildRefreshTokenCookieOptions()
+	{
+		bool isProd = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
+
+		return new CookieOptions
+		{
+			HttpOnly = true,
+			Secure = isProd,
+			SameSite = isProd ? SameSiteMode.Strict : SameSiteMode.Lax,
+			Expires = DateTime.UtcNow.AddDays(7)
+		};
 	}
 }

@@ -37,6 +37,6 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, Result<LoginCom
 
 		await unitOfWork.AccountRepository.Update(account).ConfigureAwait(false);
 
-		return Result<LoginCommandResponse>.Success(new LoginCommandResponse(accessToken, refreshToken.token));
+		return Result<LoginCommandResponse>.Success(new LoginCommandResponse(accessToken, refreshToken.token, user));
 	}
 }
