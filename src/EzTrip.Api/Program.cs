@@ -21,7 +21,8 @@ builder.Services
 	.AddMigrations(builder.Configuration)
 	.AddMediator()
 	.AddSwagger()
-	.AddDependencyInjection(builder.Configuration);
+	.AddDependencyInjection(builder.Configuration)
+	.AddJwtAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
@@ -42,6 +43,8 @@ app.UseSerilogRequestLogging(options =>
 
 app.RunMigrations();
 app.AddMiddlewares();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseDevSwagger();
 app.UseHttpsRedirection();
 app.MapControllers();

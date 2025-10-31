@@ -1,5 +1,8 @@
 ﻿using System.Data;
+using System.Text;
 using FluentMigrator.Runner;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.IdentityModel.Tokens;
 using Npgsql;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
@@ -49,6 +52,33 @@ public static class ServiceCollectionExtensions
 	{
 		services.AddEndpointsApiExplorer();
 		services.AddSwaggerGen();
+
+		return services;
+	}
+
+	public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration config)
+	{
+		JwtSettings jwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>();
+
+		services
+			.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+			.AddJwtBearer(options =>
+			{
+				options.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuer = true,
+					ValidateAudience = true,
+					ValidateLifetime = true,
+					ValidateIssuerSigningKey = true,
+
+					ValidIssuer = jwtSettings?.Issuer,
+					ValidAudience = jwtSettings?.Audience,
+					IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecretKey)),
+					ClockSkew = TimeSpan.Zero
+				};
+			});
+
+		services.AddAuthorization();
 
 		return services;
 	}
