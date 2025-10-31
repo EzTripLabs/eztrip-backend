@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using FluentMigrator.Runner;
 using Npgsql;
+using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Infrastructure.Repositories;
@@ -51,10 +52,13 @@ public static class ServiceCollectionExtensions
 
 		return services;
 	}
-	
-	public static IServiceCollection AddDependencyInjection(this IServiceCollection services)
+
+	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
+		services.AddScoped<TokenService>();
 
 		return services;
 	}

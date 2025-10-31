@@ -56,4 +56,10 @@ public class Account : Entity
 
 		return account;
 	}
+
+	public void UpdateRefreshToken(string refreshToken, DateTime refreshTokenExpiresAt)
+	{
+		RefreshToken = refreshToken;
+		RefreshTokenExpiresAt = refreshTokenExpiresAt;
+	}
 }

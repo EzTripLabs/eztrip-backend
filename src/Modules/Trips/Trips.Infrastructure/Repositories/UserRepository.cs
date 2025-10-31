@@ -40,6 +40,30 @@ public class UserRepository : IUserRepository
 		return dao.Export();
 	}
 
+	public async Task<User> FindByAccountId(Guid accountId)
+	{
+		var sql = @"
+			SELECT
+				u.id,
+				u.name,
+				u.avatar_path,
+				u.avatar_color,
+				u.active,
+				u.created_at,
+				u.updated_at
+			FROM accounts a
+			INNER JOIN users u ON u.id = a.user_id
+			WHERE a.id = @accountId AND a.active is true
+		";
+
+		var dao = await connection.QueryFirstOrDefaultAsync<UserDao>(sql, new { accountId }, transaction).ConfigureAwait(false);
+
+		if (dao is null)
+			return null;
+
+		return dao.Export();
+	}
+
 	public async Task Insert(User user)
 	{
 		var dao = UserDao.FromEntitie(user);

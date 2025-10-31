@@ -2,6 +2,7 @@
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Abstractions;
+using Trips.Application.Auth.Commands.LoginCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
 
 namespace EzTrip.Api.Controllers;
@@ -19,6 +20,20 @@ public class AuthController : ControllerBase
 	public async Task<IActionResult> Register([FromBody] RegisterRequest request)
 	{
 		var command = new RegisterCommand(request.Name, request.Email, request.Password);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(result);
+
+		return Ok(result);
+	}
+
+	[HttpPost("login")]
+	[ProducesDefaultResponseType(typeof(Result<LoginCommandResponse>))]
+	public async Task<IActionResult> Login([FromBody] LoginRequest request)
+	{
+		var command = new LoginCommand(request.Email, request.Password);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
 

@@ -21,7 +21,7 @@ builder.Services
 	.AddMigrations(builder.Configuration)
 	.AddMediator()
 	.AddSwagger()
-	.AddDependencyInjection();
+	.AddDependencyInjection(builder.Configuration);
 
 var app = builder.Build();
 
