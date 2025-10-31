@@ -6,22 +6,23 @@ using Trips.Domain.Repositories;
 
 namespace Trips.Application.Auth.Commands.RegisterCommand;
 
-public class RegisterCommandHandler : ICommandHandler<RegisterCommand, Response<Guid>>
+public class RegisterCommandHandler : ICommandHandler<RegisterCommand, Result<Guid>>
 {
 	private readonly ILogger logger;
 	private readonly IUnitOfWork unitOfWork;
+
 	public RegisterCommandHandler(ILogger<RegisterCommandHandler> logger, IUnitOfWork unitOfWork)
 	{
 		this.logger = logger;
 		this.unitOfWork = unitOfWork;
 	}
 
-	public async Task<Response<Guid>> Handle(RegisterCommand request, CancellationToken cancellationToken)
+	public async Task<Result<Guid>> Handle(RegisterCommand request, CancellationToken cancellationToken)
 	{
 		var accountWithSameEmail = await unitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
 
 		if (accountWithSameEmail is not null)
-			return Response.Failure("An account with that email already exists");
+			return "An account with that email already exists";
 
 		var user = User.Create(request.Name);
 
@@ -46,6 +47,6 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, Response<
 			}
 		}
 
-		return Response<Guid>.Success(user.Id);
+		return Result<Guid>.Success(user.Id);
 	}
 }

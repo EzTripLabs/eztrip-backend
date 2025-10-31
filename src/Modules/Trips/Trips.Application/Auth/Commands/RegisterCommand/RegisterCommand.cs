@@ -6,4 +6,4 @@ public record RegisterCommand(
 	string Name,
 	string Email,
 	string Password
-) : ICommand<Response<Guid>>;
+) : ICommand<Result<Guid>>;
