@@ -4,7 +4,7 @@ using Trips.Domain.Repositories;
 
 namespace Tests.Integration.Abstractions;
 
-public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppFactory>
+public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppFactory>, IAsyncLifetime
 {
 	private readonly IServiceScope _scope;
 	protected readonly IMediator Mediator;
@@ -17,12 +17,19 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
 		Mediator = _scope.ServiceProvider.GetRequiredService<IMediator>();
 		UnitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
 	}
+	public virtual async Task InitializeAsync()
+	{
+		// Este método roda ANTES de cada [Fact]
+		await DatabaseCleaner.ClearDatabaseAsync(UnitOfWork.GetConnection());
+	}
 
 	public Task DisposeAsync()
 	{
 		_scope?.Dispose();
 
-		UnitOfWork.GetConnection()?.Dispose();
+		var connection = UnitOfWork.GetConnection();
+
+		connection?.Dispose();
 
 		return Task.CompletedTask;
 	}
