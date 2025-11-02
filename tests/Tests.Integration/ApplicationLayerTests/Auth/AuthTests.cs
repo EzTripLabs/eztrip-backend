@@ -1,5 +1,6 @@
 ﻿using Tests.Integration.Abstractions;
 using Trips.Application.Auth.Commands.LoginCommand;
+using Trips.Application.Auth.Commands.LogoutCommand;
 using Trips.Application.Auth.Commands.RefreshCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
 using Trips.Domain.Entities.Account;
@@ -105,6 +106,7 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 
 		var refreshCommand = new RefreshCommand(loginResult.Data?.RefreshToken);
 
+		// Act
 		var refreshResult = await Mediator.Send(refreshCommand);
 
 		// Assert
@@ -128,10 +130,31 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 
 		var refreshCommand = new RefreshCommand(fakeRefreshToken);
 
+		// Act
 		var result = await Mediator.Send(refreshCommand);
 
 		// Assert
 		Assert.False(result.IsSuccess);
 		Assert.Equal("Refresh token expired", result.Errors?.FirstOrDefault()?.Message);
+	}
+
+	[Fact]
+	public async Task LogoutCommand_ShouldSuccessfully_WhenRefreshTokenExists()
+	{
+		// Arrange
+		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678"));
+		var loginResult = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
+
+		var logoutCommand = new LogoutCommand(loginResult.Data?.RefreshToken);
+
+		// Act
+		var logoutResult = await Mediator.Send(logoutCommand);
+
+		// Assert
+		Assert.True(logoutResult.IsSuccess);
+
+		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail("john@gmail.com");
+
+		Assert.Null(account.RefreshToken);
 	}
 }
