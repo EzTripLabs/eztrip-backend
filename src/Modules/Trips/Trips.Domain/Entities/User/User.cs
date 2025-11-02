@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Primitives;
+﻿using Trips.Domain.Events.User;
+using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.User;
 
@@ -45,6 +46,8 @@ public class User : Entity
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
 		};
+
+		user.RaiseDomainEvent(new UserCreatedDomainEvent(user.Id));
 
 		return user;
 	}

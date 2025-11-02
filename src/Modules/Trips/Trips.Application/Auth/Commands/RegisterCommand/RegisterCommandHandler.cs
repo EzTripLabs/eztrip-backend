@@ -1,4 +1,5 @@
-﻿using Microsoft.Extensions.Logging;
+﻿using MediatR;
+using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Account;
 using Trips.Domain.Entities.User;
@@ -6,20 +7,14 @@ using Trips.Domain.Repositories;
 
 namespace Trips.Application.Auth.Commands.RegisterCommand;
 
-public class RegisterCommandHandler : ICommandHandler<RegisterCommand, Result<Guid>>
+public class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
 {
-	private readonly ILogger logger;
-	private readonly IUnitOfWork unitOfWork;
+	public RegisterCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
+		: base(logger, unitOfWork, mediator) { }
 
-	public RegisterCommandHandler(ILogger<RegisterCommandHandler> logger, IUnitOfWork unitOfWork)
+	public override async Task<Result<Guid>> Handle(RegisterCommand request, CancellationToken cancellationToken)
 	{
-		this.logger = logger;
-		this.unitOfWork = unitOfWork;
-	}
-
-	public async Task<Result<Guid>> Handle(RegisterCommand request, CancellationToken cancellationToken)
-	{
-		var accountWithSameEmail = await unitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
+		var accountWithSameEmail = await UnitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
 
 		if (accountWithSameEmail is not null)
 			return "An account with that email already exists";
@@ -30,22 +25,26 @@ public class RegisterCommandHandler : ICommandHandler<RegisterCommand, Result<Gu
 
 		var account = Account.Create(user.Id, request.Email, passwordhash);
 
-		using (var transaction = unitOfWork.StartTransaction())
+		using (var transaction = UnitOfWork.StartTransaction())
 		{
 			try
 			{
-				await unitOfWork.UserRepository.Insert(user);
-				await unitOfWork.AccountRepository.Insert(account);
+				await UnitOfWork.UserRepository.Insert(user);
+				await UnitOfWork.AccountRepository.Insert(account);
 
 				transaction.Commit();
 			}
 			catch (Exception ex)
 			{
 				transaction.Rollback();
-				logger.LogError(ex, "Failed to register user and account for email {Email}", request.Email);
+				Logger.LogError(ex, "Failed to register user and account for email {Email}", request.Email);
 				throw;
 			}
 		}
+
+		DomainEvents.AddRange(user.GetDomainEvents());
+
+		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
 
 		return Result<Guid>.Success(user.Id);
 	}

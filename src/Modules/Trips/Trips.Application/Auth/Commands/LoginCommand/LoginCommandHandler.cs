@@ -1,28 +1,29 @@
-﻿using Trips.Application.Abstractions;
-using Trips.Domain.Repositories;
+﻿using MediatR;
+using Microsoft.Extensions.Logging;
+using Trips.Application.Abstractions;
 using Trips.Application.Auth.Services;
+using Trips.Domain.Repositories;
 
 namespace Trips.Application.Auth.Commands.LoginCommand;
 
-public class LoginCommandHandler : ICommandHandler<LoginCommand, Result<LoginCommandResponse>>
+public class LoginCommandHandler : CommandHandler<LoginCommand, LoginCommandResponse>
 {
-	private readonly IUnitOfWork unitOfWork;
 	private readonly TokenService tokenService;
 
-	public LoginCommandHandler(IUnitOfWork unitOfWork, TokenService tokenService)
+	public LoginCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator, TokenService tokenService)
+		: base(logger, unitOfWork, mediator)
 	{
-		this.unitOfWork = unitOfWork;
 		this.tokenService = tokenService;
 	}
 
-	public async Task<Result<LoginCommandResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
+	public override async Task<Result<LoginCommandResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
 	{
-		var account = await unitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
+		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
 
 		if (account is null || !account.Active)
 			return "Invalid credentials";
 
-		var user = await unitOfWork.UserRepository.FindByAccountId(account.Id).ConfigureAwait(false);
+		var user = await UnitOfWork.UserRepository.FindByAccountId(account.Id).ConfigureAwait(false);
 
 		if (user is null || !user.Active)
 			return "Invalid credentials";
@@ -35,7 +36,7 @@ public class LoginCommandHandler : ICommandHandler<LoginCommand, Result<LoginCom
 
 		account.UpdateRefreshToken(refreshToken.token, refreshToken.expiresAt);
 
-		await unitOfWork.AccountRepository.Update(account).ConfigureAwait(false);
+		await UnitOfWork.AccountRepository.Update(account).ConfigureAwait(false);
 
 		return Result<LoginCommandResponse>.Success(new LoginCommandResponse(accessToken, refreshToken.token, user));
 	}
