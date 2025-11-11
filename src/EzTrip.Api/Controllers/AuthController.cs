@@ -18,7 +18,6 @@ public class AuthController : ControllerBase
 	public AuthController(IMediator mediator) => this.mediator = mediator;
 
 	[HttpPost("register")]
-	[ProducesDefaultResponseType(typeof(Result<Guid>))]
 	public async Task<IActionResult> Register([FromBody] RegisterRequest request)
 	{
 		var command = new RegisterCommand(request.Name, request.Email, request.Password);
@@ -28,11 +27,11 @@ public class AuthController : ControllerBase
 		if (!result.IsSuccess)
 			return BadRequest(result);
 
-		return Ok(result);
+		return Ok();
 	}
 
 	[HttpPost("login")]
-	[ProducesDefaultResponseType(typeof(Result<AuthResponse>))]
+	[ProducesDefaultResponseType(typeof(AuthResponse))]
 	public async Task<IActionResult> Login([FromBody] LoginRequest request)
 	{
 		var command = new LoginCommand(request.Email, request.Password);
@@ -48,7 +47,7 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("refresh")]
-	[ProducesDefaultResponseType(typeof(Result<AuthResponse>))]
+	[ProducesDefaultResponseType(typeof(AuthResponse))]
 	public async Task<IActionResult> Refresh()
 	{
 		var refreshToken = Request.Cookies["refreshToken"];
@@ -72,17 +71,13 @@ public class AuthController : ControllerBase
 	{
 		var refreshToken = Request.Cookies["refreshToken"];
 
-		if (string.IsNullOrEmpty(refreshToken))
-			return BadRequest(Result.Failure("No refresh token found"));
-
-		var command = new LogoutCommand(refreshToken);
-		var result = await mediator.Send(command).ConfigureAwait(false);
-
-		// Sempre apaga o cookie local
 		Response.Cookies.Delete("refreshToken");
 
-		if (!result.IsSuccess)
-			return BadRequest(result);
+		if (string.IsNullOrWhiteSpace(refreshToken) == false)
+		{
+			var command = new LogoutCommand(refreshToken);
+			var result = await mediator.Send(command).ConfigureAwait(false);
+		}
 
 		return Ok();
 	}

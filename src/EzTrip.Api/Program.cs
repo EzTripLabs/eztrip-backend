@@ -19,6 +19,7 @@ builder.Services.AddControllers();
 builder.Services
 	.AddDatabase(builder.Configuration)
 	.AddMigrations(builder.Configuration)
+	.AddCorsPolicy(builder.Configuration)
 	.AddMediator()
 	.AddSwagger()
 	.AddDependencyInjection(builder.Configuration)
@@ -42,6 +43,7 @@ app.UseSerilogRequestLogging(options =>
 });
 
 app.RunMigrations();
+app.UseCors();
 app.AddMiddlewares();
 app.UseAuthentication();
 app.UseAuthorization();
