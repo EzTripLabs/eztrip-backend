@@ -1,7 +1,7 @@
-﻿using EzTrip.Api.Dtos.Auth;
+﻿using EzTrip.Api.Dtos;
+using EzTrip.Api.Dtos.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Abstractions;
 using Trips.Application.Auth.Commands.LoginCommand;
 using Trips.Application.Auth.Commands.LogoutCommand;
 using Trips.Application.Auth.Commands.RefreshCommand;
@@ -18,6 +18,8 @@ public class AuthController : ControllerBase
 	public AuthController(IMediator mediator) => this.mediator = mediator;
 
 	[HttpPost("register")]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Register([FromBody] RegisterRequest request)
 	{
 		var command = new RegisterCommand(request.Name, request.Email, request.Password);
@@ -25,13 +27,14 @@ public class AuthController : ControllerBase
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
-			return BadRequest(result);
+			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok();
 	}
 
 	[HttpPost("login")]
-	[ProducesDefaultResponseType(typeof(AuthResponse))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Login([FromBody] LoginRequest request)
 	{
 		var command = new LoginCommand(request.Email, request.Password);
@@ -39,7 +42,7 @@ public class AuthController : ControllerBase
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
-			return BadRequest(result);
+			return BadRequest(ErrorResponse.FromResult(result));
 
 		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
 
@@ -47,19 +50,20 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("refresh")]
-	[ProducesDefaultResponseType(typeof(AuthResponse))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Refresh()
 	{
 		var refreshToken = Request.Cookies["refreshToken"];
 
 		if (string.IsNullOrWhiteSpace(refreshToken))
-			return Unauthorized(Result.Failure("Missing refresh token"));
+			return Unauthorized();
 
 		var command = new RefreshCommand(refreshToken);
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
-			return Unauthorized(result);
+			return Unauthorized();
 
 		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
 
@@ -67,6 +71,7 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("logout")]
+	[ProducesResponseType(StatusCodes.Status200OK)]
 	public async Task<IActionResult> Logout()
 	{
 		var refreshToken = Request.Cookies["refreshToken"];
@@ -76,7 +81,8 @@ public class AuthController : ControllerBase
 		if (string.IsNullOrWhiteSpace(refreshToken) == false)
 		{
 			var command = new LogoutCommand(refreshToken);
-			var result = await mediator.Send(command).ConfigureAwait(false);
+
+			await mediator.Send(command).ConfigureAwait(false);
 		}
 
 		return Ok();

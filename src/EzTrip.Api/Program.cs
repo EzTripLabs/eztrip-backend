@@ -47,10 +47,11 @@ app.UseCors();
 app.AddMiddlewares();
 app.UseAuthentication();
 app.UseAuthorization();
-app.UseDevSwagger();
 app.UseHttpsRedirection();
-app.MapControllers();
 
+app.UseDevSwagger();
+
+app.MapControllers();
 app.Run();
 
 public partial class Program { }

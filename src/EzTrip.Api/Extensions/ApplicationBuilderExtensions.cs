@@ -25,12 +25,13 @@ public static class ApplicationBuilderExtensions
 
 	public static IApplicationBuilder UseDevSwagger(this WebApplication app)
 	{
-		if (app.Environment.IsDevelopment())
+		app.UseDeveloperExceptionPage();
+		app.UseSwagger();
+		app.UseSwaggerUI(options =>
 		{
-			app.UseDeveloperExceptionPage();
-			app.UseSwagger();
-			app.UseSwaggerUI();
-		}
+			options.SwaggerEndpoint("/swagger/v1/swagger.json", "EzTrip API v1");
+			options.RoutePrefix = "docs";
+		});
 
 		return app;
 	}

@@ -14,7 +14,7 @@ public class Result
 	public static Result Success() => new(true, null);
 	public static Result Failure(Error error) => new(false, [error]);
 	public static Result Failure(string errorMessage) => new(false, [new Error(errorMessage)]);
-	public static Result Failure(string errorMessage, object errorMessageValues) => new(false, [new Error(errorMessage, errorMessageValues)]);
+	public static Result Failure(string errorMessage, Dictionary<string, string> errorMessageValues) => new(false, [new Error(errorMessage, errorMessageValues)]);
 
 	public static implicit operator Result(string errorMessage) => Result.Failure(errorMessage);
 }
@@ -46,9 +46,9 @@ public class Result<TData>
 public class Error
 {
 	public string Message { get; }
-	public object MessageValues { get; }
+	public Dictionary<string, string> MessageValues { get; }
 
-	public Error(string message, object messageValues)
+	public Error(string message, Dictionary<string, string> messageValues)
 	{
 		Message = message;
 		MessageValues = messageValues;
