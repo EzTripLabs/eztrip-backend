@@ -18,8 +18,12 @@ builder.Services.AddControllers();
 
 builder.Services
 	.AddDatabase(builder.Configuration)
-	.AddApplication()
-	.AddSwagger();
+	.AddMigrations(builder.Configuration)
+	.AddCorsPolicy(builder.Configuration)
+	.AddMediator()
+	.AddOpenApiWithBearerSecuritySchemeTransformer()
+	.AddDependencyInjection(builder.Configuration)
+	.AddJwtAuthentication(builder.Configuration);
 
 var app = builder.Build();
 
@@ -38,10 +42,16 @@ app.UseSerilogRequestLogging(options =>
 	};
 });
 
-//app.RunMigrations();
+app.RunMigrations();
+app.UseCors();
 app.AddMiddlewares();
-app.UseDevSwagger();
+app.UseAuthentication();
+app.UseAuthorization();
 app.UseHttpsRedirection();
-app.MapControllers();
 
+app.UseScalarApiReference();
+
+app.MapControllers();
 app.Run();
+
+public partial class Program { }

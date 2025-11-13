@@ -1,16 +1,26 @@
 ﻿using System.Data;
+using System.Text;
 using FluentMigrator.Runner;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.IdentityModel.Tokens;
+using Microsoft.OpenApi;
 using Npgsql;
+using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
+using Trips.Domain.Repositories;
+using Trips.Infrastructure.Repositories;
 
 namespace EzTrip.Api.Extensions;
 
-internal static class ServiceCollectionExtensions
+public static class ServiceCollectionExtensions
 {
 	public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IDbConnection>(sp =>
-			new NpgsqlConnection(config.GetConnectionString("PostgresSql"))
+			new NpgsqlConnection(config.GetConnectionString("PostgreSql"))
 		);
 
 		return services;
@@ -30,7 +40,25 @@ internal static class ServiceCollectionExtensions
 		return services;
 	}
 
-	public static IServiceCollection AddApplication(this IServiceCollection services)
+	public static IServiceCollection AddCorsPolicy(this IServiceCollection services, IConfiguration config)
+	{
+		var allowedOrigins = config.GetSection("AllowedOrigins").Get<string[]>();
+
+		services.AddCors(options =>
+		{
+			options.AddDefaultPolicy(policy =>
+			{
+				policy.WithOrigins(allowedOrigins)
+					.AllowAnyHeader()
+					.AllowAnyMethod()
+					.AllowCredentials();
+			});
+		});
+
+		return services;
+	}
+
+	public static IServiceCollection AddMediator(this IServiceCollection services)
 	{
 		services.AddMediatR(config =>
 		{
@@ -42,11 +70,76 @@ internal static class ServiceCollectionExtensions
 		return services;
 	}
 
-	public static IServiceCollection AddSwagger(this IServiceCollection services)
+	public static IServiceCollection AddOpenApiWithBearerSecuritySchemeTransformer(this IServiceCollection services)
 	{
-		services.AddEndpointsApiExplorer();
-		services.AddSwaggerGen();
+		services.AddOpenApi(options =>
+		{
+			options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+		});
 
 		return services;
+	}
+
+	public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration config)
+	{
+		JwtSettings jwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>();
+
+		services
+			.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+			.AddJwtBearer(options =>
+			{
+				options.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuer = true,
+					ValidateAudience = true,
+					ValidateLifetime = true,
+					ValidateIssuerSigningKey = true,
+
+					ValidIssuer = jwtSettings?.Issuer,
+					ValidAudience = jwtSettings?.Audience,
+					IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecretKey)),
+					ClockSkew = TimeSpan.Zero
+				};
+			});
+
+		services.AddAuthorization();
+
+		return services;
+	}
+
+	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
+	{
+		services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
+		services.AddScoped<TokenService>();
+
+		return services;
+	}
+}
+
+internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvider authenticationSchemeProvider) : IOpenApiDocumentTransformer
+{
+	public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+	{
+		var authenticationSchemes = await authenticationSchemeProvider.GetAllSchemesAsync();
+
+		if (authenticationSchemes.Any(authScheme => authScheme.Name == "Bearer"))
+		{
+			var securitySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+			{
+				["Bearer"] = new OpenApiSecurityScheme
+				{
+					Name = "Authorization",
+					Type = SecuritySchemeType.Http,
+					Scheme = "Bearer",
+					BearerFormat = "JWT",
+					In = ParameterLocation.Header,
+				}
+			};
+
+			document.Components ??= new OpenApiComponents();
+			document.Components.SecuritySchemes = securitySchemes;
+		}
 	}
 }

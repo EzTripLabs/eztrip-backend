@@ -41,7 +41,9 @@ public class ApplicationLayerTest
 		var result = Types
 			.InAssembly(ApplicationAssembly)
 			.That()
-			.ImplementInterface(typeof(ICommandHandler<,>))
+			.Inherit(typeof(CommandHandler<,>))
+			.Or()
+			.Inherit(typeof(CommandHandler<>))
 			.Should()
 			.HaveNameEndingWith("CommandHandler")
 			.GetResult();

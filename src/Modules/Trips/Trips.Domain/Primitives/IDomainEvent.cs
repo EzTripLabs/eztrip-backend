@@ -1,3 +1,5 @@
-﻿namespace Trips.Domain.Primitives;
+﻿using MediatR;
 
-public interface IDomainEvent;
+namespace Trips.Domain.Primitives;
+
+public interface IDomainEvent : INotification;

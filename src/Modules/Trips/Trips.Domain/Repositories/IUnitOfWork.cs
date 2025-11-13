@@ -8,5 +8,6 @@ public interface IUnitOfWork
 	IDbTransaction StartTransaction();
 	IUnitOfWork WithTransaction(IDbTransaction transaction = null);
 
-	public IExampleRepository ExampleRepository { get; }
+	public IUserRepository UserRepository { get; }
+	public IAccountRepository AccountRepository { get; }
 }
