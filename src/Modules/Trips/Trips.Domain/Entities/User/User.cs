@@ -38,7 +38,7 @@ public class User : Entity
 	{
 		var user = new User()
 		{
-			Id = Guid.NewGuid(),
+			Id = Guid.CreateVersion7(),
 			Name = name,
 			AvatarPath = string.Empty,
 			AvatarColor = string.Empty,

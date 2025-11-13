@@ -43,7 +43,7 @@ public class Account : Entity
 	{
 		var account = new Account()
 		{
-			Id = Guid.NewGuid(),
+			Id = Guid.CreateVersion7(),
 			UserId = userId,
 			Email = email,
 			PasswordHash = passwordHash,
