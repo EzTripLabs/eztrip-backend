@@ -21,7 +21,7 @@ builder.Services
 	.AddMigrations(builder.Configuration)
 	.AddCorsPolicy(builder.Configuration)
 	.AddMediator()
-	.AddSwagger()
+	.AddOpenApiWithBearerSecuritySchemeTransformer()
 	.AddDependencyInjection(builder.Configuration)
 	.AddJwtAuthentication(builder.Configuration);
 
@@ -49,7 +49,7 @@ app.UseAuthentication();
 app.UseAuthorization();
 app.UseHttpsRedirection();
 
-app.UseDevSwagger();
+app.UseScalarApiReference();
 
 app.MapControllers();
 app.Run();

@@ -1,5 +1,6 @@
 ﻿using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
+using Scalar.AspNetCore;
 
 namespace EzTrip.Api.Extensions;
 
@@ -23,14 +24,30 @@ public static class ApplicationBuilderExtensions
 		return app;
 	}
 
-	public static IApplicationBuilder UseDevSwagger(this WebApplication app)
+	public static IApplicationBuilder UseScalarApiReference(this WebApplication app)
 	{
-		app.UseDeveloperExceptionPage();
-		app.UseSwagger();
-		app.UseSwaggerUI(options =>
+		app.MapOpenApi();
+		app.MapScalarApiReference(options =>
 		{
-			options.SwaggerEndpoint("/swagger/v1/swagger.json", "EzTrip API v1");
-			options.RoutePrefix = "docs";
+			options
+				.WithTitle("Minha API - Documentação")
+				.WithTheme(ScalarTheme.BluePlanet)
+				.WithPersistentAuthentication(true);
+		});
+
+		// Redirecionar múltiplas rotas para o Scalar
+		string scalarPath = "/scalar";
+
+		app.MapGet("/docs", context =>
+		{
+			context.Response.Redirect(scalarPath);
+			return Task.CompletedTask;
+		});
+
+		app.MapGet("/swagger", context =>
+		{
+			context.Response.Redirect(scalarPath);
+			return Task.CompletedTask;
 		});
 
 		return app;

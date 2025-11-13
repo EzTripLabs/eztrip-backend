@@ -1,9 +1,12 @@
 ﻿using System.Data;
 using System.Text;
 using FluentMigrator.Runner;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.IdentityModel.Tokens;
-using Microsoft.OpenApi.Models;
+using Microsoft.OpenApi;
 using Npgsql;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
@@ -14,127 +17,129 @@ namespace EzTrip.Api.Extensions;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration config)
-    {
-        services.AddScoped<IDbConnection>(sp =>
-            new NpgsqlConnection(config.GetConnectionString("PostgreSql"))
-        );
+	public static IServiceCollection AddDatabase(this IServiceCollection services, IConfiguration config)
+	{
+		services.AddScoped<IDbConnection>(sp =>
+			new NpgsqlConnection(config.GetConnectionString("PostgreSql"))
+		);
 
-        return services;
-    }
+		return services;
+	}
 
-    public static IServiceCollection AddMigrations(this IServiceCollection services, IConfiguration config)
-    {
-        services.AddFluentMigratorCore()
-            .ConfigureRunner(runnerBuilder => runnerBuilder
-                .AddPostgres()
-                .WithGlobalConnectionString(config.GetConnectionString("PostgreSql"))
-                .ScanIn(typeof(Trips.Infrastructure.AssemblyReference).Assembly)
-                .For.Migrations()
-            )
-            .AddLogging(loggingBuilder => loggingBuilder.AddFluentMigratorConsole());
+	public static IServiceCollection AddMigrations(this IServiceCollection services, IConfiguration config)
+	{
+		services.AddFluentMigratorCore()
+			.ConfigureRunner(runnerBuilder => runnerBuilder
+				.AddPostgres()
+				.WithGlobalConnectionString(config.GetConnectionString("PostgreSql"))
+				.ScanIn(typeof(Trips.Infrastructure.AssemblyReference).Assembly)
+				.For.Migrations()
+			)
+			.AddLogging(loggingBuilder => loggingBuilder.AddFluentMigratorConsole());
 
-        return services;
-    }
+		return services;
+	}
 
-    public static IServiceCollection AddCorsPolicy(this IServiceCollection services, IConfiguration config)
-    {
-        var allowedOrigins = config.GetSection("AllowedOrigins").Get<string[]>();
+	public static IServiceCollection AddCorsPolicy(this IServiceCollection services, IConfiguration config)
+	{
+		var allowedOrigins = config.GetSection("AllowedOrigins").Get<string[]>();
 
-        services.AddCors(options =>
-        {
-            options.AddDefaultPolicy(policy =>
-            {
-                policy.WithOrigins(allowedOrigins)
-                    .AllowAnyHeader()
-                    .AllowAnyMethod()
-                    .AllowCredentials();
-            });
-        });
+		services.AddCors(options =>
+		{
+			options.AddDefaultPolicy(policy =>
+			{
+				policy.WithOrigins(allowedOrigins)
+					.AllowAnyHeader()
+					.AllowAnyMethod()
+					.AllowCredentials();
+			});
+		});
 
-        return services;
-    }
+		return services;
+	}
 
-    public static IServiceCollection AddMediator(this IServiceCollection services)
-    {
-        services.AddMediatR(config =>
-        {
-            config.RegisterServicesFromAssembly(typeof(Trips.Application.AssemblyReference).Assembly);
+	public static IServiceCollection AddMediator(this IServiceCollection services)
+	{
+		services.AddMediatR(config =>
+		{
+			config.RegisterServicesFromAssembly(typeof(Trips.Application.AssemblyReference).Assembly);
 
-            config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
-        });
+			config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
+		});
 
-        return services;
-    }
+		return services;
+	}
 
-    public static IServiceCollection AddSwagger(this IServiceCollection services)
-    {
-        services.AddEndpointsApiExplorer();
-        services.AddSwaggerGen(options =>
-        {
-            options.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
-            {
-                Name = "Authorization",
-                Type = SecuritySchemeType.ApiKey,
-                Scheme = "Bearer",
-                BearerFormat = "JWT",
-                In = ParameterLocation.Header,
-                Description = "Digite 'Bearer' [espaço] e em seguida o token JWT.\n\nExemplo: **Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9**"
-            });
+	public static IServiceCollection AddOpenApiWithBearerSecuritySchemeTransformer(this IServiceCollection services)
+	{
+		services.AddOpenApi(options =>
+		{
+			options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+		});
 
-            options.AddSecurityRequirement(new OpenApiSecurityRequirement
-            {
-                {
-                    new OpenApiSecurityScheme
-                    {
-                        Reference = new OpenApiReference
-                        {
-                            Type = ReferenceType.SecurityScheme,
-                            Id = "Bearer"
-                        }
-                    },
-                    Array.Empty<string>()
-                }
-            });
-        });
+		return services;
+	}
 
-        return services;
-    }
+	public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration config)
+	{
+		JwtSettings jwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>();
 
-    public static IServiceCollection AddJwtAuthentication(this IServiceCollection services, IConfiguration config)
-    {
-        JwtSettings jwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>();
+		services
+			.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+			.AddJwtBearer(options =>
+			{
+				options.TokenValidationParameters = new TokenValidationParameters
+				{
+					ValidateIssuer = true,
+					ValidateAudience = true,
+					ValidateLifetime = true,
+					ValidateIssuerSigningKey = true,
 
-        services
-            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
-            .AddJwtBearer(options =>
-            {
-                options.TokenValidationParameters = new TokenValidationParameters
-                {
-                    ValidateIssuer = true,
-                    ValidateAudience = true,
-                    ValidateLifetime = true,
-                    ValidateIssuerSigningKey = true,
+					ValidIssuer = jwtSettings?.Issuer,
+					ValidAudience = jwtSettings?.Audience,
+					IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecretKey)),
+					ClockSkew = TimeSpan.Zero
+				};
+			});
 
-                    ValidIssuer = jwtSettings?.Issuer,
-                    ValidAudience = jwtSettings?.Audience,
-                    IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecretKey)),
-                    ClockSkew = TimeSpan.Zero
-                };
-            });
+		services.AddAuthorization();
 
-        services.AddAuthorization();
+		return services;
+	}
 
-        return services;
-    }
+	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
+	{
+		services.AddScoped<IUnitOfWork, UnitOfWork>();
 
-    public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
-    {
-        services.AddScoped<IUnitOfWork, UnitOfWork>();
+		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
+		services.AddScoped<TokenService>();
 
-        services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
-        services.AddScoped<TokenService>();
+		return services;
+	}
+}
 
-        return services;
-    }
+internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvider authenticationSchemeProvider) : IOpenApiDocumentTransformer
+{
+	public async Task TransformAsync(OpenApiDocument document, OpenApiDocumentTransformerContext context, CancellationToken cancellationToken)
+	{
+		var authenticationSchemes = await authenticationSchemeProvider.GetAllSchemesAsync();
+
+		if (authenticationSchemes.Any(authScheme => authScheme.Name == "Bearer"))
+		{
+			var securitySchemes = new Dictionary<string, IOpenApiSecurityScheme>
+			{
+				["Bearer"] = new OpenApiSecurityScheme
+				{
+					Name = "Authorization",
+					Type = SecuritySchemeType.Http,
+					Scheme = "Bearer",
+					BearerFormat = "JWT",
+					In = ParameterLocation.Header,
+				}
+			};
+
+			document.Components ??= new OpenApiComponents();
+			document.Components.SecuritySchemes = securitySchemes;
+		}
+	}
 }
