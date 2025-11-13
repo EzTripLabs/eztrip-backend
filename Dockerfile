@@ -1,9 +1,9 @@
 # ---- STAGE 1: Build ----
-FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
 
 # 1) Copia as definicoes de solucao e projetos
-COPY EzTrip.sln ./
+COPY EzTrip.slnx ./
 
 COPY src/EzTrip.Api/EzTrip.Api.csproj EzTrip.Api/
 
@@ -20,7 +20,7 @@ WORKDIR /src/EzTrip.Api
 RUN dotnet publish -c Release -o /app/publish
 
 # ---- STAGE 2: Runtime ----
-FROM mcr.microsoft.com/dotnet/aspnet:8.0 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:10.0 AS runtime
 WORKDIR /app
 
 # 1) Copia os binarios publicados
