@@ -10,4 +10,6 @@ public interface IUnitOfWork
 
 	public IUserRepository UserRepository { get; }
 	public IAccountRepository AccountRepository { get; }
+	public ITripRepository TripRepository { get; }
+	public IParticipantRepository ParticipantRepository { get; }
 }

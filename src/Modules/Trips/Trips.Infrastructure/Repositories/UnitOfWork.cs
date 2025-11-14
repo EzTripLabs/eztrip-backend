@@ -30,4 +30,6 @@ public class UnitOfWork : IUnitOfWork
 
 	public IUserRepository UserRepository => new UserRepository(connection, transaction);
 	public IAccountRepository AccountRepository => new AccountRepository(connection, transaction);
+	public ITripRepository TripRepository => new TripRepository(connection, transaction);
+	public IParticipantRepository ParticipantRepository => new ParticipantRepository(connection, transaction);
 }

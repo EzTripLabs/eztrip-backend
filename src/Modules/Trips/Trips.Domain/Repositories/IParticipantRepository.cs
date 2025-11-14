@@ -1,0 +1,18 @@
+﻿using Trips.Domain.Entities.Trip.Participant;
+using Trips.Domain.Entities.Trip.Permissions;
+
+namespace Trips.Domain.Repositories;
+
+public interface IParticipantRepository
+{
+	public Task Insert(Participant participant);
+	public Task Update(Participant participant);
+	public Task<Participant> FindByTripIdAndUserId(Guid tripId, Guid userId);
+
+
+	#region Permissions
+
+	public Task UpsertPermissions(IEnumerable<ParticipantPermission> participantPermission);
+
+	#endregion
+}

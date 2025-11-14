@@ -1,0 +1,58 @@
+﻿using Trips.Domain.Primitives;
+
+namespace Trips.Domain.Entities.Trip.Participant;
+
+public class Participant : Entity
+{
+	public Guid TripId { get; private set; }
+	public Guid UserId { get; private set; }
+	public bool IsAdmin { get; private set; }
+	public bool Active { get; private set; }
+	public DateTime CreatedAt { get; private set; }
+	public DateTime UpdatedAt { get; private set; }
+
+	private Participant() { }
+
+	public Participant(
+		Guid tripId,
+		Guid userId,
+		bool isAdmin,
+		bool active,
+		DateTime createdAt,
+		DateTime updatedAt
+	)
+	{
+		TripId = tripId;
+		UserId = userId;
+		IsAdmin = isAdmin;
+		Active = active;
+		CreatedAt = createdAt;
+		UpdatedAt = updatedAt;
+	}
+
+	public static Participant CreateAsAdmin(Guid tripId, Guid userId)
+	{
+		return new Participant()
+		{
+			TripId = tripId,
+			UserId = userId,
+			IsAdmin = true,
+			Active = true,
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		};
+	}
+
+	public static Participant CreateAsParticipant(Guid tripId, Guid userId)
+	{
+		return new Participant()
+		{
+			TripId = tripId,
+			UserId = userId,
+			IsAdmin = false,
+			Active = true,
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
+		};
+	}
+}
