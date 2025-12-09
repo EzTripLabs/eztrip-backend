@@ -20,14 +20,7 @@ public class UserRepository : IUserRepository
 	public async Task<User> FindById(Guid id)
 	{
 		var sql = @"
-			SELECT
-				u.id,
-				u.name,
-				u.avatar_path,
-				u.avatar_color,
-				u.active,
-				u.created_at,
-				u.updated_at
+			SELECT u.*
 			FROM users u
 			WHERE u.id = @id
 		";
@@ -43,14 +36,7 @@ public class UserRepository : IUserRepository
 	public async Task<User> FindByAccountId(Guid accountId)
 	{
 		var sql = @"
-			SELECT
-				u.id,
-				u.name,
-				u.avatar_path,
-				u.avatar_color,
-				u.active,
-				u.created_at,
-				u.updated_at
+			SELECT u.*
 			FROM accounts a
 			INNER JOIN users u ON u.id = a.user_id
 			WHERE a.id = @accountId AND a.active is true
@@ -87,9 +73,10 @@ public class UserDao
 	public string name { get; private set; }
 	public string avatar_path { get; private set; }
 	public string avatar_color { get; private set; }
-	public bool active { get; set; }
+	public bool active { get; private set; }
 	public DateTime created_at { get; private set; }
 	public DateTime updated_at { get; private set; }
+	public string language { get; private set; }
 
 	public static UserDao FromEntitie(User entitie) => new()
 	{
@@ -100,7 +87,8 @@ public class UserDao
 		active = entitie.Active,
 		created_at = entitie.CreatedAt,
 		updated_at = entitie.UpdatedAt,
+		language = entitie.Language,
 	};
 
-	public User Export() => new(id, name, avatar_path, avatar_color, active, created_at, updated_at);
+	public User Export() => new(id, name, avatar_path, avatar_color, active, created_at, updated_at, language);
 }

@@ -12,6 +12,7 @@ public class User : Entity
 	public bool Active { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
+	public string Language { get; private set; }
 
 	private User() { }
 
@@ -22,7 +23,8 @@ public class User : Entity
 		string avatarColor,
 		bool active,
 		DateTime createdAt,
-		DateTime updatedAt
+		DateTime updatedAt,
+		string language
 	)
 	{
 		Id = id;
@@ -32,9 +34,10 @@ public class User : Entity
 		Active = active;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
+		Language = language;
 	}
 
-	public static User Create(string name)
+	public static User Create(string name, string? language)
 	{
 		var user = new User()
 		{
@@ -45,6 +48,7 @@ public class User : Entity
 			Active = true,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
+			Language = language ?? "ptBR",
 		};
 
 		user.RaiseDomainEvent(new UserCreatedDomainEvent(user.Id));

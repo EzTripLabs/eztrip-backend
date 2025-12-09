@@ -6,6 +6,7 @@ using Trips.Application.Auth.Commands.LoginCommand;
 using Trips.Application.Auth.Commands.LogoutCommand;
 using Trips.Application.Auth.Commands.RefreshCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
+using Trips.Domain.Aggregates.User;
 
 namespace EzTrip.Api.Controllers;
 
@@ -22,7 +23,11 @@ public class AuthController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Register([FromBody] RegisterRequest request)
 	{
-		var command = new RegisterCommand(request.Name, request.Email, request.Password);
+		var acceptLanguage = Request.Headers.AcceptLanguage.ToString();
+
+		var language = GetNormalizedLanguage(acceptLanguage);
+
+		var command = new RegisterCommand(request.Name, request.Email, request.Password, language);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
@@ -46,7 +51,10 @@ public class AuthController : ControllerBase
 
 		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
 
-		return Ok(new AuthResponse(result.Data.AccessToken, result.Data.User));
+		return Ok(new AuthResponse(
+			result.Data.AccessToken,
+			new UserSummary(result.Data.User)
+		));
 	}
 
 	[HttpPost("refresh")]
@@ -67,7 +75,10 @@ public class AuthController : ControllerBase
 
 		Response.Cookies.Append("refreshToken", result?.Data?.RefreshToken, BuildRefreshTokenCookieOptions());
 
-		return Ok(new AuthResponse(result.Data.AccessToken, result.Data.User));
+		return Ok(new AuthResponse(
+			result.Data.AccessToken,
+			new UserSummary(result.Data.User)
+		));
 	}
 
 	[HttpPost("logout")]
@@ -99,5 +110,24 @@ public class AuthController : ControllerBase
 			SameSite = isProd ? SameSiteMode.Strict : SameSiteMode.Lax,
 			Expires = DateTime.UtcNow.AddDays(7)
 		};
+	}
+
+	private static string GetNormalizedLanguage(string? acceptLanguage)
+	{
+		if (string.IsNullOrWhiteSpace(acceptLanguage))
+			return "ptBR";
+
+		// Possivel formato: ex. "pt-BR,pt;q=0.9,en-US;q=0.8" → "pt-BR"
+		var lang = acceptLanguage.Split(',')[0].Trim().ToLowerInvariant();
+
+		// Normaliza "pt", "pt-br", "pt-pt"
+		if (lang.StartsWith("pt"))
+			return "ptBR";
+
+		// Normaliza qualquer inglês: "en", "en-us", "en-gb", "en-au"
+		if (lang.StartsWith("en"))
+			return "enUS";
+
+		return "ptBR";
 	}
 }
