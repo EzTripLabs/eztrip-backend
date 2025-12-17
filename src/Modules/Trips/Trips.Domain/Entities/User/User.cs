@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Events.User;
+﻿using Trips.Domain.Aggregates.User;
+using Trips.Domain.Events.User;
 using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.User;
@@ -44,7 +45,7 @@ public class User : Entity
 			Id = Guid.CreateVersion7(),
 			Name = name,
 			AvatarPath = string.Empty,
-			AvatarColor = string.Empty,
+			AvatarColor = ((int)Avatar.GetRandomColor()).ToString(),
 			Active = true,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
