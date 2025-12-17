@@ -56,4 +56,6 @@ public class User : Entity
 
 		return user;
 	}
+
+	public void ChangeLanguage(string language) => Language = language;
 }

@@ -16,7 +16,8 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 		var command = new RegisterCommand(
 			Name: "Dev",
 			Email: "dev@gmail.com",
-			Password: "123456"
+			Password: "123456",
+			Language: "enUS"
 		);
 
 		// Act
@@ -43,13 +44,15 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 		var command1 = new RegisterCommand(
 			Name: "Dev 1",
 			Email: "dev@gmail.com",
-			Password: "123456"
+			Password: "123456",
+			Language: "enUS"
 		);
 
 		var command2 = new RegisterCommand(
 			Name: "Dev 2",
 			Email: "dev@gmail.com",
-			Password: "123456"
+			Password: "123456",
+			Language: "enUS"
 		);
 
 		// Act
@@ -69,7 +72,7 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 		var loginCommand = new LoginCommand("john@gmail.com", "12345678");
 
 		// Cadastra um usuário com o email
-		await Mediator.Send(new RegisterCommand("Dev", loginCommand.Email, loginCommand.Password));
+		await Mediator.Send(new RegisterCommand("Dev", loginCommand.Email, loginCommand.Password, Language: "enUS"));
 
 		// Act
 		var result = await Mediator.Send(loginCommand);
@@ -87,7 +90,7 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 		var loginCommand = new LoginCommand("john@gmail.com", "12345678");
 
 		// Cadastra um usuário com o email
-		await Mediator.Send(new RegisterCommand("Dev", loginCommand.Email, "abcdefgh"));
+		await Mediator.Send(new RegisterCommand("Dev", loginCommand.Email, "abcdefgh", Language: "enUS"));
 
 		// Act
 		var result = await Mediator.Send(loginCommand);
@@ -101,7 +104,7 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 	public async Task RefreshCommand_ShouldSuccesfully_WhenRefreshTokenIsValid()
 	{
 		// Arrange
-		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678"));
+		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678", Language: "enUS"));
 		var loginResult = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
 
 		var refreshCommand = new RefreshCommand(loginResult.Data?.RefreshToken);
@@ -118,7 +121,7 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 	public async Task RefreshCommand_ShouldFail_WhenRefreshTokenIsExpired()
 	{
 		// Arrange
-		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678"));
+		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678", Language: "enUS"));
 
 		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail("john@gmail.com");
 
@@ -142,7 +145,7 @@ public class AuthTests(IntegrationTestWebAppFactory factory) : BaseIntegrationTe
 	public async Task LogoutCommand_ShouldSuccessfully_WhenRefreshTokenExists()
 	{
 		// Arrange
-		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678"));
+		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678", Language: "enUS"));
 		var loginResult = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
 
 		var logoutCommand = new LogoutCommand(loginResult.Data?.RefreshToken);
