@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
 			.ConfigureRunner(runnerBuilder => runnerBuilder
 				.AddPostgres()
 				.WithGlobalConnectionString(config.GetConnectionString("PostgreSql"))
+				.WithGlobalCommandTimeout(TimeSpan.FromSeconds(5))
 				.ScanIn(typeof(Trips.Infrastructure.AssemblyReference).Assembly)
 				.For.Migrations()
 			)
