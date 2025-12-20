@@ -9,7 +9,7 @@ namespace EzTrip.Api.Controllers;
 public class UploadsController : Controller
 {
 	[HttpGet("presigned-url")]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(PresignedUpload))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetPresignedUrlResponse))]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GetPresignedUrl(
 		[FromQuery] string contentType,
