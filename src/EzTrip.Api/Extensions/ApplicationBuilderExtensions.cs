@@ -1,6 +1,9 @@
-﻿using EzTrip.Api.Middlewares;
+﻿using Amazon.S3;
+using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
+using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
+using Trips.Infrastructure.Storage;
 
 namespace EzTrip.Api.Extensions;
 
@@ -12,6 +15,20 @@ public static class ApplicationBuilderExtensions
 		{
 			var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 			runner.MigrateUp();
+		}
+
+		return app;
+	}
+
+	public static IApplicationBuilder EnsureBucketExistsAsync(this WebApplication app)
+	{
+		using (var scope = app.Services.CreateScope())
+		{
+			var client = scope.ServiceProvider.GetRequiredService<IAmazonS3>();
+
+			var storageConfig = scope.ServiceProvider.GetRequiredService<IOptions<StorageConfig>>().Value;
+
+			client.EnsureBucketExistsAsync(storageConfig.Bucket);
 		}
 
 		return app;

@@ -1,10 +1,12 @@
 ﻿using System.Data;
 using System.Text;
+using Amazon.S3;
 using FluentMigrator.Runner;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
@@ -12,6 +14,7 @@ using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Infrastructure.Repositories;
+using Trips.Infrastructure.Storage;
 
 namespace EzTrip.Api.Extensions;
 
@@ -113,7 +116,17 @@ public static class ServiceCollectionExtensions
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
 
 		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
+		
 		services.AddScoped<TokenService>();
+
+		services.Configure<StorageConfig>(config.GetSection("Storage"));
+
+		services.AddSingleton<IAmazonS3>(sp =>
+		{
+			var storageConfig = sp.GetRequiredService<IOptions<StorageConfig>>().Value;
+
+			return S3ClientFactory.Create(storageConfig);
+		});
 
 		return services;
 	}
