@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
+using Trips.Domain.Aggregates.Trip.Participant;
 using Trips.Domain.Entities.Trip.Participant;
 using Trips.Domain.Entities.Trip.Permissions;
 using Trips.Domain.Repositories;
@@ -45,6 +46,30 @@ public class ParticipantRepository : IParticipantRepository
 		).ConfigureAwait(false);
 
 		return result?.Export();
+	}
+
+	public async Task<IEnumerable<ParticipantSummary>> FindSummariesByTripsIds(IEnumerable<Guid> tripsIds)
+	{
+		var sql = @"
+			SELECT
+				p.trip_id,
+				p.user_id,
+				u.name,
+				p.is_admin,
+				u.avatar_path,
+				u.avatar_color
+			FROM participants p
+			INNER JOIN users u ON p.user_id = u.id
+			WHERE p.trip_id = ANY(@tripsIds)
+		";
+
+		var result = await connection.QueryAsync<ParticipantSummary>(
+			sql,
+			param: new { tripsIds = tripsIds.ToArray() },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
 	}
 
 	#region Permissions

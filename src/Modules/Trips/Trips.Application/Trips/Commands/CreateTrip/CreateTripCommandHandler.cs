@@ -1,5 +1,4 @@
-﻿using System.Security;
-using MediatR;
+﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip;

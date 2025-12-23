@@ -43,6 +43,28 @@ public class TripRepository : ITripRepository
 		return result?.Export();
 	}
 
+	public async Task<IEnumerable<Trip>> FindAllByUserId(Guid userId)
+	{
+		var sql = @"
+			SELECT t.*
+			FROM trips t
+			INNER JOIN participants p ON
+				t.id = p.trip_id
+			INNER JOIN users u ON
+				p.user_id = u.id
+				AND p.active IS TRUE
+			WHERE
+				u.id = @userId
+			ORDER BY
+				t.name ASC
+		";
+
+		var result = await connection.QueryAsync<TripDao>(sql, param: new { userId }, transaction).ConfigureAwait(false);
+
+		return result.Select(r => r.Export());
+	}
+
+
 	#region Permissions
 
 	public async Task UpsertPermissions(IEnumerable<TripPermission> tripPermissions)

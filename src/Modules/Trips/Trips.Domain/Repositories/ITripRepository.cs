@@ -8,6 +8,7 @@ public interface ITripRepository
 	public Task Insert(Trip trip);
 	public Task Update(Trip trip);
 	public Task<Trip> FindById(Guid id);
+	public Task<IEnumerable<Trip>> FindAllByUserId(Guid userId);
 
 
 	#region Permissions

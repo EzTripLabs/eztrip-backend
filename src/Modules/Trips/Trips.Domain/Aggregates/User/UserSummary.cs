@@ -11,7 +11,7 @@ public class UserSummary
 	{
 		Id = user.Id;
 		Name = user.Name;
-		Avatar = new Avatar(user.Name, user.AvatarColor);
+		Avatar = new Avatar(user.AvatarPath, user.Name, user.AvatarColor);
 		Language = user.Language;
 	}
 }

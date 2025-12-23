@@ -1,11 +1,11 @@
 ﻿using EzTrip.Api.Dtos;
-using EzTrip.Api.Dtos.Trip;
 using EzTrip.Api.Dtos.Trips;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Trips.Commands.CreateTrip;
+using Trips.Application.Trips.Queries.GetTrips;
 
 namespace EzTrip.Api.Controllers;
 
@@ -17,15 +17,18 @@ public class TripsController : ControllerBase
 
 	public TripsController(IMediator mediator) => this.mediator = mediator;
 
-	[HttpGet("private")]
+	[HttpGet]
 	[Authorize]
-	public IActionResult GetPrivate()
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetTripsResponse))]
+	public async Task<IActionResult> Get()
 	{
 		var userId = User.GetId();
-		var userName = User.GetName();
-		var userEmail = User.GetEmail();
 
-		return Ok(new { message = "Acesso autorizado ✅", userId, userName, userEmail });
+		var query = new GetTripsQuery(userId);
+
+		var result = await mediator.Send(query);
+
+		return Ok(new GetTripsResponse(result));
 	}
 
 	[HttpPost]

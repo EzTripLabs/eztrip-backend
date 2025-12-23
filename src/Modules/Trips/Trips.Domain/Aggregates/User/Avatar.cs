@@ -11,20 +11,9 @@ public class Avatar
 	public string Initials { get; private set; }
 	public string Color { get; private set; }
 
-	public Avatar(string url, string initials, string color)
+	public Avatar(string url, string name, string color)
 	{
 		Url = url;
-		Initials = initials;
-		Color = color;
-	}
-
-	public Avatar(string url)
-	{
-		Url = url;
-	}
-
-	public Avatar(string name, string color)
-	{
 		Initials = GetInitialsFromName(name);
 		Color = AvatarColorMapper.GetHex((AvatarColor)int.Parse(color));
 	}

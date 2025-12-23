@@ -1,6 +1,6 @@
 ﻿using Trips.Domain.ValueObjects;
 
-namespace EzTrip.Api.Dtos.Trip;
+namespace EzTrip.Api.Dtos.Trips;
 
 public record CreateTripRequest(
 	string Name,
