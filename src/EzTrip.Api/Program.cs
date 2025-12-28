@@ -43,6 +43,7 @@ app.UseSerilogRequestLogging(options =>
 });
 
 app.RunMigrations();
+app.EnsureBucketExistsAsync();
 app.UseCors();
 app.AddMiddlewares();
 app.UseAuthentication();

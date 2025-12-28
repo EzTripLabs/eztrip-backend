@@ -19,7 +19,7 @@ public class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
 		if (accountWithSameEmail is not null)
 			return "An account with that email already exists";
 
-		var user = User.Create(request.Name);
+		var user = User.Create(request.Name, request.Language);
 
 		var passwordhash = BCrypt.Net.BCrypt.HashPassword(request.Password);
 

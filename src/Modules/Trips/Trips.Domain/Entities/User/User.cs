@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Events.User;
+﻿using Trips.Domain.Aggregates.User;
+using Trips.Domain.Events.User;
 using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.User;
@@ -12,6 +13,7 @@ public class User : Entity
 	public bool Active { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
+	public string Language { get; private set; }
 
 	private User() { }
 
@@ -22,7 +24,8 @@ public class User : Entity
 		string avatarColor,
 		bool active,
 		DateTime createdAt,
-		DateTime updatedAt
+		DateTime updatedAt,
+		string language
 	)
 	{
 		Id = id;
@@ -32,23 +35,27 @@ public class User : Entity
 		Active = active;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
+		Language = language;
 	}
 
-	public static User Create(string name)
+	public static User Create(string name, string? language)
 	{
 		var user = new User()
 		{
 			Id = Guid.CreateVersion7(),
 			Name = name,
 			AvatarPath = string.Empty,
-			AvatarColor = string.Empty,
+			AvatarColor = ((int)Avatar.GetRandomColor()).ToString(),
 			Active = true,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
+			Language = language ?? "ptBR",
 		};
 
 		user.RaiseDomainEvent(new UserCreatedDomainEvent(user.Id));
 
 		return user;
 	}
+
+	public void ChangeLanguage(string language) => Language = language;
 }

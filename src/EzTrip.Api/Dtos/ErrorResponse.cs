@@ -14,6 +14,7 @@ public class ErrorResponse
 	public ErrorResponse(IEnumerable<Error> errors) : this(errors.Select(e => new ErrorMessage(e.Message, e.MessageValues))) { }
 
 	public static ErrorResponse FromResult<T>(Result<T> result) => new(result.Errors.Select(e => new ErrorMessage(e.Message, e.MessageValues)));
+	public static ErrorResponse FromResult(Result result) => new(result.Errors.Select(e => new ErrorMessage(e.Message, e.MessageValues)));
 }
 
 public class ErrorMessage

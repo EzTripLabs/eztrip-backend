@@ -1,5 +1,8 @@
 ﻿using System.Data;
+using Amazon.S3;
+using Microsoft.Extensions.Options;
 using Trips.Domain.Repositories;
+using Trips.Infrastructure.Storage;
 
 namespace Trips.Infrastructure.Repositories;
 
@@ -8,10 +11,20 @@ public class UnitOfWork : IUnitOfWork
 	private readonly IDbConnection connection;
 	private IDbTransaction transaction;
 
-	public UnitOfWork(IDbConnection connection, IDbTransaction transaction = null)
+	private readonly IAmazonS3 s3Client;
+	private readonly StorageConfig storageConfig;
+
+	public UnitOfWork(
+		IDbConnection connection,
+		IDbTransaction transaction = null,
+		IAmazonS3 s3Client = null,
+		IOptions<StorageConfig> storageConfig = null
+	)
 	{
 		this.connection = connection;
 		this.transaction = transaction;
+		this.s3Client = s3Client;
+		this.storageConfig = storageConfig.Value;
 	}
 
 	public IDbConnection GetConnection() => connection;
@@ -30,4 +43,8 @@ public class UnitOfWork : IUnitOfWork
 
 	public IUserRepository UserRepository => new UserRepository(connection, transaction);
 	public IAccountRepository AccountRepository => new AccountRepository(connection, transaction);
+	public ITripRepository TripRepository => new TripRepository(connection, transaction);
+	public IParticipantRepository ParticipantRepository => new ParticipantRepository(connection, transaction);
+
+	public IStorageRepository StorageRepository => new StorageRepository(s3Client, storageConfig);
 }
