@@ -5,7 +5,9 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Trips.Commands.CreateTrip;
+using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Application.Trips.Queries.GetTrips;
+using Trips.Domain.Entities.Trip;
 
 namespace EzTrip.Api.Controllers;
 
@@ -29,6 +31,23 @@ public class TripsController : ControllerBase
 		var result = await mediator.Send(query);
 
 		return Ok(new GetTripsResponse(result));
+	}
+
+	[HttpGet("{tripId}")]
+	[Authorize]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(TripSummary))]
+	public async Task<IActionResult> GetById(Guid tripId)
+	{
+		var userId = User.GetId();
+
+		var query = new GetTripByIdQuery(userId, tripId);
+
+		var result = await mediator.Send(query);
+
+		if (result is null)
+			return NotFound("Trip not found");
+
+		return Ok(result);
 	}
 
 	[HttpPost]
