@@ -12,5 +12,8 @@ public interface IUnitOfWork
 	public IAccountRepository AccountRepository { get; }
 	public ITripRepository TripRepository { get; }
 	public IParticipantRepository ParticipantRepository { get; }
+	public IInviteLinkRepository InviteLinkRepository { get; }
+
+
 	public IStorageRepository StorageRepository { get; }
 }

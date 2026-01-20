@@ -13,6 +13,7 @@ using Npgsql;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
+using Trips.Domain.Services.Trip.Invites;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
 
@@ -127,6 +128,10 @@ public static class ServiceCollectionExtensions
 
 			return S3ClientFactory.Create(storageConfig);
 		});
+
+		services.AddSingleton<InviteLinkGenerator>(sp =>
+			new InviteLinkGenerator(config["InviteLink:Secret"], config["InviteLink:BaseUrl"])
+		);
 
 		return services;
 	}
