@@ -1,9 +1,11 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
+using Newtonsoft.Json;
 using Trips.Domain.Entities.Trip;
 using Trips.Domain.Entities.Trip.Permissions;
 using Trips.Domain.Repositories;
+using Trips.Domain.ValueObjects;
 
 namespace Trips.Infrastructure.Repositories;
 
@@ -67,16 +69,28 @@ public class TripRepository : ITripRepository
 
 	#region Permissions
 
-	public async Task UpsertPermissions(IEnumerable<TripPermission> tripPermissions)
+	public async Task UpsertPermissions(TripPermissions tripPermissions)
 	{
 		var sql = @"
-			INSERT INTO trip_permissions (trip_id, module, value)
-			VALUES (@TripId, @Module, @Value)
-			ON CONFLICT (trip_id, module)
-			DO UPDATE SET value = EXCLUDED.value;
+			INSERT INTO trip_permissions (trip_id, permissions)
+			VALUES (@tripId, @permissions::jsonb)
+			ON CONFLICT (trip_id)
+			DO UPDATE SET permissions = @permissions::jsonb;
 		";
 
-		await connection.ExecuteAsync(sql, tripPermissions, transaction).ConfigureAwait(false);
+		var permissionsDictionary = new Dictionary<string, string>(
+			tripPermissions.Permissions.Select(p => new KeyValuePair<string, string>(p.Module, p.Value))
+		);
+
+		await connection.ExecuteAsync(
+			sql,
+			param: new
+			{
+				tripId = tripPermissions.TripId,
+				permissions = JsonConvert.SerializeObject(permissionsDictionary)
+			},
+			transaction
+		).ConfigureAwait(false);
 	}
 
 	#endregion
@@ -130,21 +144,18 @@ public class TripPermissionDao
 	[ExplicitKey]
 	public Guid trip_id { get; set; }
 	[ExplicitKey]
-	public string module { get; set; }
-	public string value { get; set; }
+	public string permissions { get; set; }
 
 	public TripPermissionDao() { }
 
-	public static TripPermissionDao FromEntitie(TripPermission entitie) => new()
+	public static TripPermissionDao FromEntitie(TripPermissions entitie) => new()
 	{
 		trip_id = entitie.TripId,
-		module = entitie.Module,
-		value = entitie.Value,
+		permissions = JsonConvert.SerializeObject(entitie.Permissions),
 	};
 
-	public TripPermission Export() => new(
+	public TripPermissions Export() => new(
 		trip_id,
-		module,
-		value
+		permissions: JsonConvert.DeserializeObject<IEnumerable<Permission>>(permissions)
 	);
 }

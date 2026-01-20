@@ -13,7 +13,7 @@ public interface ITripRepository
 
 	#region Permissions
 
-	public Task UpsertPermissions(IEnumerable<TripPermission> tripPermissions);
+	public Task UpsertPermissions(TripPermissions tripPermissions);
 
 	#endregion
 }

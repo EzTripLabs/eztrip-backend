@@ -13,7 +13,8 @@ public interface IParticipantRepository
 
 	#region Permissions
 
-	public Task UpsertPermissions(IEnumerable<ParticipantPermission> participantPermission);
+	public Task UpsertPermissions(ParticipantPermissions participantPermission);
+	public Task<bool> HasPermission(Guid tripId, Guid userId, string module);
 
 	#endregion
 }

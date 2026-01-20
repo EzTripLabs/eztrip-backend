@@ -1,10 +1,12 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
+using Newtonsoft.Json;
 using Trips.Domain.Aggregates.Trip.Participant;
 using Trips.Domain.Entities.Trip.Participant;
 using Trips.Domain.Entities.Trip.Permissions;
 using Trips.Domain.Repositories;
+using Trips.Domain.ValueObjects;
 
 namespace Trips.Infrastructure.Repositories;
 
@@ -74,16 +76,46 @@ public class ParticipantRepository : IParticipantRepository
 
 	#region Permissions
 
-	public async Task UpsertPermissions(IEnumerable<ParticipantPermission> participantPermission)
+	public async Task UpsertPermissions(ParticipantPermissions participantPermissions)
 	{
 		var sql = @"
-			INSERT INTO participant_permissions (trip_id, user_id, module, value)
-			VALUES (@TripId, @UserId, @Module, @Value)
-			ON CONFLICT (trip_id, user_id, module)
-			DO UPDATE SET value = EXCLUDED.value;
+			INSERT INTO participant_permissions (trip_id, user_id, permissions)
+			VALUES (@tripId, @userId, @permissions::jsonb)
+			ON CONFLICT (trip_id, user_id)
+			DO UPDATE SET permissions = @permissions::jsonb;
 		";
 
-		await connection.ExecuteAsync(sql, participantPermission, transaction).ConfigureAwait(false);
+		var permissionsDictionary = new Dictionary<string, string>(
+			participantPermissions.Permissions.Select(p => new KeyValuePair<string, string>(p.Module, p.Value))
+		);
+
+		await connection.ExecuteAsync(
+			sql,
+			param: new
+			{
+				tripId = participantPermissions.TripId,
+				userId = participantPermissions.UserId,
+				permissions = JsonConvert.SerializeObject(permissionsDictionary),
+			},
+			transaction
+		).ConfigureAwait(false);
+	}
+
+	public async Task<bool> HasPermission(Guid tripId, Guid userId, string module)
+	{
+		var sql = @"
+			SELECT 1 FROM participant_permissions
+			WHERE
+				trip_id = @tripId
+				AND user_id = @userId
+				AND permissions->>@module = 'true';
+		";
+
+		return await connection.ExecuteScalarAsync<bool>(
+			sql,
+			param: new { tripId, userId, module },
+			transaction
+		).ConfigureAwait(false);
 	}
 
 	#endregion
@@ -131,23 +163,20 @@ public class ParticipantPermissionDao
 	[ExplicitKey]
 	public Guid user_id { get; set; }
 	[ExplicitKey]
-	public string module { get; set; }
-	public string value { get; set; }
+	public string permissions { get; set; }
 
 	public ParticipantPermissionDao() { }
 
-	public static ParticipantPermissionDao FromEntitie(ParticipantPermission entitie) => new()
+	public static ParticipantPermissionDao FromEntitie(ParticipantPermissions entitie) => new()
 	{
 		trip_id = entitie.TripId,
 		user_id = entitie.UserId,
-		module = entitie.Module,
-		value = entitie.Value,
+		permissions = JsonConvert.SerializeObject(entitie.Permissions),
 	};
 
-	public ParticipantPermission Export() => new(
+	public ParticipantPermissions Export() => new(
 		trip_id,
 		user_id,
-		module,
-		value
+		permissions: JsonConvert.DeserializeObject<IEnumerable<Permission>>(permissions)
 	);
 }
