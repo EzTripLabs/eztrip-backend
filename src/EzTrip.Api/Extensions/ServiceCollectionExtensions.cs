@@ -1,9 +1,12 @@
 ﻿using System.Data;
 using System.Text;
 using Amazon.S3;
+using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -112,12 +115,23 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
+	public static IServiceCollection AddCustomAuthorization(this IServiceCollection services)
+	{
+		services.AddAuthorization();
+		services.AddSingleton<IAuthorizationPolicyProvider, ParticipantPermissionPolicyProvider>();
+		services.AddScoped<IAuthorizationHandler, ParticipantPermissionHandler>();
+
+		return services;
+	}
+
 	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+		services.AddScoped<ParticipantContextMiddleware>();
+
 		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
-		
+
 		services.AddScoped<TokenService>();
 
 		services.Configure<StorageConfig>(config.GetSection("Storage"));
