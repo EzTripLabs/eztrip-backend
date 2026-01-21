@@ -1,4 +1,5 @@
 ﻿using System.Data;
+using System.Linq;
 using Dapper;
 using Dapper.Contrib.Extensions;
 using Newtonsoft.Json;
@@ -32,7 +33,7 @@ public class ParticipantRepository : IParticipantRepository
 	{
 		var dao = ParticipantDao.FromEntitie(participant);
 
-		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
+		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task<Participant> FindByTripIdAndUserId(Guid tripId, Guid userId)
@@ -82,7 +83,7 @@ public class ParticipantRepository : IParticipantRepository
 			INSERT INTO participant_permissions (trip_id, user_id, permissions)
 			VALUES (@tripId, @userId, @permissions::jsonb)
 			ON CONFLICT (trip_id, user_id)
-			DO UPDATE SET permissions = @permissions::jsonb;
+			DO UPDATE SET permissions = @permissions::jsonb
 		";
 
 		var permissionsDictionary = new Dictionary<string, string>(
@@ -108,7 +109,7 @@ public class ParticipantRepository : IParticipantRepository
 			WHERE
 				trip_id = @tripId
 				AND user_id = @userId
-				AND permissions->>@module = 'true';
+				AND permissions->>@module = 'true'
 		";
 
 		return await connection.ExecuteScalarAsync<bool>(
@@ -118,6 +119,29 @@ public class ParticipantRepository : IParticipantRepository
 		).ConfigureAwait(false);
 	}
 
+	public async Task<IEnumerable<Permission>> FindPermissions(Guid tripId, Guid userId)
+	{
+		var sql = @"
+			SELECT pp.permissions FROM participant_permissions pp
+			WHERE
+				trip_id = @tripId
+				AND user_id = @userId
+		";
+
+		var permissionsJson = await connection.ExecuteScalarAsync<string>(
+			sql,
+			param: new { tripId, userId },
+			transaction
+		).ConfigureAwait(false);
+
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var participantPermissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return participantPermissions;
+	}
 	#endregion
 }
 

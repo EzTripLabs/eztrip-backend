@@ -36,8 +36,12 @@ public class CreateInviteLinkCommandHandler : CommandHandler<CreateInviteLinkCom
 			PermissionModule.Invites.InviteOtherParticipants
 		);
 
+		if (hasPermission is false)
+			return "No permission to invite other participants";
+
 		if (request.ExpiresAt < DateTime.UtcNow)
 			return "Expiration must be in the future";
+
 
 		var inviteLink = InviteLink.Create(request.TripId, request.ExpiresAt, request.UserId);
 
@@ -45,7 +49,35 @@ public class CreateInviteLinkCommandHandler : CommandHandler<CreateInviteLinkCom
 
 		inviteLink.SetTokenHash(generated.TokenHash);
 
-		await UnitOfWork.InviteLinkRepository.Insert(inviteLink);
+		using (var transaction = UnitOfWork.StartTransaction())
+		{
+			try
+			{
+				var lastActiveInviteLink = await UnitOfWork.InviteLinkRepository.FindActiveByTripIdAndUserId(
+					request.TripId,
+					request.UserId
+				);
+
+				if (lastActiveInviteLink is not null)
+				{
+					lastActiveInviteLink.Revoke();
+
+					await UnitOfWork.InviteLinkRepository.Update(lastActiveInviteLink);
+				}
+
+				await UnitOfWork.InviteLinkRepository.Insert(inviteLink);
+
+				transaction.Commit();
+			}
+			catch (Exception ex)
+			{
+				transaction.Rollback();
+
+				Logger.LogError(ex, "Failed to create invite link. ({request})", request);
+
+				throw;
+			}
+		}
 
 		var result = new CreateInviteLinkResult(
 			inviteLink.Id,
