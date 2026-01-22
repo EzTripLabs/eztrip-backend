@@ -1,8 +1,8 @@
 ﻿using Trips.Domain.Primitives;
 
-namespace Trips.Domain.Entities.Trip.Invites;
+namespace Trips.Domain.Entities.Trip.Invitations;
 
-public sealed class InviteLink : Entity
+public sealed class InvitationLink : Entity
 {
 	public Guid Id { get; private set; }
 	public Guid TripId { get; private set; }
@@ -12,9 +12,9 @@ public sealed class InviteLink : Entity
 	public Guid CreatedBy { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 
-	private InviteLink() { }
+	private InvitationLink() { }
 
-	public InviteLink(
+	public InvitationLink(
 		Guid id,
 		Guid tripId,
 		string? tokenHash,
@@ -33,9 +33,9 @@ public sealed class InviteLink : Entity
 		CreatedAt = createdAt;
 	}
 
-	public static InviteLink Create(Guid tripId, DateTime expiresAt, Guid createdBy)
+	public static InvitationLink Create(Guid tripId, DateTime expiresAt, Guid createdBy)
 	{
-		var inviteLink = new InviteLink()
+		var invitationLink = new InvitationLink()
 		{
 			Id = Guid.NewGuid(),
 			TripId = tripId,
@@ -46,7 +46,7 @@ public sealed class InviteLink : Entity
 			CreatedAt = DateTime.UtcNow
 		};
 
-		return inviteLink;
+		return invitationLink;
 	}
 
 	public void SetTokenHash(string tokenHash)

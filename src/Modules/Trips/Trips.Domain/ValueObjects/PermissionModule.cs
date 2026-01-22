@@ -2,10 +2,10 @@
 
 public static class PermissionModule
 {
-	public static class Invites
+	public static class Invitations
 	{
-		public const string InviteOtherParticipants = "Invites.InviteOtherParticipants";
-		public const string AcceptInvitations = "Invites.AcceptInvitations";
+		public const string InviteOtherParticipants = "Invitations.InviteOtherParticipants";
+		public const string AcceptInvitations = "Invitations.AcceptInvitations";
 	}
 
 	public static class Events

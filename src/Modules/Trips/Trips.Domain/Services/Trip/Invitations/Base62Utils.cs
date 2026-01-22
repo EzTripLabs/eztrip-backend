@@ -1,7 +1,7 @@
 ﻿using System.Numerics;
 using System.Text;
 
-namespace Trips.Domain.Services.Trip.Invites;
+namespace Trips.Domain.Services.Trip.Invitations;
 
 internal static class Base62
 {

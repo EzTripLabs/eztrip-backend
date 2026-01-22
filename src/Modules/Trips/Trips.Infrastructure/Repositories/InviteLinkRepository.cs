@@ -1,58 +1,58 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Trips.Domain.Entities.Trip.Invites;
+using Trips.Domain.Entities.Trip.Invitations;
 using Trips.Domain.Repositories;
 
 namespace Trips.Infrastructure.Repositories;
 
-public class InviteLinkRepository : IInviteLinkRepository
+public class InvitationLinkRepository : IInvitationLinkRepository
 {
 	private readonly IDbConnection connection;
 	private readonly IDbTransaction transaction;
 
-	public InviteLinkRepository(IDbConnection connection, IDbTransaction transaction = null)
+	public InvitationLinkRepository(IDbConnection connection, IDbTransaction transaction = null)
 	{
 		this.connection = connection;
 		this.transaction = transaction;
 	}
 
-	public async Task Insert(InviteLink participant)
+	public async Task Insert(InvitationLink participant)
 	{
-		var dao = InviteLinkDao.FromEntitie(participant);
+		var dao = InvitationLinkDao.FromEntitie(participant);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
-	public async Task Update(InviteLink participant)
+	public async Task Update(InvitationLink participant)
 	{
-		var dao = InviteLinkDao.FromEntitie(participant);
+		var dao = InvitationLinkDao.FromEntitie(participant);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
 
-	public async Task<InviteLink> FindById(Guid inviteLinkId)
+	public async Task<InvitationLink> FindById(Guid invitationLinkId)
 	{
 		var sql = @"
-			SELECT * FROM invite_links il WHERE il.id = @inviteLinkId
+			SELECT * FROM invitation_links il WHERE il.id = @invitationLinkId
 		";
 
-		var result = await connection.QueryFirstOrDefaultAsync<InviteLinkDao>(
+		var result = await connection.QueryFirstOrDefaultAsync<InvitationLinkDao>(
 			sql,
-			param: new { inviteLinkId },
+			param: new { invitationLinkId },
 			transaction
 		).ConfigureAwait(false);
 
 		return result?.Export();
 	}
 
-	public async Task<InviteLink> FindByTokenHash(string tokenHash)
+	public async Task<InvitationLink> FindByTokenHash(string tokenHash)
 	{
 		var sql = @"
-			SELECT * FROM invite_links il WHERE il.token_hash = @tokenHash
+			SELECT * FROM invitation_links il WHERE il.token_hash = @tokenHash
 		";
 
-		var result = await connection.QueryFirstOrDefaultAsync<InviteLinkDao>(
+		var result = await connection.QueryFirstOrDefaultAsync<InvitationLinkDao>(
 			sql,
 			param: new { tokenHash },
 			transaction
@@ -61,10 +61,10 @@ public class InviteLinkRepository : IInviteLinkRepository
 		return result?.Export();
 	}
 
-	public async Task<InviteLink> FindActiveByTripIdAndUserId(Guid tripId, Guid userId)
+	public async Task<InvitationLink> FindActiveByTripIdAndUserId(Guid tripId, Guid userId)
 	{
 		var sql = @"
-			SELECT * FROM invite_links il
+			SELECT * FROM invitation_links il
 			WHERE
 				il.trip_id = @tripId
 				AND il.created_by = @userId
@@ -72,7 +72,7 @@ public class InviteLinkRepository : IInviteLinkRepository
 				AND il.expires_at > @now
 		";
 
-		var result = await connection.QueryFirstOrDefaultAsync<InviteLinkDao>(
+		var result = await connection.QueryFirstOrDefaultAsync<InvitationLinkDao>(
 			sql,
 			param: new { tripId, userId, now = DateTime.UtcNow },
 			transaction
@@ -82,8 +82,8 @@ public class InviteLinkRepository : IInviteLinkRepository
 	}
 }
 
-[Table("invite_links")]
-public class InviteLinkDao
+[Table("invitation_links")]
+public class InvitationLinkDao
 {
 	[ExplicitKey]
 	public Guid id { get; private set; }
@@ -94,9 +94,9 @@ public class InviteLinkDao
 	public Guid created_by { get; private set; }
 	public DateTime created_at { get; private set; }
 
-	public InviteLinkDao() { }
+	public InvitationLinkDao() { }
 
-	public static InviteLinkDao FromEntitie(InviteLink entitie) => new()
+	public static InvitationLinkDao FromEntitie(InvitationLink entitie) => new()
 	{
 		id = entitie.Id,
 		trip_id = entitie.TripId,
@@ -107,7 +107,7 @@ public class InviteLinkDao
 		created_at = entitie.CreatedAt,
 	};
 
-	public InviteLink Export() => new(
+	public InvitationLink Export() => new(
 		id,
 		trip_id,
 		token_hash,

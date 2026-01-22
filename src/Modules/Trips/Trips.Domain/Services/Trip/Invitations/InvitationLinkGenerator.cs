@@ -1,25 +1,25 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
-using Trips.Domain.ValueObjects.Invites;
+using Trips.Domain.ValueObjects.Invitations;
 
-namespace Trips.Domain.Services.Trip.Invites;
+namespace Trips.Domain.Services.Trip.Invitations;
 
-public sealed class InviteLinkGenerator
+public sealed class InvitationLinkGenerator
 {
 	private readonly byte[] secret;
 	private readonly string baseUrl;
 
-	public InviteLinkGenerator(string secret, string baseUrl)
+	public InvitationLinkGenerator(string secret, string baseUrl)
 	{
 		this.secret = Encoding.UTF8.GetBytes(secret);
 		this.baseUrl = baseUrl;
 	}
 
-	public InviteLinkGenerated Generate(Guid inviteLinkId)
+	public InvitationLinkGenerated Generate(Guid invitationLinkId)
 	{
-		// 1. HMAC(inviteLinkId)
+		// 1. HMAC(invitationLinkId)
 		using var hmac = new HMACSHA256(secret);
-		var inputBytes = inviteLinkId.ToByteArray();
+		var inputBytes = invitationLinkId.ToByteArray();
 		var hmacBytes = hmac.ComputeHash(inputBytes);
 
 		// 2. Token público (curto, URL-safe)
@@ -28,9 +28,9 @@ public sealed class InviteLinkGenerator
 		// 3. Hash para persistência
 		var tokenHash = Hash(publicToken);
 
-		var inviteLinkUrl = $"{baseUrl}/{publicToken}";
+		var invitationLinkUrl = $"{baseUrl}/{publicToken}";
 
-		return new InviteLinkGenerated(inviteLinkUrl, tokenHash);
+		return new InvitationLinkGenerated(invitationLinkUrl, tokenHash);
 	}
 
 	private static string Hash(string token)

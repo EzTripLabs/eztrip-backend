@@ -3,38 +3,38 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Invites.Queries.ValidateInviteLink;
+using Trips.Application.Invitations.Queries.ValidateInvitationLink;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Domain.Entities.Trip;
 
 namespace EzTrip.Api.Controllers;
 
 [ApiController]
-[Route("invite-links")]
-public class InviteLinksController : ControllerBase
+[Route("invitation-links")]
+public class InvitationLinksController : ControllerBase
 {
 	private readonly IMediator mediator;
 
-	public InviteLinksController(IMediator mediator) => this.mediator = mediator;
+	public InvitationLinksController(IMediator mediator) => this.mediator = mediator;
 
 	[HttpGet("{token}")]
 	[Authorize]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(TripSummary))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	public async Task<IActionResult> ValidateInviteLink([FromRoute] string token)
+	public async Task<IActionResult> ValidateInvitationLink([FromRoute] string token)
 	{
 		var userId = User.GetId();
 
-		var validateInviteLinkQuery = new ValidateInviteLinkQuery(token);
+		var validateInvitationLinkQuery = new ValidateInvitationLinkQuery(token);
 
-		var validateInviteLinkQueryResult = await mediator.Send(validateInviteLinkQuery);
+		var validateInvitationLinkQueryResult = await mediator.Send(validateInvitationLinkQuery);
 
-		if (!validateInviteLinkQueryResult.IsSuccess)
+		if (!validateInvitationLinkQueryResult.IsSuccess)
 		{
-			return BadRequest(ErrorResponse.FromResult(validateInviteLinkQueryResult));
+			return BadRequest(ErrorResponse.FromResult(validateInvitationLinkQueryResult));
 		}
 
-		var tripId = validateInviteLinkQueryResult.Data;
+		var tripId = validateInvitationLinkQueryResult.Data;
 
 		var getTripByIdQuery = new GetTripByIdQuery(userId, tripId);
 

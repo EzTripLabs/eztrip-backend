@@ -3,13 +3,13 @@
 namespace Trips.Infrastructure.Migrations;
 
 [Migration(0008)]
-public class CreateTableInviteLinks : Migration
+public class CreateTableInvitationLinks : Migration
 {
 	public override void Up()
 	{
-		if (!Schema.Table("invite_links").Exists())
+		if (!Schema.Table("invitation_links").Exists())
 		{
-			Create.Table("invite_links")
+			Create.Table("invitation_links")
 				.WithColumn("id").AsGuid().NotNullable().PrimaryKey()
 				.WithColumn("trip_id").AsGuid().NotNullable()
 				.WithColumn("token_hash").AsString(255).Nullable()
@@ -22,8 +22,8 @@ public class CreateTableInviteLinks : Migration
 
 	public override void Down()
 	{
-		if (Schema.Table("invite_links").Exists())
-			Delete.Table("invite_links");
+		if (Schema.Table("invitation_links").Exists())
+			Delete.Table("invitation_links");
 	}
 }
 
