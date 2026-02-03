@@ -46,6 +46,7 @@ public class UnitOfWork : IUnitOfWork
 	public ITripRepository TripRepository => new TripRepository(connection, transaction);
 	public IParticipantRepository ParticipantRepository => new ParticipantRepository(connection, transaction);
 	public IInvitationLinkRepository InvitationLinkRepository => new InvitationLinkRepository(connection, transaction);
+	public IAccessRequestRepository AccessRequestRepository => new AccessRequestRepository(connection, transaction);
 
 
 	public IStorageRepository StorageRepository => new StorageRepository(s3Client, storageConfig);

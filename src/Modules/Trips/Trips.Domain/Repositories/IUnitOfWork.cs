@@ -13,7 +13,7 @@ public interface IUnitOfWork
 	public ITripRepository TripRepository { get; }
 	public IParticipantRepository ParticipantRepository { get; }
 	public IInvitationLinkRepository InvitationLinkRepository { get; }
-
+	public IAccessRequestRepository AccessRequestRepository { get; }
 
 	public IStorageRepository StorageRepository { get; }
 }

@@ -4,6 +4,7 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Trips.Application.Invitations.Commands.RequestAccess;
 using Trips.Application.Invitations.Queries.ValidateInvitationLink;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Domain.Entities.Trip;
@@ -48,6 +49,28 @@ public class InvitationLinksController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> RequestAccess([FromRoute] string token)
 	{
+		var validateInvitationLinkQuery = new ValidateInvitationLinkQuery(token);
+
+		var validateInvitationLinkQueryResult = await mediator.Send(validateInvitationLinkQuery);
+
+		if (!validateInvitationLinkQueryResult.IsSuccess)
+		{
+			return BadRequest(ErrorResponse.FromResult(validateInvitationLinkQueryResult));
+		}
+
+		var invitationLink = validateInvitationLinkQueryResult.Data;
+
+		var userId = User.GetId();
+
+		var requestAccessCommand = new RequestAccessCommand(userId, invitationLink);
+
+		var requestAccessCommandResult = await mediator.Send(requestAccessCommand);
+
+		if (!requestAccessCommandResult.IsSuccess)
+		{
+			return BadRequest(ErrorResponse.FromResult(requestAccessCommandResult));
+		}
+
 		return Ok();
 	}
 }
