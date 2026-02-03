@@ -1,4 +1,4 @@
-﻿using Trips.Domain.Entities.Trip.Invitations;
+﻿using Trips.Domain.Entities.Trip.Invitation;
 
 namespace Trips.Domain.Repositories;
 

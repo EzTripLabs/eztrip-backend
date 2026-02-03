@@ -9,7 +9,6 @@ public record CreateInvitationLinkCommand(
 ) : ICommand<Result<CreateInvitationLinkResult>>;
 
 public sealed record CreateInvitationLinkResult(
-	Guid InvitationLinkId,
 	string InvitationUrl,
 	DateTime ExpiresAt
 );

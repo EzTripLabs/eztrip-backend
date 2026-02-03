@@ -1,6 +1,6 @@
 ﻿using Trips.Domain.Primitives;
 
-namespace Trips.Domain.Entities.Trip.Invitations;
+namespace Trips.Domain.Entities.Trip.Invitation;
 
 public sealed class InvitationLink : Entity
 {

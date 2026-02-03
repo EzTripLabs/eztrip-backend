@@ -52,14 +52,14 @@ public class UserRepository : IUserRepository
 
 	public async Task Insert(User user)
 	{
-		var dao = UserDao.FromEntitie(user);
+		var dao = UserDao.FromEntity(user);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 	
 	public async Task Update(User user)
 	{
-		var dao = UserDao.FromEntitie(user);
+		var dao = UserDao.FromEntity(user);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
@@ -78,16 +78,16 @@ public class UserDao
 	public DateTime updated_at { get; private set; }
 	public string language { get; private set; }
 
-	public static UserDao FromEntitie(User entitie) => new()
+	public static UserDao FromEntity(User entity) => new()
 	{
-		id = entitie.Id,
-		name = entitie.Name,
-		avatar_path = entitie.AvatarPath,
-		avatar_color = entitie.AvatarColor,
-		active = entitie.Active,
-		created_at = entitie.CreatedAt,
-		updated_at = entitie.UpdatedAt,
-		language = entitie.Language,
+		id = entity.Id,
+		name = entity.Name,
+		avatar_path = entity.AvatarPath,
+		avatar_color = entity.AvatarColor,
+		active = entity.Active,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt,
+		language = entity.Language,
 	};
 
 	public User Export() => new(id, name, avatar_path, avatar_color, active, created_at, updated_at, language);

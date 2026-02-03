@@ -1,11 +1,12 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
 using Trips.Application.Abstractions;
+using Trips.Domain.Entities.Trip.Invitation;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Invitations.Queries.ValidateInvitationLink;
 
-public class ValidateInvitationLinkQueryHandler : IQueryHandler<ValidateInvitationLinkQuery, Result<Guid>>
+public class ValidateInvitationLinkQueryHandler : IQueryHandler<ValidateInvitationLinkQuery, Result<InvitationLink>>
 {
 	private readonly IUnitOfWork unitOfWork;
 
@@ -14,7 +15,7 @@ public class ValidateInvitationLinkQueryHandler : IQueryHandler<ValidateInvitati
 		this.unitOfWork = unitOfWork;
 	}
 
-	public async Task<Result<Guid>> Handle(ValidateInvitationLinkQuery request, CancellationToken cancellationToken)
+	public async Task<Result<InvitationLink>> Handle(ValidateInvitationLinkQuery request, CancellationToken cancellationToken)
 	{
 		var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(request.InvitationPublicToken));
 
@@ -36,6 +37,6 @@ public class ValidateInvitationLinkQueryHandler : IQueryHandler<ValidateInvitati
 		if (trip is null)
 			return "The trip is no longer active.";
 
-		return Result<Guid>.Success(trip.Id);
+		return Result<InvitationLink>.Success(invitationLink);
 	}
 }

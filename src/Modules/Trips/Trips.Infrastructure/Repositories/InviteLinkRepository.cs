@@ -1,7 +1,7 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Trips.Domain.Entities.Trip.Invitations;
+using Trips.Domain.Entities.Trip.Invitation;
 using Trips.Domain.Repositories;
 
 namespace Trips.Infrastructure.Repositories;
@@ -19,14 +19,14 @@ public class InvitationLinkRepository : IInvitationLinkRepository
 
 	public async Task Insert(InvitationLink participant)
 	{
-		var dao = InvitationLinkDao.FromEntitie(participant);
+		var dao = InvitationLinkDao.FromEntity(participant);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task Update(InvitationLink participant)
 	{
-		var dao = InvitationLinkDao.FromEntitie(participant);
+		var dao = InvitationLinkDao.FromEntity(participant);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
@@ -96,15 +96,15 @@ public class InvitationLinkDao
 
 	public InvitationLinkDao() { }
 
-	public static InvitationLinkDao FromEntitie(InvitationLink entitie) => new()
+	public static InvitationLinkDao FromEntity(InvitationLink entity) => new()
 	{
-		id = entitie.Id,
-		trip_id = entitie.TripId,
-		token_hash = entitie.TokenHash,
-		expires_at = entitie.ExpiresAt,
-		revoked = entitie.Revoked,
-		created_by = entitie.CreatedBy,
-		created_at = entitie.CreatedAt,
+		id = entity.Id,
+		trip_id = entity.TripId,
+		token_hash = entity.TokenHash,
+		expires_at = entity.ExpiresAt,
+		revoked = entity.Revoked,
+		created_by = entity.CreatedBy,
+		created_at = entity.CreatedAt,
 	};
 
 	public InvitationLink Export() => new(

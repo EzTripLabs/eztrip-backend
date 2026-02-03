@@ -1,7 +1,7 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
-using Trips.Domain.Entities.Trip.Invitations;
+using Trips.Domain.Entities.Trip.Invitation;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Trip.Invitations;
 using Trips.Domain.ValueObjects;
@@ -30,18 +30,8 @@ public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitatio
 		if (trip is null)
 			return "Trip not found";
 
-		var hasPermission = await UnitOfWork.ParticipantRepository.HasPermission(
-			request.TripId,
-			request.UserId,
-			PermissionModule.Invitations.InviteOtherParticipants
-		);
-
-		if (hasPermission is false)
-			return "No permission to invitation other participants";
-
 		if (request.ExpiresAt < DateTime.UtcNow)
 			return "Expiration must be in the future";
-
 
 		var invitationLink = InvitationLink.Create(request.TripId, request.ExpiresAt, request.UserId);
 
@@ -80,7 +70,6 @@ public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitatio
 		}
 
 		var result = new CreateInvitationLinkResult(
-			invitationLink.Id,
 			generated.InvitationLinkUrl,
 			request.ExpiresAt
 		);

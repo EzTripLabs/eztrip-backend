@@ -24,14 +24,14 @@ public class ParticipantRepository : IParticipantRepository
 
 	public async Task Insert(Participant participant)
 	{
-		var dao = ParticipantDao.FromEntitie(participant);
+		var dao = ParticipantDao.FromEntity(participant);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task Update(Participant participant)
 	{
-		var dao = ParticipantDao.FromEntitie(participant);
+		var dao = ParticipantDao.FromEntity(participant);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
@@ -159,14 +159,14 @@ public class ParticipantDao
 
 	public ParticipantDao() { }
 
-	public static ParticipantDao FromEntitie(Participant entitie) => new()
+	public static ParticipantDao FromEntity(Participant entity) => new()
 	{
-		trip_id = entitie.TripId,
-		user_id = entitie.UserId,
-		is_admin = entitie.IsAdmin,
-		active = entitie.Active,
-		created_at = entitie.CreatedAt,
-		updated_at = entitie.UpdatedAt
+		trip_id = entity.TripId,
+		user_id = entity.UserId,
+		is_admin = entity.IsAdmin,
+		active = entity.Active,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt
 	};
 
 	public Participant Export() => new(
@@ -191,11 +191,11 @@ public class ParticipantPermissionDao
 
 	public ParticipantPermissionDao() { }
 
-	public static ParticipantPermissionDao FromEntitie(ParticipantPermissions entitie) => new()
+	public static ParticipantPermissionDao FromEntity(ParticipantPermissions entity) => new()
 	{
-		trip_id = entitie.TripId,
-		user_id = entitie.UserId,
-		permissions = JsonConvert.SerializeObject(entitie.Permissions),
+		trip_id = entity.TripId,
+		user_id = entity.UserId,
+		permissions = JsonConvert.SerializeObject(entity.Permissions),
 	};
 
 	public ParticipantPermissions Export() => new(

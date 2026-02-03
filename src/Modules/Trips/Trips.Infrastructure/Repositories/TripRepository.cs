@@ -22,14 +22,14 @@ public class TripRepository : ITripRepository
 
 	public async Task Insert(Trip trip)
 	{
-		var dao = TripDao.FromEntitie(trip);
+		var dao = TripDao.FromEntity(trip);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task Update(Trip trip)
 	{
-		var dao = TripDao.FromEntitie(trip);
+		var dao = TripDao.FromEntity(trip);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
@@ -112,17 +112,17 @@ public class TripDao
 
 	public TripDao() { }
 
-	public static TripDao FromEntitie(Trip entitie) => new()
+	public static TripDao FromEntity(Trip entity) => new()
 	{
-		id = entitie.Id,
-		name = entitie.Name,
-		destination = entitie.Destination,
-		start_at = entitie.StartAt,
-		end_at = entitie.EndAt,
-		finished = entitie.Finished,
-		created_by = entitie.CreatedBy,
-		created_at = entitie.CreatedAt,
-		updated_at = entitie.UpdatedAt,
+		id = entity.Id,
+		name = entity.Name,
+		destination = entity.Destination,
+		start_at = entity.StartAt,
+		end_at = entity.EndAt,
+		finished = entity.Finished,
+		created_by = entity.CreatedBy,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt,
 	};
 
 	public Trip Export() => new(
@@ -148,10 +148,10 @@ public class TripPermissionDao
 
 	public TripPermissionDao() { }
 
-	public static TripPermissionDao FromEntitie(TripPermissions entitie) => new()
+	public static TripPermissionDao FromEntity(TripPermissions entity) => new()
 	{
-		trip_id = entitie.TripId,
-		permissions = JsonConvert.SerializeObject(entitie.Permissions),
+		trip_id = entity.TripId,
+		permissions = JsonConvert.SerializeObject(entity.Permissions),
 	};
 
 	public TripPermissions Export() => new(
