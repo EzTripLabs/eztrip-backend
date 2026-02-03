@@ -22,6 +22,7 @@ public class TripInvitationsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> CreateInvitationLink([FromRoute] Guid tripId)
 	{
+		// TODO: IMPLEMENTAR UM CACHE COM TTL DE 2HRS PARA OS LINKS (TRIP:USER:
 		var participantContext = HttpContext.GetParticipantContext();
 
 		var command = new CreateInvitationLinkCommand(
@@ -37,4 +38,8 @@ public class TripInvitationsController : ControllerBase
 
 		return Ok(result.Data);
 	}
+
+	// TODO: ENDPOINT COM UMA ESTRATEGIA DE NOTIFICAÇÃO GENERICA PARA EXIBIR AS SOLICITAÇÕES DE ACESSO
+
+	// TODO: IMPLEMENTAR TODA A ESTRUTURA COM O SIGNALR PARA ATUALIZAÇÕES EM TEMPO REAL
 }

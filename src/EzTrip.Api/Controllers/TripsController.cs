@@ -1,4 +1,5 @@
-﻿using EzTrip.Api.Dtos;
+﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Dtos;
 using EzTrip.Api.Dtos.Trips;
 using EzTrip.Api.Extensions;
 using MediatR;
@@ -35,12 +36,12 @@ public class TripsController : ControllerBase
 
 	[HttpGet("{tripId}")]
 	[Authorize]
+	//[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(TripSummary))]
-	public async Task<IActionResult> GetById(Guid tripId)
+	public async Task<IActionResult> GetById([FromRoute] Guid tripId)
 	{
-		var userId = User.GetId();
-
-		var query = new GetTripByIdQuery(userId, tripId);
+		// TODO: Melhorar a segurança deste endpoint para validar se o usuário participa da viagem
+		var query = new GetTripByIdQuery(tripId);
 
 		var result = await mediator.Send(query);
 
