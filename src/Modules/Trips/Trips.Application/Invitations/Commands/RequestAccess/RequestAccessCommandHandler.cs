@@ -6,23 +6,30 @@ using Trips.Domain.Repositories;
 
 namespace Trips.Application.Invitations.Commands.RequestAccess;
 
-public class RequestAccessCommandHandler : CommandHandler<RequestAccessCommand>
+public class RequestAccessCommandHandler : CommandHandler<RequestAccessCommand, Guid>
 {
 	public RequestAccessCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
 		: base(logger, unitOfWork, mediator) { }
 
-	public async override Task<Result> Handle(RequestAccessCommand request, CancellationToken cancellationToken)
+	public async override Task<Result<Guid>> Handle(RequestAccessCommand request, CancellationToken cancellationToken)
 	{
-		var accessRequest = AccessRequest.RequestAccess(request.InvitationLink, request.RequesterId);
-
-		var alreadyExist = await UnitOfWork.AccessRequestRepository.AlreadyExist(
+		var isParticipant = await UnitOfWork.ParticipantRepository.IsParticipant(
 			request.InvitationLink.TripId,
-			request.InvitationLink.Id,
 			request.RequesterId
 		);
 
-		if (alreadyExist)
-			return Result.Success();
+		if (isParticipant)
+			return "You're already part of this trip";
+
+		var existingAccessRequestId = await UnitOfWork.AccessRequestRepository.AlreadyExist(
+			request.InvitationLink.TripId,
+			request.RequesterId
+		);
+
+		if (existingAccessRequestId != Guid.Empty)
+			return Result<Guid>.Success(existingAccessRequestId);
+
+		var accessRequest = AccessRequest.RequestAccess(request.InvitationLink, request.RequesterId);
 
 		await UnitOfWork.AccessRequestRepository.Insert(accessRequest);
 
@@ -30,6 +37,6 @@ public class RequestAccessCommandHandler : CommandHandler<RequestAccessCommand>
 
 		await DispatchDomainEventsAsync(cancellationToken);
 
-		return Result.Success();
+		return Result<Guid>.Success(accessRequest.Id);
 	}
 }

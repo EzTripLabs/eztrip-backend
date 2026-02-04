@@ -11,6 +11,7 @@ public interface IParticipantRepository
 	public Task Update(Participant participant);
 	public Task<Participant> FindByTripIdAndUserId(Guid tripId, Guid userId);
 	public Task<IEnumerable<ParticipantSummary>> FindSummariesByTripsIds(IEnumerable<Guid> tripsIds);
+	public Task<bool> IsParticipant(Guid tripId, Guid userId);
 
 	#region Permissions
 

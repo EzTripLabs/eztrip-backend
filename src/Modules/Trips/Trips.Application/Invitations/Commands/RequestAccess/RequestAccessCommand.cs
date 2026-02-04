@@ -6,4 +6,4 @@ namespace Trips.Application.Invitations.Commands.RequestAccess;
 public record RequestAccessCommand(
 	Guid RequesterId,
 	InvitationLink InvitationLink
-) : ICommand<Result>;
+) : ICommand<Result<Guid>>;

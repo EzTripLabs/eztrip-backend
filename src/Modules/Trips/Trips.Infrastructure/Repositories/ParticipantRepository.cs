@@ -75,6 +75,22 @@ public class ParticipantRepository : IParticipantRepository
 		return result;
 	}
 
+	public async Task<bool> IsParticipant(Guid tripId, Guid userId)
+	{
+		var sql = @"
+			SELECT 1 FROM participants p
+			WHERE p.trip_id = @tripId AND p.user_id = @userId
+		";
+
+		var result = await connection.ExecuteScalarAsync<bool>(
+			sql,
+			param: new { tripId, userId },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
 	#region Permissions
 
 	public async Task UpsertPermissions(ParticipantPermissions participantPermissions)

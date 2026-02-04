@@ -31,22 +31,22 @@ public class AccessRequestRepository : IAccessRequestRepository
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
 
-	public async Task<bool> AlreadyExist(Guid tripId, Guid invitationLinkId, Guid userId)
+	public async Task<Guid> AlreadyExist(Guid tripId, Guid userId)
 	{
 		var sql = @"
-			SELECT 1 FROM access_requests ar
+			SELECT ar.id FROM access_requests ar
 			WHERE
 				ar.trip_id = @tripId
-				AND ar.invitation_link_id = @invitationLinkId
 				AND ar.requester_id = @userId
+				AND ar.status = @pendingStatus
 		";
 
-		var result = await connection.ExecuteScalarAsync<bool>(
+		var result = await connection.ExecuteScalarAsync<Guid>(
 			sql,
 			new
 			{
 				tripId,
-				invitationLinkId,
+				pendingStatus = AccessRequestStatus.Pending,
 				userId,
 			},
 			transaction

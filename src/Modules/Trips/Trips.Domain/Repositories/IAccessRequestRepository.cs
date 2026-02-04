@@ -6,5 +6,5 @@ public interface IAccessRequestRepository
 {
 	public Task Insert(AccessRequest accessRequest);
 	public Task Update(AccessRequest accessRequest);
-	public Task<bool> AlreadyExist(Guid tripId, Guid invitationLinkId, Guid userId);
+	public Task<Guid> AlreadyExist(Guid tripId, Guid userId);
 }
