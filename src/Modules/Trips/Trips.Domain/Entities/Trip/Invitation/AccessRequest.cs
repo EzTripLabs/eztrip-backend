@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Primitives;
+﻿using Trips.Domain.Events.Trip.Invitation.AccessRequest;
+using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.Trip.Invitation;
 
@@ -22,6 +23,27 @@ public class AccessRequest : Entity
 
 	private AccessRequest() { }
 
+	public AccessRequest(
+		Guid id,
+		Guid tripId,
+		Guid invitationLinkId,
+		Guid requesterId,
+		DateTime requestedAt,
+		AccessRequestStatus status,
+		Guid? reviewedBy,
+		DateTime? reviewedAt
+	)
+	{
+		Id = id;
+		TripId = tripId;
+		InvitationLinkId = invitationLinkId;
+		RequesterId = requesterId;
+		RequestedAt = requestedAt;
+		Status = status;
+		ReviewedBy = reviewedBy;
+		ReviewedAt = reviewedAt;
+	}
+
 	public static AccessRequest RequestAccess(
 		InvitationLink invitationLink,
 		Guid requesterId
@@ -29,7 +51,7 @@ public class AccessRequest : Entity
 	{
 		var accessRequest = new AccessRequest()
 		{
-			Id = Guid.NewGuid(),
+			Id = Guid.CreateVersion7(),
 			TripId = invitationLink.TripId,
 			InvitationLinkId = invitationLink.Id,
 			RequesterId = requesterId,
@@ -38,6 +60,12 @@ public class AccessRequest : Entity
 			ReviewedBy = null,
 			ReviewedAt = null,
 		};
+
+		accessRequest.RaiseDomainEvent(new AccessRequestedDomainEvent(
+			accessRequest.Id,
+			accessRequest.TripId,
+			accessRequest.RequesterId
+		));
 
 		return accessRequest;
 	}

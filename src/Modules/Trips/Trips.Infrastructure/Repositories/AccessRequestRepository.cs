@@ -82,4 +82,15 @@ public class AccessRequestDao
 		reviewed_by = entity.ReviewedBy,
 		reviewed_at = entity.ReviewedAt,
 	};
+
+	public AccessRequest Export() => new(
+		id,
+		trip_id,
+		invitation_link_id,
+		requester_id,
+		requested_at,
+		status,
+		reviewed_by,
+		reviewed_at
+	);
 }

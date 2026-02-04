@@ -26,6 +26,10 @@ public class RequestAccessCommandHandler : CommandHandler<RequestAccessCommand>
 
 		await UnitOfWork.AccessRequestRepository.Insert(accessRequest);
 
+		DomainEvents.AddRange(accessRequest.GetDomainEvents());
+
+		await DispatchDomainEventsAsync(cancellationToken);
+
 		return Result.Success();
 	}
 }
