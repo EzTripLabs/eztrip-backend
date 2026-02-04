@@ -1,7 +1,7 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Trips.Domain.Entities.Account;
+using Trips.Domain.Entities.User.Account;
 using Trips.Domain.Repositories;
 
 namespace Trips.Infrastructure.Repositories;

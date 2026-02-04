@@ -3,7 +3,6 @@ using Trips.Application.Auth.Commands.LoginCommand;
 using Trips.Application.Auth.Commands.LogoutCommand;
 using Trips.Application.Auth.Commands.RefreshCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
-using Trips.Domain.Entities.Account;
 
 namespace Tests.Integration.ApplicationLayerTests.Auth;
 
