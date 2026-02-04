@@ -17,7 +17,24 @@ public class CreateTableAccessRequests : Migration
 				.WithColumn("requested_at").AsDateTime().NotNullable()
 				.WithColumn("status").AsInt16().NotNullable()
 				.WithColumn("reviewed_by").AsGuid().Nullable()
-				.WithColumn("reviewed_at").AsDateTime().Nullable().WithDefault(SystemMethods.CurrentDateTime);
+				.WithColumn("reviewed_at").AsDateTime().Nullable().WithDefault(SystemMethods.CurrentUTCDateTime);
+
+			// foreign keys
+			Create.ForeignKey("FK_access_requests_trips")
+				.FromTable("access_requests").ForeignColumn("trip_id")
+				.ToTable("trips").PrimaryColumn("id");
+
+			Create.ForeignKey("FK_access_requests_invitation_links")
+				.FromTable("access_requests").ForeignColumn("invitation_link_id")
+				.ToTable("invitation_links").PrimaryColumn("id");
+
+			Create.ForeignKey("FK_access_requests_requester_id")
+				.FromTable("access_requests").ForeignColumn("requester_id")
+				.ToTable("users").PrimaryColumn("id");
+
+			Create.ForeignKey("FK_access_requests_reviewed_by")
+				.FromTable("access_requests").ForeignColumn("reviewed_by")
+				.ToTable("users").PrimaryColumn("id");
 		}
 	}
 

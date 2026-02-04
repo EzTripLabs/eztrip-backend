@@ -16,7 +16,16 @@ public class CreateTableInvitationLinks : Migration
 				.WithColumn("expires_at").AsDateTime().NotNullable()
 				.WithColumn("revoked").AsBoolean().NotNullable().WithDefaultValue(false)
 				.WithColumn("created_by").AsGuid().NotNullable()
-				.WithColumn("created_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime);
+				.WithColumn("created_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
+
+			// foreign keys
+			Create.ForeignKey("FK_invitation_links_trips")
+				.FromTable("invitation_links").ForeignColumn("trip_id")
+				.ToTable("trips").PrimaryColumn("id");
+
+			Create.ForeignKey("FK_invitation_links_users")
+				.FromTable("invitation_links").ForeignColumn("created_by")
+				.ToTable("users").PrimaryColumn("id");
 		}
 	}
 
