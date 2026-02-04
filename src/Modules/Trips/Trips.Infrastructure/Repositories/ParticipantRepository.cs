@@ -142,6 +142,70 @@ public class ParticipantRepository : IParticipantRepository
 
 		return participantPermissions;
 	}
+
+	public async Task<IEnumerable<Guid>> FindUsersIdsByTripIdAndPermission(Guid tripId, string module)
+	{
+		var sql = @"
+			SELECT
+				p.is_admin as IsAdmin,
+				p.user_id as UserId,
+				pp.permissions as Permissions
+			FROM participants p
+			INNER JOIN participant_permissions pp ON
+				p.trip_id = pp.trip_id AND p.user_id = pp.user_id
+			WHERE pp.trip_id = @tripId
+		";
+
+		var result = await connection.QueryAsync<(bool IsAdmin, Guid UserId, string Permissions)>(
+			sql,
+			param: new { tripId, module },
+			transaction
+		).ConfigureAwait(false);
+
+		var tripPermissions = await FindTripPermissons(tripId).ConfigureAwait(false);
+
+		var targetPermission = new Permission { Module = module, Value = PermissionValue.True };
+
+		return result
+			.Select((r) =>
+				{
+					var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(r.Permissions);
+
+					var permissions = permissionsDictionary.Select(
+						(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+					);
+
+					return (r.IsAdmin, r.UserId, Permissions: permissions.FillWithDefaults(tripPermissions));
+				}
+			)
+			.Where(r => r.IsAdmin || r.Permissions.Contains(targetPermission))
+			.Select(r => r.UserId);
+	}
+
+	private async Task<IEnumerable<Permission>> FindTripPermissons(Guid tripId)
+	{
+		var sql = @"
+			SELECT tp.permissions FROM trip_permissions tp
+			WHERE tp.trip_id = @tripId
+		";
+
+		var permissionsJson = await connection.ExecuteScalarAsync<string>(
+			sql,
+			param: new { tripId },
+			transaction
+		).ConfigureAwait(false);
+
+		if (permissionsJson is null)
+			return DefaultPermissions.ForCommonParticipant();
+
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var permissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return permissions.FillWithDefaults();
+	}
 	#endregion
 }
 
@@ -201,6 +265,17 @@ public class ParticipantPermissionDao
 	public ParticipantPermissions Export() => new(
 		trip_id,
 		user_id,
-		permissions: JsonConvert.DeserializeObject<IEnumerable<Permission>>(permissions)
+		permissions: DeserializePermissions(permissions)
 	);
+
+	private static IEnumerable<Permission> DeserializePermissions(string permissionsJson)
+	{
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var participantPermissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return participantPermissions;
+	}
 }

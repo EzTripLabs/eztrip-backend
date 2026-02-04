@@ -17,6 +17,7 @@ public interface IParticipantRepository
 	public Task UpsertPermissions(ParticipantPermissions participantPermission);
 	public Task<bool> HasPermission(Guid tripId, Guid userId, string module);
 	public Task<IEnumerable<Permission>> FindPermissions(Guid tripId, Guid userId);
+	public Task<IEnumerable<Guid>> FindUsersIdsByTripIdAndPermission(Guid tripId, string module);
 
 	#endregion
 }
