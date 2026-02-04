@@ -37,7 +37,7 @@ public sealed class InvitationLink : Entity
 	{
 		var invitationLink = new InvitationLink()
 		{
-			Id = Guid.NewGuid(),
+			Id = Guid.CreateVersion7(),
 			TripId = tripId,
 			TokenHash = null,
 			ExpiresAt = expiresAt,
