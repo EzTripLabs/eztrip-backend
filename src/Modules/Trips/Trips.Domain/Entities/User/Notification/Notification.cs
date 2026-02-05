@@ -13,7 +13,7 @@ public enum NotificationStatus
 {
 	Unread = 1,
 	Read = 2,
-	Resolved = 3
+	Resolved = 3,
 }
 
 public class Notification : Entity
@@ -58,7 +58,7 @@ public class Notification : Entity
 		Guid userId,
 		NotificationType type,
 		Guid referenceId,
-		object payload
+		NotificationPayload payload
 	)
 	{
 		var notification = new Notification
@@ -81,7 +81,10 @@ public class Notification : Entity
 	public void MarkAsRead()
 	{
 		if (Status == NotificationStatus.Unread)
+		{
 			Status = NotificationStatus.Read;
+			StatusChangedAt = DateTime.UtcNow;
+		}
 	}
 
 	public void Resolve()
@@ -91,5 +94,60 @@ public class Notification : Entity
 
 		Status = NotificationStatus.Resolved;
 		StatusChangedAt = DateTime.UtcNow;
+	}
+}
+
+public record NotificationPayload(
+	string Title,
+	string Description,
+	Dictionary<string, string> Parameters
+);
+
+public class NotificationDto
+{
+	public Guid Id { get; private set; }
+	public Guid ReferenceId { get; private set; }
+	public NotificationType Type { get; private set; }
+	public NotificationStatus Status { get; private set; }
+	public string Title { get; private set; } = string.Empty;
+	public string Description { get; private set; } = string.Empty;
+	public Dictionary<string, string> Parameters { get; private set; } = new();
+	public DateTime CreatedAt { get; private set; }
+
+	public NotificationDto(
+		Guid id,
+		Guid referenceId,
+		NotificationType type,
+		NotificationStatus status,
+		string payloadJson,
+		DateTime createdAt
+	)
+	{
+		Id = id;
+		ReferenceId = referenceId;
+		Type = type;
+		Status = status;
+		CreatedAt = createdAt;
+
+		var payload = JsonConvert.DeserializeObject<NotificationPayload>(payloadJson);
+
+		if (payload is not null)
+		{
+			Title = payload.Title;
+			Description = payload.Description;
+			Parameters = payload.Parameters;
+		}
+	}
+
+	public NotificationDto(Notification notification) : this(
+		notification.Id,
+		notification.ReferenceId,
+		notification.Type,
+		notification.Status,
+		notification.PayloadJson,
+		notification.CreatedAt
+	)
+	{
+
 	}
 }

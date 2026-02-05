@@ -8,12 +8,7 @@ public interface INotificationRepository
 
 	public Task<Notification?> FindById(Guid notificationId);
 
-	public Task<IEnumerable<Notification>> FindByUserId(
-		Guid userId,
-		NotificationStatus? status = null
-	);
-
-	public Task<IEnumerable<Notification>> FindByUserIdAndTripId(
+	public Task<IEnumerable<NotificationDto>> FindByUserIdAndTripId(
 		Guid userId,
 		Guid tripId,
 		NotificationStatus? status = null

@@ -41,14 +41,14 @@ public class NotificationEventsHandler :
 				userId,
 				NotificationType.TripAccessRequest,
 				referenceId: domainEvent.Id,
-				payload: new
-				{
-					tripId = domainEvent.TripId,
-					requesterId = requester.Id,
-					requesterName = requester.Name,
-					title = TranslationKeys.Notifications.TripAccessRequest.Title,
-					description = TranslationKeys.Notifications.TripAccessRequest.Description,
-				}
+				payload: new(
+					Title: TranslationKeys.Notifications.TripAccessRequest.Title,
+					Description: TranslationKeys.Notifications.TripAccessRequest.Description,
+					Parameters: new Dictionary<string, string>()
+					{
+						["requesterName"] = requester.Name
+					}
+				)
 			);
 
 			DomainEvents.AddRange(notification.GetDomainEvents());

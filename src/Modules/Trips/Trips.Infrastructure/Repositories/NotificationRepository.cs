@@ -77,32 +77,7 @@ public class NotificationRepository : INotificationRepository
 		return result?.Export();
 	}
 
-	public async Task<IEnumerable<Notification>> FindByUserId(
-		Guid userId,
-		NotificationStatus? status = null
-	)
-	{
-		var statusCondition = status is not null ? "AND n.status = @status" : string.Empty;
-
-		var sql = $@"
-			SELECT *
-			FROM notifications n
-			WHERE
-				n.user_id = @userId
-				{statusCondition}
-			ORDER BY n.created_at DESC
-		";
-
-		var result = await connection.QueryAsync<NotificationDao>(
-			sql,
-			param: new { userId },
-			transaction
-		).ConfigureAwait(false);
-
-		return result.Select(x => x.Export());
-	}
-
-	public async Task<IEnumerable<Notification>> FindByUserIdAndTripId(
+	public async Task<IEnumerable<NotificationDto>> FindByUserIdAndTripId(
 		Guid userId,
 		Guid tripId,
 		NotificationStatus? status = null
@@ -111,7 +86,13 @@ public class NotificationRepository : INotificationRepository
 		var statusCondition = status is not null ? "AND n.status = @status" : string.Empty;
 
 		var sql = $@"
-			SELECT *
+			SELECT
+				id,
+				reference_id,
+				type,
+				status,
+				payload_json,
+				created_at
 			FROM notifications n
 			WHERE
 				n.user_id = @userId
@@ -122,11 +103,11 @@ public class NotificationRepository : INotificationRepository
 
 		var result = await connection.QueryAsync<NotificationDao>(
 			sql,
-			param: new { userId, tripId },
+			param: new { userId, tripId, status },
 			transaction
 		).ConfigureAwait(false);
 
-		return result.Select(x => x.Export());
+		return result.Select(x => new NotificationDto(x.id, x.reference_id, x.type, x.status, x.payload_json, x.created_at));
 	}
 
 	/// <summary>
@@ -171,9 +152,9 @@ public class NotificationDao
 
 	public Guid? trip_id { get; private set; }
 	public Guid user_id { get; private set; }
-	public short type { get; private set; }
+	public NotificationType type { get; private set; }
 	public Guid reference_id { get; private set; }
-	public short status { get; private set; }
+	public NotificationStatus status { get; private set; }
 	public string payload_json { get; private set; }
 	public DateTime created_at { get; private set; }
 	public DateTime? status_changed_at { get; private set; }
@@ -185,9 +166,9 @@ public class NotificationDao
 		id = entity.Id,
 		trip_id = entity.TripId,
 		user_id = entity.UserId,
-		type = (short)entity.Type,
+		type = entity.Type,
 		reference_id = entity.ReferenceId,
-		status = (short)entity.Status,
+		status = entity.Status,
 		payload_json = entity.PayloadJson,
 		created_at = entity.CreatedAt,
 		status_changed_at = entity.StatusChangedAt
@@ -197,9 +178,9 @@ public class NotificationDao
 		id,
 		trip_id,
 		user_id,
-		(NotificationType)type,
+		type,
 		reference_id,
-		(NotificationStatus)status,
+		status,
 		payload_json,
 		created_at,
 		status_changed_at
