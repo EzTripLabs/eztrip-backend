@@ -2,6 +2,13 @@
 
 public interface IStorageRepository
 {
+	public Task<string> GeneratePresignedGetAsync(
+		string key,
+		TimeSpan? expiresIn = null,
+		string? cacheControl = null,
+		CancellationToken cancellationToken = default
+	);
+
 	public Task<string> GeneratePresignedUploadAsync(
 		string key,
 		string contentType,

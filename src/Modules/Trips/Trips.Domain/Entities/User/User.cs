@@ -14,6 +14,7 @@ public class User : Entity
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public string Language { get; private set; }
+	public string AvatarUrl => $"media/users/{Id}/avatar";
 
 	private User() { }
 
