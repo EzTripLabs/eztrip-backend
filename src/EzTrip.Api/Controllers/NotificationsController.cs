@@ -1,9 +1,9 @@
 ﻿using EzTrip.Api.Dtos;
+using EzTrip.Api.Dtos.Notifications;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Repositories;
 
@@ -19,22 +19,26 @@ public class NotificationsController : ControllerBase
 
 	[HttpGet]
 	[Authorize] // TODO: Acho que a segurança aqui está fraca
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<NotificationDto>))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetNotificationsResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Get(
 		[FromRoute] Guid tripId,
-		[FromQuery] NotificationStatus? status,
-		[FromServices] IUnitOfWork unitOfWork
+		[FromServices] IUnitOfWork unitOfWork,
+		[FromQuery] int page = 1,
+		[FromQuery] int pageSize = 30,
+		[FromQuery] NotificationStatus? status = null
 	)
 	{
 		var participantContext = HttpContext.GetParticipantContext();
 
-		var notifications = await unitOfWork.NotificationRepository.FindByUserIdAndTripId(
+		var result = await unitOfWork.NotificationRepository.FindByUserIdAndTripId(
 			participantContext.UserId,
 			participantContext.TripId,
+			page,
+			pageSize,
 			status
 		);
 
-		return Ok(notifications);
+		return Ok(new GetNotificationsResponse(result.Notifications, result.UnreadCount));
 	}
 }

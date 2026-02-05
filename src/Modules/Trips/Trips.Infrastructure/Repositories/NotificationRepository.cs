@@ -77,38 +77,72 @@ public class NotificationRepository : INotificationRepository
 		return result?.Export();
 	}
 
-	public async Task<IEnumerable<NotificationDto>> FindByUserIdAndTripId(
+	public async Task<(IEnumerable<NotificationDto> Notifications, int UnreadCount)> FindByUserIdAndTripId(
 		Guid userId,
 		Guid tripId,
+		int page,
+		int pageSize,
 		NotificationStatus? status = null
 	)
 	{
+		var offset = (page - 1) * pageSize;
 		var statusCondition = status is not null ? "AND n.status = @status" : string.Empty;
 
 		var sql = $@"
 			SELECT
-				id,
-				reference_id,
-				type,
-				status,
-				payload_json,
-				created_at
+				n.id,
+				n.reference_id,
+				n.type,
+				n.status,
+				n.payload_json,
+				n.created_at
 			FROM notifications n
 			WHERE
 				n.user_id = @userId
 				AND n.trip_id = @tripId
 				{statusCondition}
 			ORDER BY n.created_at DESC
+			OFFSET @offset ROWS
+			FETCH NEXT @pageSize ROWS ONLY;
+
+			SELECT COUNT(1)
+			FROM notifications n
+			WHERE
+				n.user_id = @userId
+				AND n.trip_id = @tripId
+				AND n.status = @unreadStatus;
 		";
 
-		var result = await connection.QueryAsync<NotificationDao>(
+		using var multi = await connection.QueryMultipleAsync(
 			sql,
-			param: new { userId, tripId, status },
+			new
+			{
+				userId,
+				tripId,
+				status,
+				offset,
+				pageSize,
+				unreadStatus = NotificationStatus.Unread
+			},
 			transaction
 		).ConfigureAwait(false);
 
-		return result.Select(x => new NotificationDto(x.id, x.reference_id, x.type, x.status, x.payload_json, x.created_at));
+		var notifications = (await multi.ReadAsync<NotificationDao>())
+			.Select(x => new NotificationDto(
+				x.id,
+				x.reference_id,
+				x.type,
+				x.status,
+				x.payload_json,
+				x.created_at
+			))
+			.ToList();
+
+		var unreadCount = await multi.ReadFirstAsync<int>();
+
+		return (notifications, unreadCount);
 	}
+
 
 	/// <summary>
 	/// Resolve todas as notificações ligadas a uma entidade de domínio
