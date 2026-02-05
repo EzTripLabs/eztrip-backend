@@ -44,10 +44,20 @@ public class NotificationEventsHandler :
 				payload: new(
 					Title: TranslationKeys.Notifications.TripAccessRequest.Title,
 					Description: TranslationKeys.Notifications.TripAccessRequest.Description,
-					Parameters: new Dictionary<string, string>()
-					{
-						["requesterName"] = requester.Name
-					}
+					Parameters: new() { ["requesterName"] = requester.Name },
+					Visual: new(
+						Actors: [
+							new(
+								Id: requester.Id,
+								DisplayName: requester.Name,
+								Type: NotificationActorType.User,
+								Visual: new (
+									NotificationVisualType.AvatarUrl,
+									Value: requester.AvatarUrl
+								)
+							)
+						]
+					)
 				)
 			);
 

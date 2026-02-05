@@ -23,7 +23,7 @@ public class NotificationsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Get(
 		[FromRoute] Guid tripId,
-		[FromQuery] NotificationStatus status,
+		[FromQuery] NotificationStatus? status,
 		[FromServices] IUnitOfWork unitOfWork
 	)
 	{
