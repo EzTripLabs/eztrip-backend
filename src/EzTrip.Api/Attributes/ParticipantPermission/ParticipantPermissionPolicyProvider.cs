@@ -26,6 +26,17 @@ public class ParticipantPermissionPolicyProvider : IAuthorizationPolicyProvider
 
 		var permissionPolicy = policyName.Substring(ParticipantPermissionAttribute.PolicyPrefix.Length).Split(":");
 
+		if (permissionPolicy.FirstOrDefault() == "NoRequireSpecificPermission")
+		{
+			var noRequireSpecificPermissionRequirement = new ParticipantPermissionRequirement();
+
+			var noRequirementPolicy = new AuthorizationPolicyBuilder()
+				.AddRequirements(noRequireSpecificPermissionRequirement)
+				.Build();
+
+			return Task.FromResult<AuthorizationPolicy?>(noRequirementPolicy);
+		}
+
 		var permissionModule = permissionPolicy.FirstOrDefault();
 
 		var permissionValue = permissionPolicy.LastOrDefault();

@@ -1,4 +1,5 @@
-﻿using EzTrip.Api.Dtos;
+﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Dtos;
 using EzTrip.Api.Dtos.Notifications;
 using EzTrip.Api.Extensions;
 using MediatR;
@@ -18,7 +19,7 @@ public class NotificationsController : ControllerBase
 	public NotificationsController(IMediator mediator) => this.mediator = mediator;
 
 	[HttpGet]
-	[Authorize] // TODO: Acho que a segurança aqui está fraca
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetNotificationsResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Get(

@@ -19,6 +19,12 @@ public class ParticipantPermissionHandler
 		if (participantContext is null)
 			return Task.CompletedTask;
 
+		if (requirement.RequireSpecificPermission is false)
+		{
+			context.Succeed(requirement);
+			return Task.CompletedTask;
+		}
+
 		if (participantContext.IsAdmin)
 		{
 			context.Succeed(requirement);

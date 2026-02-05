@@ -8,6 +8,11 @@ public class ParticipantPermissionAttribute : AuthorizeAttribute
 {
 	public const string PolicyPrefix = "ParticipantPermission:";
 
+	public ParticipantPermissionAttribute()
+	{
+		Policy = PolicyPrefix + "NoRequireSpecificPermission";
+	}
+
 	public ParticipantPermissionAttribute(string module, string value = PermissionValue.True)
 	{
 		Policy = PolicyPrefix + module + ':' + value;

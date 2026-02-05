@@ -34,13 +34,11 @@ public class TripsController : ControllerBase
 		return Ok(new GetTripsResponse(result));
 	}
 
-	[HttpGet("{tripId}")]
-	[Authorize]
-	//[ParticipantPermission]
+	[HttpGet("{tripId:guid}")]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(TripSummary))]
 	public async Task<IActionResult> GetById([FromRoute] Guid tripId)
 	{
-		// TODO: Melhorar a segurança deste endpoint para validar se o usuário participa da viagem
 		var query = new GetTripByIdQuery(tripId);
 
 		var result = await mediator.Send(query);

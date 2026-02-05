@@ -43,7 +43,7 @@ public static class HttpContextExtensions
 			return participantContext;
 		}
 
-		throw new InvalidOperationException("ParticipantContext is not available on HttpContext.");
+		return null;
 	}
 }
 
