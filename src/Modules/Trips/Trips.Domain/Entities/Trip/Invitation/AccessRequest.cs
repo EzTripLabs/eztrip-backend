@@ -80,4 +80,15 @@ public class AccessRequest : Entity
 		ReviewedBy = ReviewerId;
 		ReviewedAt = DateTime.UtcNow;
 	}
+
+	public void Reject(Guid ReviewerId)
+	{
+		if (Status is not AccessRequestStatus.Pending)
+			throw new InvalidOperationException("Failed to reject access request. To reject an access request, it must be pending.");
+
+		Status = AccessRequestStatus.Rejected;
+
+		ReviewedBy = ReviewerId;
+		ReviewedAt = DateTime.UtcNow;
+	}
 }

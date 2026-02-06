@@ -1,8 +1,10 @@
 ﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Dtos;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.AccessRequests.Commands.AcceptAccessRequest;
+using Trips.Application.AccessRequests.Commands.RejectAccessRequest;
 using Trips.Application.AccessRequests.Queries.FindAccessRequests;
 using Trips.Domain.Aggregates.Trip.Invitation;
 using Trips.Domain.ValueObjects;
@@ -36,6 +38,7 @@ public class AccessRequestsController : ControllerBase
 	[HttpPut("{accessRequestId:guid}/accept")]
 	[ParticipantPermission(PermissionModule.Invitations.AcceptInvitations)]
 	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Accept(
 		[FromRoute] Guid tripId,
 		[FromRoute] Guid accessRequestId
@@ -49,6 +52,33 @@ public class AccessRequestsController : ControllerBase
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpPut("{accessRequestId:guid}/reject")]
+	[ParticipantPermission(PermissionModule.Invitations.AcceptInvitations)]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	public async Task<IActionResult> Reject(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid accessRequestId
+	)
+	{
+		var participantContext = HttpContext.GetParticipantContext();
+
+		var command = new RejectAccessRequestCommand(
+			accessRequestId,
+			ReviewerId: participantContext.UserId
+		);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok();
 	}
