@@ -14,7 +14,7 @@ public class User : Entity
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 	public string Language { get; private set; }
-	public string AvatarUrl => $"media/users/{Id}/avatar";
+	public string AvatarUrl => BuildAvatarUrl(Id);
 
 	private User() { }
 
@@ -57,6 +57,8 @@ public class User : Entity
 
 		return user;
 	}
+
+	public static string BuildAvatarUrl(Guid userId) => $"media/users/{userId}/avatar";
 
 	public void ChangeLanguage(string language) => Language = language;
 }
