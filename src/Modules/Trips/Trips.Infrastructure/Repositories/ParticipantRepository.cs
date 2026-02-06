@@ -292,6 +292,6 @@ public class ParticipantPermissionDao
 			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
 		);
 
-		return participantPermissions;
+		return participantPermissions.FillWithDefaults();
 	}
 }

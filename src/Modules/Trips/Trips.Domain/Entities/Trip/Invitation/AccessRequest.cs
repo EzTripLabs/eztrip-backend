@@ -69,4 +69,15 @@ public class AccessRequest : Entity
 
 		return accessRequest;
 	}
+
+	public void Accept(Guid ReviewerId)
+	{
+		if (Status is not AccessRequestStatus.Pending)
+			throw new InvalidOperationException("Failed to accept access request. To accept an access request, it must be pending.");
+
+		Status = AccessRequestStatus.Accepted;
+
+		ReviewedBy = ReviewerId;
+		ReviewedAt = DateTime.UtcNow;
+	}
 }

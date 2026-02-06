@@ -93,6 +93,25 @@ public class TripRepository : ITripRepository
 		).ConfigureAwait(false);
 	}
 
+	public async Task<TripPermissions> FindTripPermissons(Guid tripId)
+	{
+		var sql = @"
+			SELECT * FROM trip_permissions tp
+			WHERE tp.trip_id = @tripId
+		";
+
+		var tripPermissions = await connection.QuerySingleOrDefaultAsync<TripPermissionsDao>(
+			sql,
+			param: new { tripId },
+			transaction
+		).ConfigureAwait(false);
+
+		if (tripPermissions is null)
+			return null;
+
+		return tripPermissions.Export();
+	}
+
 	#endregion
 }
 
@@ -139,16 +158,15 @@ public class TripDao
 }
 
 [Table("trip_permissions")]
-public class TripPermissionDao
+public class TripPermissionsDao
 {
 	[ExplicitKey]
 	public Guid trip_id { get; set; }
-	[ExplicitKey]
 	public string permissions { get; set; }
 
-	public TripPermissionDao() { }
+	public TripPermissionsDao() { }
 
-	public static TripPermissionDao FromEntity(TripPermissions entity) => new()
+	public static TripPermissionsDao FromEntity(TripPermissions entity) => new()
 	{
 		trip_id = entity.TripId,
 		permissions = JsonConvert.SerializeObject(entity.Permissions),
@@ -156,6 +174,17 @@ public class TripPermissionDao
 
 	public TripPermissions Export() => new(
 		trip_id,
-		permissions: JsonConvert.DeserializeObject<IEnumerable<Permission>>(permissions)
+		permissions: DeserializePermissions(permissions)
 	);
+
+	private static IEnumerable<Permission> DeserializePermissions(string permissionsJson)
+	{
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var participantPermissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return participantPermissions.FillWithDefaults();
+	}
 }

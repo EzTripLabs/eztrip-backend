@@ -1,6 +1,7 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
+using Trips.Domain.Aggregates.Trip.Invitation;
 using Trips.Domain.Entities.Trip.Invitation;
 using Trips.Domain.Repositories;
 
@@ -29,6 +30,19 @@ public class AccessRequestRepository : IAccessRequestRepository
 		var dao = AccessRequestDao.FromEntity(accessRequest);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
+	}
+
+	public async Task<AccessRequest> FindById(Guid accessRequestId)
+	{
+		var sql = @"SELECT * FROM access_requests ar WHERE ar.id = @accessRequestId";
+
+		var result = await connection.QuerySingleOrDefaultAsync<AccessRequestDao>(
+			sql,
+			new { accessRequestId },
+			transaction
+		).ConfigureAwait(false);
+
+		return result.Export();
 	}
 
 	public async Task<IEnumerable<AccessRequestSummary>> FindAllSummariesByTripId(Guid tripId)

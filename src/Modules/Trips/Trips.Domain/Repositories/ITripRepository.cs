@@ -14,6 +14,7 @@ public interface ITripRepository
 	#region Permissions
 
 	public Task UpsertPermissions(TripPermissions tripPermissions);
+	public Task<TripPermissions> FindTripPermissons(Guid tripId);
 
 	#endregion
 }
