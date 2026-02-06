@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Trips.Commands.CreateTrip;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Application.Trips.Queries.GetTrips;
-using Trips.Domain.Entities.Trip;
+using Trips.Domain.Aggregates.Trip;
 
 namespace EzTrip.Api.Controllers;
 

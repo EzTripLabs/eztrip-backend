@@ -1,5 +1,5 @@
-﻿using Trips.Domain.Aggregates.User;
-using Trips.Domain.Entities.Trip;
+﻿using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.Aggregates.User;
 
 namespace EzTrip.Api.Dtos.InvitationLinks;
 

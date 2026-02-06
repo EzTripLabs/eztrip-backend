@@ -1,5 +1,5 @@
 ﻿using Trips.Application.Abstractions;
-using Trips.Domain.Entities.Trip;
+using Trips.Domain.Aggregates.Trip;
 
 namespace Trips.Application.Trips.Queries.GetTripById;
 

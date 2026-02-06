@@ -1,9 +1,8 @@
 ﻿using Trips.Domain.Aggregates.Trip.Participant;
-using Trips.Domain.Primitives;
 
-namespace Trips.Domain.Entities.Trip;
+namespace Trips.Domain.Aggregates.Trip;
 
-public class TripSummary : Entity
+public class TripSummary
 {
 	public Guid Id { get; private set; }
 	public string Name { get; private set; }
@@ -17,7 +16,7 @@ public class TripSummary : Entity
 	public IEnumerable<ParticipantSummary> Participants { get; private set; }
 
 
-	public TripSummary(Trip trip, IEnumerable<ParticipantSummary> participants)
+	public TripSummary(Entities.Trip.Trip trip, IEnumerable<ParticipantSummary> participants)
 	{
 		Id = trip.Id;
 		Name = trip.Name;
