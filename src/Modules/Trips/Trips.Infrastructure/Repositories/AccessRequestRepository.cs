@@ -31,6 +31,44 @@ public class AccessRequestRepository : IAccessRequestRepository
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
 
+	public async Task<IEnumerable<AccessRequestSummary>> FindAllSummariesByTripId(Guid tripId)
+	{
+		var sql = @"
+			SELECT
+				/*
+				ar.id as Id,
+				ar.requester_id as RequesterId,
+				u.name as RequesterName,
+				ar.requested_at as RequestedAt,
+				*/
+				ar.id,
+				ar.requester_id,
+				u.name as requester_name,
+				ar.requested_at,
+				u.avatar_color
+			FROM access_requests ar
+			INNER JOIN users u ON
+				ar.requester_id = u.id
+			WHERE
+				ar.trip_id = @tripId
+				AND ar.status = @pendingStatus
+			ORDER BY
+				ar.requested_at DESC
+		";
+
+		var result = await connection.QueryAsync<AccessRequestSummary>(
+			sql,
+			new
+			{
+				tripId,
+				pendingStatus = AccessRequestStatus.Pending,
+			},
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
 	public async Task<Guid> AlreadyExist(Guid tripId, Guid userId)
 	{
 		var sql = @"

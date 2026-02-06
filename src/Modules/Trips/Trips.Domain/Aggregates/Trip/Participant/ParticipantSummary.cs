@@ -1,10 +1,9 @@
 ﻿using System.Text.Json.Serialization;
 using Trips.Domain.Aggregates.User;
-using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Aggregates.Trip.Participant;
 
-public class ParticipantSummary : Entity
+public class ParticipantSummary
 {
 	public Guid TripId { get; private set; }
 	public Guid UserId { get; private set; }
