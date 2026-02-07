@@ -33,6 +33,8 @@ public static class HttpContextExtensions
 			?? user.FindFirst(ClaimTypes.Email)?.Value; ;
 	}
 
+	public static Guid GetUserId(this HttpContext context) => context.User.GetId();
+
 	public static ParticipantContext GetParticipantContext(this HttpContext context)
 	{
 		if (
