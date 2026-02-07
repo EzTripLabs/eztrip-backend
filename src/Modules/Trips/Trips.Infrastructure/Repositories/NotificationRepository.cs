@@ -17,6 +17,31 @@ public class NotificationRepository : INotificationRepository
 		this.transaction = transaction;
 	}
 
+	public async Task Update(Notification notification)
+	{
+		var dao = NotificationDao.FromEntity(notification);
+
+		var sql = @"
+			UPDATE notifications
+			SET
+				trip_id = @trip_id,
+				user_id = @user_id,
+				type = @type,
+				reference_id = @reference_id,
+				status = @status,
+				payload_json = @payload_json::jsonb,
+				status_changed_at = @status_changed_at
+			WHERE id = @id;
+		";
+
+		await connection.ExecuteAsync(
+			sql,
+			dao,
+			transaction
+		).ConfigureAwait(false);
+	}
+
+
 	public async Task BulkInsert(IEnumerable<Notification> notifications)
 	{
 		var daos = notifications

@@ -4,6 +4,8 @@ namespace Trips.Domain.Repositories;
 
 public interface INotificationRepository
 {
+	public Task Update(Notification notification);
+
 	public Task BulkInsert(IEnumerable<Notification> notifications);
 
 	public Task<Notification?> FindById(Guid notificationId);

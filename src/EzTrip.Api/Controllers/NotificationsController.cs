@@ -5,6 +5,7 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Trips.Application.Notifications.Commands.MarkNotificationsAsRead;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Repositories;
 
@@ -41,5 +42,23 @@ public class NotificationsController : ControllerBase
 		);
 
 		return Ok(new GetNotificationsResponse(result.Notifications, result.UnreadCount));
+	}
+
+	[HttpPut("{notificationId:guid}/read")]
+	[Authorize]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	public async Task<IActionResult> MarkAsRead([FromRoute] Guid notificationId)
+	{
+		var userId = HttpContext.GetUserId();
+
+		var command = new MarkNotificationsAsReadCommand(userId, notificationId);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
 	}
 }
