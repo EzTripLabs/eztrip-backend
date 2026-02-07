@@ -5,7 +5,7 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Notifications.Commands.MarkNotificationsAsRead;
+using Trips.Application.Notifications.Commands.MarkNotificationAsRead;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Repositories;
 
@@ -52,7 +52,7 @@ public class NotificationsController : ControllerBase
 	{
 		var userId = HttpContext.GetUserId();
 
-		var command = new MarkNotificationsAsReadCommand(userId, notificationId);
+		var command = new MarkNotificationAsReadCommand(userId, notificationId);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
 

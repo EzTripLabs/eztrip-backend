@@ -4,14 +4,14 @@ using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Repositories;
 
-namespace Trips.Application.Notifications.Commands.MarkNotificationsAsRead;
+namespace Trips.Application.Notifications.Commands.MarkNotificationAsRead;
 
-public sealed class MarkNotificationsAsReadCommandHandler : CommandHandler<MarkNotificationsAsReadCommand>
+public sealed class MarkNotificationAsReadCommandHandler : CommandHandler<MarkNotificationAsReadCommand>
 {
-	public MarkNotificationsAsReadCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
+	public MarkNotificationAsReadCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
 		: base(logger, unitOfWork, mediator) { }
 
-	public async override Task<Result> Handle(MarkNotificationsAsReadCommand request, CancellationToken cancellationToken)
+	public async override Task<Result> Handle(MarkNotificationAsReadCommand request, CancellationToken cancellationToken)
 	{
 		var notification = await UnitOfWork.NotificationRepository.FindById(request.NotificationId);
 
