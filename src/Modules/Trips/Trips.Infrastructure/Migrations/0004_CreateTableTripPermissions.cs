@@ -1,4 +1,5 @@
 ﻿using FluentMigrator;
+using Trips.Infrastructure.Extensions;
 
 namespace Trips.Infrastructure.Migrations;
 
@@ -10,14 +11,8 @@ public class CreateTripPermissionsTable : Migration
 		if (!Schema.Table("trip_permissions").Exists())
 		{
 			Create.Table("trip_permissions")
-				.WithColumn("trip_id").AsGuid().NotNullable()
-				.WithColumn("module").AsString(200).NotNullable()
-				.WithColumn("value").AsString(50).NotNullable();
-
-			// chave primária composta
-			Create.PrimaryKey("PK_trip_permissions")
-				.OnTable("trip_permissions")
-				.Columns("trip_id", "module");
+				.WithColumn("trip_id").AsGuid().PrimaryKey().NotNullable()
+				.WithColumn("permissions").AsJson().NotNullable().WithDefaultValue("[]");
 
 			// foreign key
 			Create.ForeignKey("FK_trip_permissions_trips")

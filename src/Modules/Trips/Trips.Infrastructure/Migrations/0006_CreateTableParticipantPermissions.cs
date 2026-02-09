@@ -1,4 +1,5 @@
 ﻿using FluentMigrator;
+using Trips.Infrastructure.Extensions;
 
 namespace Trips.Infrastructure.Migrations;
 
@@ -12,13 +13,12 @@ public class CreateParticipantPermissionsTable : Migration
 			Create.Table("participant_permissions")
 				.WithColumn("trip_id").AsGuid().NotNullable()
 				.WithColumn("user_id").AsGuid().NotNullable()
-				.WithColumn("module").AsString(100).NotNullable()
-				.WithColumn("value").AsString(50).NotNullable();
+				.WithColumn("permissions").AsJson().NotNullable().WithDefaultValue("[]");
 
 			// chave primária composta
 			Create.PrimaryKey("PK_participant_permissions")
 				.OnTable("participant_permissions")
-				.Columns("trip_id", "user_id", "module");
+				.Columns("trip_id", "user_id");
 
 			// foreign keys
 			Create.ForeignKey("FK_participant_permissions_participants")

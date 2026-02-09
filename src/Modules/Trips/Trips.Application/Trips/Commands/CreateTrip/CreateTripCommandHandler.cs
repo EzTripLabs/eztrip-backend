@@ -24,12 +24,11 @@ public class CreateTripCommandHandler : CommandHandler<CreateTripCommand, Guid>
 			userId: request.UserId
 		);
 
-		var tripPermissions = request.Permissions.FillWithDefaults()
-			.Select(p => TripPermission.Create(trip.Id, p.Module, p.Value));
+		var tripPermissions = TripPermissions.Create(trip.Id, request.Permissions);
 
 		var admin = Participant.CreateAsAdmin(trip.Id, trip.CreatedBy);
 
-		var adminPermissions = DefaultPermissions.ForAdmin().Select(p => ParticipantPermission.Create(admin.TripId, admin.UserId, p.Module, p.Value));
+		var adminPermissions = ParticipantPermissions.Create(admin.TripId, admin.UserId, DefaultPermissions.ForAdmin());
 
 		using (var transaction = UnitOfWork.StartTransaction())
 		{
@@ -48,7 +47,10 @@ public class CreateTripCommandHandler : CommandHandler<CreateTripCommand, Guid>
 			catch (Exception ex)
 			{
 				transaction.Rollback();
+
 				Logger.LogError(ex, "Failed to create a trip");
+
+				return Result.Failure(new Error("Failed to create a trip"));
 			}
 		}
 
