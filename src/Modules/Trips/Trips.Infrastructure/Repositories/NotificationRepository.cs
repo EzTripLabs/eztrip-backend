@@ -41,7 +41,6 @@ public class NotificationRepository : INotificationRepository
 		).ConfigureAwait(false);
 	}
 
-
 	public async Task BulkInsert(IEnumerable<Notification> notifications)
 	{
 		var daos = notifications
@@ -84,6 +83,20 @@ public class NotificationRepository : INotificationRepository
 		).ConfigureAwait(false);
 	}
 
+	public async Task MarkAllAsRead(Guid userId)
+	{
+		var sql = $@"
+			UPDATE notifications
+			SET status = @readStatus
+			WHERE user_id = @userId;
+		";
+
+		await connection.ExecuteAsync(
+			sql,
+			param: new { userId, readStatus = NotificationStatus.Read },
+			transaction
+		).ConfigureAwait(false);
+	}
 
 	public async Task<Notification?> FindById(Guid notificationId)
 	{
