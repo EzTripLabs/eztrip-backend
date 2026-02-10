@@ -7,6 +7,7 @@ namespace Trips.Domain.Entities.User.Notification;
 public enum NotificationType
 {
 	TripAccessRequest = 1,
+	ParticipantJoined = 2,
 }
 
 public enum NotificationStatus

@@ -34,6 +34,8 @@ public sealed class AcceptAccessRequestCommandHandler : CommandHandler<AcceptAcc
 
 				await participantsManager.AddParticipant(accessRequest.TripId, accessRequest.RequesterId);
 
+				DomainEvents.AddRange(participantsManager.GetDomainEvents());
+
 				transaction.Commit();
 			}
 			catch (Exception ex)

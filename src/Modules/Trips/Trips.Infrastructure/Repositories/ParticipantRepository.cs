@@ -1,5 +1,4 @@
 ﻿using System.Data;
-using System.Linq;
 using Dapper;
 using Dapper.Contrib.Extensions;
 using Newtonsoft.Json;
@@ -69,6 +68,21 @@ public class ParticipantRepository : IParticipantRepository
 		var result = await connection.QueryAsync<ParticipantSummary>(
 			sql,
 			param: new { tripsIds = tripsIds.ToArray() },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
+	public async Task<IEnumerable<Guid>> FindAllUsersIdsByTripId(Guid tripId)
+	{
+		var sql = @"
+			SELECT p.user_id FROM participants p WHERE p.trip_id = @tripId
+		";
+
+		var result = await connection.QueryAsync<Guid>(
+			sql,
+			param: new { tripId },
 			transaction
 		).ConfigureAwait(false);
 

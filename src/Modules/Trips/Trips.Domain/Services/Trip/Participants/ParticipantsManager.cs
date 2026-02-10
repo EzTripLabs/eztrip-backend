@@ -1,6 +1,7 @@
 ﻿using Microsoft.Extensions.Logging;
 using Trips.Domain.Entities.Trip.Participant;
 using Trips.Domain.Entities.Trip.Permissions;
+using Trips.Domain.Primitives;
 using Trips.Domain.Repositories;
 
 namespace Trips.Domain.Services.Trip.Participants;
@@ -9,6 +10,7 @@ public class ParticipantsManager
 {
 	private readonly ILogger logger;
 	private readonly IUnitOfWork unitOfWork;
+	private readonly List<IDomainEvent> domainEvents = new();
 
 	public ParticipantsManager(ILogger logger, IUnitOfWork unitOfWork)
 	{
@@ -33,6 +35,8 @@ public class ParticipantsManager
 
 			await unitOfWork.ParticipantRepository.UpsertPermissions(participantPermissions);
 
+			domainEvents.AddRange(participant.GetDomainEvents());
+
 			return participant;
 		}
 		catch (Exception ex)
@@ -42,4 +46,6 @@ public class ParticipantsManager
 			throw;
 		}
 	}
+
+	public List<IDomainEvent> GetDomainEvents() => domainEvents;
 }

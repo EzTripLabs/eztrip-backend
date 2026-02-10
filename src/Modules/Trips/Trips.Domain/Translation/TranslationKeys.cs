@@ -9,5 +9,11 @@ public static class TranslationKeys
 			public const string Title = "New trip access request";
 			public const string Description = "{{requesterName}} wants to join this trip. Approve or reject the request.";
 		}
+
+		public static class ParticipantJoined
+		{
+			public const string Title = "New participant joined the trip";
+			public const string Description = "{{participantName}} has joined the trip.";
+		}
 	}
 }

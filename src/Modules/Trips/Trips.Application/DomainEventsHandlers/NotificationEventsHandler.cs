@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
+using Trips.Domain.Events.Trip.Participant;
 using Trips.Domain.Primitives;
 using Trips.Domain.Repositories;
 using Trips.Domain.Translation;
@@ -13,7 +14,9 @@ namespace Trips.Application.DomainEventsHandlers;
 public class NotificationEventsHandler : DomainEventsHandler,
 	IDomainEventHandler<AccessRequestedDomainEvent>,
 	IDomainEventHandler<AccessRequestAcceptedDomainEvent>,
-	IDomainEventHandler<AccessRequestRejectedDomainEvent>
+	IDomainEventHandler<AccessRequestRejectedDomainEvent>,
+
+	IDomainEventHandler<ParticipantJoinedDomainEvent>
 {
 	public NotificationEventsHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
 		: base(logger, unitOfWork, mediator) { }
@@ -74,19 +77,74 @@ public class NotificationEventsHandler : DomainEventsHandler,
 		await DispatchDomainEventsAsync(cancellationToken);
 	}
 
-	public async Task Handle(AccessRequestAcceptedDomainEvent notification, CancellationToken cancellationToken)
+	public async Task Handle(AccessRequestAcceptedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
 		await UnitOfWork.NotificationRepository.ResolveByReference(
 			NotificationType.TripAccessRequest,
-			notification.Id
+			domainEvent.Id
 		);
 	}
 
-	public async Task Handle(AccessRequestRejectedDomainEvent notification, CancellationToken cancellationToken)
+	public async Task Handle(AccessRequestRejectedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
 		await UnitOfWork.NotificationRepository.ResolveByReference(
 			NotificationType.TripAccessRequest,
-			notification.Id
+			domainEvent.Id
 		);
+	}
+
+	public async Task Handle(ParticipantJoinedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var newParticipant = await UnitOfWork.UserRepository.FindById(domainEvent.UserId);
+
+		if (newParticipant is null)
+			return;
+
+		var usersIdsToNotify = await UnitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(
+			domainEvent.TripId
+		);
+
+		List<Notification> notificationsToSave = [];
+
+		usersIdsToNotify = usersIdsToNotify.Except([newParticipant.Id]);
+
+		if (!usersIdsToNotify.Any())
+			return;
+
+		foreach (var userId in usersIdsToNotify)
+		{
+			var notification = Notification.Create(
+				domainEvent.TripId,
+				userId,
+				NotificationType.ParticipantJoined,
+				referenceId: domainEvent.UserId,
+				payload: new(
+					Title: TranslationKeys.Notifications.ParticipantJoined.Title,
+					Description: TranslationKeys.Notifications.ParticipantJoined.Description,
+					Parameters: new() { ["participantName"] = newParticipant.Name },
+					Visual: new(
+						Actors: [
+							new(
+								Id: newParticipant.Id,
+								DisplayName: newParticipant.Name,
+								Type: NotificationActorType.User,
+								Visual: new (
+									NotificationVisualType.AvatarUrl,
+									Value: newParticipant.AvatarUrl
+								)
+							)
+						]
+					)
+				)
+			);
+
+			DomainEvents.AddRange(notification.GetDomainEvents());
+
+			notificationsToSave.Add(notification);
+		}
+
+		await UnitOfWork.NotificationRepository.BulkInsert(notificationsToSave);
+
+		await DispatchDomainEventsAsync(cancellationToken);
 	}
 }
