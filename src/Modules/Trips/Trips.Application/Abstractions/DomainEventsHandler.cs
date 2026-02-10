@@ -5,8 +5,7 @@ using Trips.Domain.Repositories;
 
 namespace Trips.Application.Abstractions;
 
-public abstract class DomainEventsHandler<TDomainEvent> : IDomainEventHandler<TDomainEvent>
-	where TDomainEvent : IDomainEvent
+public abstract class DomainEventsHandler
 {
 	protected readonly ILogger Logger;
 	protected readonly IUnitOfWork UnitOfWork;
@@ -34,6 +33,4 @@ public abstract class DomainEventsHandler<TDomainEvent> : IDomainEventHandler<TD
 			}
 		}
 	}
-
-	public abstract Task Handle(TDomainEvent domainEvent, CancellationToken cancellationToken);
 }

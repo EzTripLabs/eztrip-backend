@@ -50,6 +50,10 @@ public sealed class AcceptAccessRequestCommandHandler : CommandHandler<AcceptAcc
 			}
 		}
 
+		DomainEvents.AddRange(accessRequest.GetDomainEvents());
+
+		await DispatchDomainEventsAsync(cancellationToken);
+
 		return Result.Success();
 	}
 }

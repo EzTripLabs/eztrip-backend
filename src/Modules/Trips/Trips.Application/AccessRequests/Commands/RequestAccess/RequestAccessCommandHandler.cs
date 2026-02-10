@@ -4,7 +4,7 @@ using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.Invitation;
 using Trips.Domain.Repositories;
 
-namespace Trips.Application.Invitations.Commands.RequestAccess;
+namespace Trips.Application.AccessRequests.Commands.RequestAccess;
 
 public class RequestAccessCommandHandler : CommandHandler<RequestAccessCommand, Guid>
 {

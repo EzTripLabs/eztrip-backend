@@ -3,19 +3,22 @@ using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
+using Trips.Domain.Primitives;
 using Trips.Domain.Repositories;
 using Trips.Domain.Translation;
 using Trips.Domain.ValueObjects;
 
 namespace Trips.Application.DomainEventsHandlers;
 
-public class NotificationEventsHandler :
-	DomainEventsHandler<AccessRequestedDomainEvent>
+public class NotificationEventsHandler : DomainEventsHandler,
+	IDomainEventHandler<AccessRequestedDomainEvent>,
+	IDomainEventHandler<AccessRequestAcceptedDomainEvent>,
+	IDomainEventHandler<AccessRequestRejectedDomainEvent>
 {
 	public NotificationEventsHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
 		: base(logger, unitOfWork, mediator) { }
 
-	public async override Task Handle(AccessRequestedDomainEvent domainEvent, CancellationToken cancellationToken)
+	public async Task Handle(AccessRequestedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
 		var requester = await UnitOfWork.UserRepository.FindById(domainEvent.RequesterId);
 
@@ -69,5 +72,21 @@ public class NotificationEventsHandler :
 		await UnitOfWork.NotificationRepository.BulkInsert(notificationsToSave);
 
 		await DispatchDomainEventsAsync(cancellationToken);
+	}
+
+	public async Task Handle(AccessRequestAcceptedDomainEvent notification, CancellationToken cancellationToken)
+	{
+		await UnitOfWork.NotificationRepository.ResolveByReference(
+			NotificationType.TripAccessRequest,
+			notification.Id
+		);
+	}
+
+	public async Task Handle(AccessRequestRejectedDomainEvent notification, CancellationToken cancellationToken)
+	{
+		await UnitOfWork.NotificationRepository.ResolveByReference(
+			NotificationType.TripAccessRequest,
+			notification.Id
+		);
 	}
 }

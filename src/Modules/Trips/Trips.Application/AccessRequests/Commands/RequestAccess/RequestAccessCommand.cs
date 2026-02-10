@@ -1,7 +1,7 @@
 ﻿using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.Invitation;
 
-namespace Trips.Application.Invitations.Commands.RequestAccess;
+namespace Trips.Application.AccessRequests.Commands.RequestAccess;
 
 public record RequestAccessCommand(
 	Guid RequesterId,

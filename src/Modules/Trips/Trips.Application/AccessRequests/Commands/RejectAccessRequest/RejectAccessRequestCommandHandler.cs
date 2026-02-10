@@ -38,6 +38,10 @@ public sealed class RejectAccessRequestCommandHandler : CommandHandler<RejectAcc
 			throw;
 		}
 
+		DomainEvents.AddRange(accessRequest.GetDomainEvents());
+
+		await DispatchDomainEventsAsync(cancellationToken);
+
 		return Result.Success();
 	}
 }

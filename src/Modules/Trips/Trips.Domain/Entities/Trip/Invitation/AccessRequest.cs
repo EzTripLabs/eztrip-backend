@@ -79,6 +79,13 @@ public class AccessRequest : Entity
 
 		ReviewedBy = ReviewerId;
 		ReviewedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new AccessRequestAcceptedDomainEvent(
+			Id,
+			TripId,
+			RequesterId,
+			ReviewerId
+		));
 	}
 
 	public void Reject(Guid ReviewerId)
@@ -90,5 +97,12 @@ public class AccessRequest : Entity
 
 		ReviewedBy = ReviewerId;
 		ReviewedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new AccessRequestRejectedDomainEvent(
+			Id,
+			TripId,
+			RequesterId,
+			ReviewerId
+		));
 	}
 }

@@ -4,10 +4,9 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Invitations.Commands.RequestAccess;
+using Trips.Application.AccessRequests.Commands.RequestAccess;
 using Trips.Application.Invitations.Queries.ValidateInvitationLink;
 using Trips.Application.Trips.Queries.GetTripById;
-using Trips.Domain.Entities.Trip;
 
 namespace EzTrip.Api.Controllers;
 

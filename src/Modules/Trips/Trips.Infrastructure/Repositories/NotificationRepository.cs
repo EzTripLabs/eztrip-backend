@@ -124,7 +124,9 @@ public class NotificationRepository : INotificationRepository
 	)
 	{
 		var offset = (page - 1) * pageSize;
-		var statusCondition = status is not null ? "AND n.status = @status" : string.Empty;
+		var statusCondition = status is not null
+			? "AND n.status = @status"
+			: "AND n.status != @resolvedStatus";
 
 		var sql = $@"
 			SELECT
@@ -160,6 +162,7 @@ public class NotificationRepository : INotificationRepository
 				status,
 				offset,
 				pageSize,
+				resolvedStatus = NotificationStatus.Resolved,
 				unreadStatus = NotificationStatus.Unread
 			},
 			transaction
