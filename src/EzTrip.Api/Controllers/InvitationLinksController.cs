@@ -24,6 +24,8 @@ public class InvitationLinksController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> ValidateInvitationLink([FromRoute] string token)
 	{
+		var userId = HttpContext.GetUserId();
+
 		var validateInvitationLinkQuery = new ValidateInvitationLinkQuery(token);
 
 		var validateInvitationLinkQueryResult = await mediator.Send(validateInvitationLinkQuery);
@@ -39,7 +41,7 @@ public class InvitationLinksController : ControllerBase
 
 		var tripSummary = await mediator.Send(getTripByIdQuery);
 
-		return Ok(new ValidateInvitationLinkResponse(tripSummary));
+		return Ok(new ValidateInvitationLinkResponse(tripSummary, userId));
 	}
 
 	[HttpPost("{token}/request-access")]
