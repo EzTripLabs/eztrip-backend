@@ -18,18 +18,37 @@ public class ParticipantsManager
 		this.unitOfWork = unitOfWork;
 	}
 
-	public async Task<Participant> AddParticipant(
-		Guid tripId,
-		Guid userId
-	)
+	public async Task<Participant> AddParticipant(Guid tripId, Guid userId)
 	{
 		try
 		{
-			var participant = Participant.CreateAsParticipant(tripId, userId);
+			var existingParticipant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripId, userId);
+
+			if (existingParticipant is not null && existingParticipant.Active)
+			{
+				throw new InvalidOperationException(
+					"It's not possible to add the user to the trip because they are already a participant."
+				);
+			}
 
 			var tripPermissions = await unitOfWork.TripRepository.FindTripPermissons(tripId);
 
-			var participantPermissions = ParticipantPermissions.CreateBasedOnTripPermission(participant.UserId, tripPermissions);
+			var participantPermissions = ParticipantPermissions.CreateBasedOnTripPermission(userId, tripPermissions);
+
+			if (existingParticipant is not null && existingParticipant.Active is false)
+			{
+				existingParticipant.ReactivateOnTheTrip();
+
+				await unitOfWork.ParticipantRepository.Update(existingParticipant);
+
+				await unitOfWork.ParticipantRepository.UpsertPermissions(participantPermissions);
+
+				domainEvents.AddRange(existingParticipant.GetDomainEvents());
+
+				return existingParticipant;
+			}
+
+			var participant = Participant.CreateAsParticipant(tripId, userId);
 
 			await unitOfWork.ParticipantRepository.Insert(participant);
 

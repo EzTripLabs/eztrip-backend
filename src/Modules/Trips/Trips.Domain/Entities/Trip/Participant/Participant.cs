@@ -76,4 +76,12 @@ public class Participant : Entity
 			removedBy
 		));
 	}
+
+	public void ReactivateOnTheTrip()
+	{
+		Active = true;
+		UpdatedAt = DateTime.UtcNow;
+
+		// TODO: Talvez dispara um domain event
+	}
 }
