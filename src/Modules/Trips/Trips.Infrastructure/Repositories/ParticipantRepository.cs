@@ -93,7 +93,10 @@ public class ParticipantRepository : IParticipantRepository
 	{
 		var sql = @"
 			SELECT 1 FROM participants p
-			WHERE p.trip_id = @tripId AND p.user_id = @userId
+			WHERE
+				p.trip_id = @tripId
+				AND p.user_id = @userId
+				AND p.active IS TRUE
 		";
 
 		var result = await connection.ExecuteScalarAsync<bool>(

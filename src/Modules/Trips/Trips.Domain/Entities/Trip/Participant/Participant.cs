@@ -63,4 +63,17 @@ public class Participant : Entity
 
 		return participant;
 	}
+
+	public void RemoveFromTheTrip(Guid removedBy)
+	{
+		Active = false;
+		IsAdmin = false;
+		UpdatedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new ParticipantRemovedDomainEvent(
+			TripId,
+			UserId,
+			removedBy
+		));
+	}
 }
