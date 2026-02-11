@@ -25,6 +25,9 @@ public class ParticipantSummary
 		UserId = user_id;
 		Name = name;
 		IsAdmin = is_admin;
-		Avatar = new Avatar(avatar_path, name, avatar_color);
+
+		var avatarUrl = Entities.User.User.BuildAvatarUrl(user_id);
+
+		Avatar = new Avatar(avatarUrl, name, avatar_color);
 	}
 }
