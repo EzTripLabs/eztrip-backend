@@ -15,5 +15,11 @@ public static class TranslationKeys
 			public const string Title = "New participant joined the trip";
 			public const string Description = "{{participantName}} has joined the trip.";
 		}
+
+		public static class ParticipantRemoved
+		{
+			public const string Title = "Participant removed from the trip";
+			public const string Description = "{{removedByName}} removed {{removedParticipantName}} from the trip.";
+		}
 	}
 }

@@ -16,7 +16,8 @@ public class NotificationEventsHandler : DomainEventsHandler,
 	IDomainEventHandler<AccessRequestAcceptedDomainEvent>,
 	IDomainEventHandler<AccessRequestRejectedDomainEvent>,
 
-	IDomainEventHandler<ParticipantJoinedDomainEvent>
+	IDomainEventHandler<ParticipantJoinedDomainEvent>,
+	IDomainEventHandler<ParticipantRemovedDomainEvent>
 {
 	public NotificationEventsHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
 		: base(logger, unitOfWork, mediator) { }
@@ -147,4 +148,77 @@ public class NotificationEventsHandler : DomainEventsHandler,
 
 		await DispatchDomainEventsAsync(cancellationToken);
 	}
+
+	public async Task Handle(ParticipantRemovedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var removedParticipant = await UnitOfWork.UserRepository.FindById(domainEvent.RemovedUserId);
+
+		var removedBy = await UnitOfWork.UserRepository.FindById(domainEvent.RemovedByUserId);
+
+		if (removedParticipant is null || removedBy is null)
+			return;
+
+		var usersIdsToNotify = await UnitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(
+			domainEvent.TripId
+		);
+
+		usersIdsToNotify = usersIdsToNotify.Except([
+			removedParticipant.Id,
+			removedBy.Id
+		]);
+
+		if (!usersIdsToNotify.Any())
+			return;
+
+		List<Notification> notificationsToSave = [];
+
+		foreach (var userId in usersIdsToNotify)
+		{
+			var notification = Notification.Create(
+				domainEvent.TripId,
+				userId,
+				NotificationType.ParticipantRemoved,
+				referenceId: domainEvent.RemovedUserId,
+				payload: new(
+					Title: TranslationKeys.Notifications.ParticipantRemoved.Title,
+					Description: TranslationKeys.Notifications.ParticipantRemoved.Description,
+					Parameters: new()
+					{
+						["removedByName"] = removedBy.Name,
+						["removedParticipantName"] = removedParticipant.Name
+					},
+					Visual: new(
+						Actors: [
+							new(
+								Id: removedBy.Id,
+								DisplayName: removedBy.Name,
+								Type: NotificationActorType.User,
+								Visual: new(
+									NotificationVisualType.AvatarUrl,
+									Value: removedBy.AvatarUrl
+								)
+							),
+							new(
+								Id: removedParticipant.Id,
+								DisplayName: removedParticipant.Name,
+								Type: NotificationActorType.User,
+								Visual: new(
+									NotificationVisualType.AvatarUrl,
+									Value: removedParticipant.AvatarUrl
+								)
+							)
+						]
+					)
+				)
+			);
+
+			DomainEvents.AddRange(notification.GetDomainEvents());
+			notificationsToSave.Add(notification);
+		}
+
+		await UnitOfWork.NotificationRepository.BulkInsert(notificationsToSave);
+
+		await DispatchDomainEventsAsync(cancellationToken);
+	}
+
 }

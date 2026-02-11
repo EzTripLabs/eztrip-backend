@@ -77,7 +77,7 @@ public class ParticipantRepository : IParticipantRepository
 	public async Task<IEnumerable<Guid>> FindAllUsersIdsByTripId(Guid tripId)
 	{
 		var sql = @"
-			SELECT p.user_id FROM participants p WHERE p.trip_id = @tripId
+			SELECT p.user_id FROM participants p WHERE p.trip_id = @tripId AND p.active IS TRUE
 		";
 
 		var result = await connection.QueryAsync<Guid>(

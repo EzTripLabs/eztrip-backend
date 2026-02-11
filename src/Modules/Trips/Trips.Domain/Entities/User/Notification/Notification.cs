@@ -8,6 +8,7 @@ public enum NotificationType
 {
 	TripAccessRequest = 1,
 	ParticipantJoined = 2,
+	ParticipantRemoved = 3,
 }
 
 public enum NotificationStatus
