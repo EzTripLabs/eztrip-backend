@@ -62,7 +62,7 @@ public class ParticipantRepository : IParticipantRepository
 				u.avatar_color
 			FROM participants p
 			INNER JOIN users u ON p.user_id = u.id
-			WHERE p.trip_id = ANY(@tripsIds)
+			WHERE p.trip_id = ANY(@tripsIds) AND p.active IS TRUE
 		";
 
 		var result = await connection.QueryAsync<ParticipantSummary>(
