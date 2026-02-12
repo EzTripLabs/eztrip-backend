@@ -22,15 +22,10 @@ public class ParticipantsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetParticipantPermissionsResponse))]
 	public async Task<IActionResult> GetPermissions(
 		[FromRoute] Guid tripId,
-		[FromRoute] Guid participantId,
-		[FromServices] IUnitOfWork unitOfWork
+		[FromRoute] Guid participantId
 	)
 	{
 		var participantContext = HttpContext.GetParticipantContext();
-
-		var permissions = participantId == participantContext.UserId
-			? participantContext.Permissions
-			: await unitOfWork.ParticipantRepository.FindPermissions(tripId, participantId);
 
 		var permissionsDictionary = new Dictionary<string, string>(
 			participantContext.Permissions.Select(p => new KeyValuePair<string, string>(p.Module, p.Value))

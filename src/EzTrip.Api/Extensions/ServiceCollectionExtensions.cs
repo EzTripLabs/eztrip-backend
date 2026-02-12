@@ -16,6 +16,7 @@ using Npgsql;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
+using Trips.Domain.Services.Media;
 using Trips.Domain.Services.Trip.Invitations;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
@@ -146,6 +147,8 @@ public static class ServiceCollectionExtensions
 		services.AddSingleton<InvitationLinkGenerator>(sp =>
 			new InvitationLinkGenerator(config["InvitationLink:Secret"], config["InvitationLink:BaseUrl"])
 		);
+
+		services.AddScoped<MediaService>();
 
 		return services;
 	}

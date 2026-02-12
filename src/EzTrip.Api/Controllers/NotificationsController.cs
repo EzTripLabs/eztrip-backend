@@ -7,8 +7,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Notifications.Commands.MarkAllNotificationsAsRead;
 using Trips.Application.Notifications.Commands.MarkNotificationAsRead;
+using Trips.Application.Notifications.Queries.FindTripNotifications;
 using Trips.Domain.Entities.User.Notification;
-using Trips.Domain.Repositories;
 
 namespace EzTrip.Api.Controllers;
 
@@ -26,7 +26,6 @@ public class NotificationsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> Get(
 		[FromRoute] Guid tripId,
-		[FromServices] IUnitOfWork unitOfWork,
 		[FromQuery] int page = 1,
 		[FromQuery] int pageSize = 30,
 		[FromQuery] NotificationStatus? status = null
@@ -34,13 +33,15 @@ public class NotificationsController : ControllerBase
 	{
 		var participantContext = HttpContext.GetParticipantContext();
 
-		var result = await unitOfWork.NotificationRepository.FindByUserIdAndTripId(
+		var query = new FindTripNotificationsQuery(
 			participantContext.UserId,
 			participantContext.TripId,
 			page,
 			pageSize,
 			status
 		);
+
+		var result = await mediator.Send(query).ConfigureAwait(false);
 
 		return Ok(new GetNotificationsResponse(result.Notifications, result.UnreadCount));
 	}

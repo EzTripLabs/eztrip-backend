@@ -11,9 +11,9 @@ public class MediaController : ControllerBase
 {
 	private readonly MediaService mediaService;
 
-	public MediaController(IUnitOfWork unitOfWork)
+	public MediaController(MediaService mediaService)
 	{
-		mediaService = new MediaService(unitOfWork);
+		this.mediaService = mediaService;
 	}
 
 	[HttpGet("users/{userId:guid}/avatar")]
