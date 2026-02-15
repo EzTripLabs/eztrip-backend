@@ -1,4 +1,4 @@
-﻿using Trips.Domain.Entities.Trip;
+﻿using Trips.Domain.Aggregates.Trip;
 
 namespace EzTrip.Api.Dtos.Trips;
 

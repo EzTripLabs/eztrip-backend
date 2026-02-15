@@ -23,16 +23,16 @@ public class ParticipantRepository : IParticipantRepository
 
 	public async Task Insert(Participant participant)
 	{
-		var dao = ParticipantDao.FromEntitie(participant);
+		var dao = ParticipantDao.FromEntity(participant);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task Update(Participant participant)
 	{
-		var dao = ParticipantDao.FromEntitie(participant);
+		var dao = ParticipantDao.FromEntity(participant);
 
-		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
+		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task<Participant> FindByTripIdAndUserId(Guid tripId, Guid userId)
@@ -62,12 +62,46 @@ public class ParticipantRepository : IParticipantRepository
 				u.avatar_color
 			FROM participants p
 			INNER JOIN users u ON p.user_id = u.id
-			WHERE p.trip_id = ANY(@tripsIds)
+			WHERE p.trip_id = ANY(@tripsIds) AND p.active IS TRUE
 		";
 
 		var result = await connection.QueryAsync<ParticipantSummary>(
 			sql,
 			param: new { tripsIds = tripsIds.ToArray() },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
+	public async Task<IEnumerable<Guid>> FindAllUsersIdsByTripId(Guid tripId)
+	{
+		var sql = @"
+			SELECT p.user_id FROM participants p WHERE p.trip_id = @tripId AND p.active IS TRUE
+		";
+
+		var result = await connection.QueryAsync<Guid>(
+			sql,
+			param: new { tripId },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
+	public async Task<bool> IsParticipant(Guid tripId, Guid userId)
+	{
+		var sql = @"
+			SELECT 1 FROM participants p
+			WHERE
+				p.trip_id = @tripId
+				AND p.user_id = @userId
+				AND p.active IS TRUE
+		";
+
+		var result = await connection.ExecuteScalarAsync<bool>(
+			sql,
+			param: new { tripId, userId },
 			transaction
 		).ConfigureAwait(false);
 
@@ -82,7 +116,7 @@ public class ParticipantRepository : IParticipantRepository
 			INSERT INTO participant_permissions (trip_id, user_id, permissions)
 			VALUES (@tripId, @userId, @permissions::jsonb)
 			ON CONFLICT (trip_id, user_id)
-			DO UPDATE SET permissions = @permissions::jsonb;
+			DO UPDATE SET permissions = @permissions::jsonb
 		";
 
 		var permissionsDictionary = new Dictionary<string, string>(
@@ -108,7 +142,7 @@ public class ParticipantRepository : IParticipantRepository
 			WHERE
 				trip_id = @tripId
 				AND user_id = @userId
-				AND permissions->>@module = 'true';
+				AND permissions->>@module = 'true'
 		";
 
 		return await connection.ExecuteScalarAsync<bool>(
@@ -118,6 +152,93 @@ public class ParticipantRepository : IParticipantRepository
 		).ConfigureAwait(false);
 	}
 
+	public async Task<IEnumerable<Permission>> FindPermissions(Guid tripId, Guid userId)
+	{
+		var sql = @"
+			SELECT pp.permissions FROM participant_permissions pp
+			WHERE
+				trip_id = @tripId
+				AND user_id = @userId
+		";
+
+		var permissionsJson = await connection.ExecuteScalarAsync<string>(
+			sql,
+			param: new { tripId, userId },
+			transaction
+		).ConfigureAwait(false);
+
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var participantPermissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return participantPermissions;
+	}
+
+	public async Task<IEnumerable<Guid>> FindUsersIdsByTripIdAndPermission(Guid tripId, string module)
+	{
+		var sql = @"
+			SELECT
+				p.is_admin as IsAdmin,
+				p.user_id as UserId,
+				pp.permissions as Permissions
+			FROM participants p
+			INNER JOIN participant_permissions pp ON
+				p.trip_id = pp.trip_id AND p.user_id = pp.user_id
+			WHERE pp.trip_id = @tripId
+		";
+
+		var result = await connection.QueryAsync<(bool IsAdmin, Guid UserId, string Permissions)>(
+			sql,
+			param: new { tripId, module },
+			transaction
+		).ConfigureAwait(false);
+
+		var tripPermissions = await FindTripPermissons(tripId).ConfigureAwait(false);
+
+		var targetPermission = new Permission { Module = module, Value = PermissionValue.True };
+
+		return result
+			.Select((r) =>
+				{
+					var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(r.Permissions);
+
+					var permissions = permissionsDictionary.Select(
+						(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+					);
+
+					return (r.IsAdmin, r.UserId, Permissions: permissions.FillWithDefaults(tripPermissions));
+				}
+			)
+			.Where(r => r.IsAdmin || r.Permissions.Contains(targetPermission))
+			.Select(r => r.UserId);
+	}
+
+	private async Task<IEnumerable<Permission>> FindTripPermissons(Guid tripId)
+	{
+		var sql = @"
+			SELECT tp.permissions FROM trip_permissions tp
+			WHERE tp.trip_id = @tripId
+		";
+
+		var permissionsJson = await connection.ExecuteScalarAsync<string>(
+			sql,
+			param: new { tripId },
+			transaction
+		).ConfigureAwait(false);
+
+		if (permissionsJson is null)
+			return DefaultPermissions.ForCommonParticipant();
+
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var permissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return permissions.FillWithDefaults();
+	}
 	#endregion
 }
 
@@ -135,14 +256,14 @@ public class ParticipantDao
 
 	public ParticipantDao() { }
 
-	public static ParticipantDao FromEntitie(Participant entitie) => new()
+	public static ParticipantDao FromEntity(Participant entity) => new()
 	{
-		trip_id = entitie.TripId,
-		user_id = entitie.UserId,
-		is_admin = entitie.IsAdmin,
-		active = entitie.Active,
-		created_at = entitie.CreatedAt,
-		updated_at = entitie.UpdatedAt
+		trip_id = entity.TripId,
+		user_id = entity.UserId,
+		is_admin = entity.IsAdmin,
+		active = entity.Active,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt
 	};
 
 	public Participant Export() => new(
@@ -167,16 +288,27 @@ public class ParticipantPermissionDao
 
 	public ParticipantPermissionDao() { }
 
-	public static ParticipantPermissionDao FromEntitie(ParticipantPermissions entitie) => new()
+	public static ParticipantPermissionDao FromEntity(ParticipantPermissions entity) => new()
 	{
-		trip_id = entitie.TripId,
-		user_id = entitie.UserId,
-		permissions = JsonConvert.SerializeObject(entitie.Permissions),
+		trip_id = entity.TripId,
+		user_id = entity.UserId,
+		permissions = JsonConvert.SerializeObject(entity.Permissions),
 	};
 
 	public ParticipantPermissions Export() => new(
 		trip_id,
 		user_id,
-		permissions: JsonConvert.DeserializeObject<IEnumerable<Permission>>(permissions)
+		permissions: DeserializePermissions(permissions)
 	);
+
+	private static IEnumerable<Permission> DeserializePermissions(string permissionsJson)
+	{
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var participantPermissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return participantPermissions.FillWithDefaults();
+	}
 }

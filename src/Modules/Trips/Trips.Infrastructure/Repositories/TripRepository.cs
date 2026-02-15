@@ -22,14 +22,14 @@ public class TripRepository : ITripRepository
 
 	public async Task Insert(Trip trip)
 	{
-		var dao = TripDao.FromEntitie(trip);
+		var dao = TripDao.FromEntity(trip);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task Update(Trip trip)
 	{
-		var dao = TripDao.FromEntitie(trip);
+		var dao = TripDao.FromEntity(trip);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
@@ -93,6 +93,25 @@ public class TripRepository : ITripRepository
 		).ConfigureAwait(false);
 	}
 
+	public async Task<TripPermissions> FindTripPermissons(Guid tripId)
+	{
+		var sql = @"
+			SELECT * FROM trip_permissions tp
+			WHERE tp.trip_id = @tripId
+		";
+
+		var tripPermissions = await connection.QuerySingleOrDefaultAsync<TripPermissionsDao>(
+			sql,
+			param: new { tripId },
+			transaction
+		).ConfigureAwait(false);
+
+		if (tripPermissions is null)
+			return null;
+
+		return tripPermissions.Export();
+	}
+
 	#endregion
 }
 
@@ -112,17 +131,17 @@ public class TripDao
 
 	public TripDao() { }
 
-	public static TripDao FromEntitie(Trip entitie) => new()
+	public static TripDao FromEntity(Trip entity) => new()
 	{
-		id = entitie.Id,
-		name = entitie.Name,
-		destination = entitie.Destination,
-		start_at = entitie.StartAt,
-		end_at = entitie.EndAt,
-		finished = entitie.Finished,
-		created_by = entitie.CreatedBy,
-		created_at = entitie.CreatedAt,
-		updated_at = entitie.UpdatedAt,
+		id = entity.Id,
+		name = entity.Name,
+		destination = entity.Destination,
+		start_at = entity.StartAt,
+		end_at = entity.EndAt,
+		finished = entity.Finished,
+		created_by = entity.CreatedBy,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt,
 	};
 
 	public Trip Export() => new(
@@ -139,23 +158,33 @@ public class TripDao
 }
 
 [Table("trip_permissions")]
-public class TripPermissionDao
+public class TripPermissionsDao
 {
 	[ExplicitKey]
 	public Guid trip_id { get; set; }
-	[ExplicitKey]
 	public string permissions { get; set; }
 
-	public TripPermissionDao() { }
+	public TripPermissionsDao() { }
 
-	public static TripPermissionDao FromEntitie(TripPermissions entitie) => new()
+	public static TripPermissionsDao FromEntity(TripPermissions entity) => new()
 	{
-		trip_id = entitie.TripId,
-		permissions = JsonConvert.SerializeObject(entitie.Permissions),
+		trip_id = entity.TripId,
+		permissions = JsonConvert.SerializeObject(entity.Permissions),
 	};
 
 	public TripPermissions Export() => new(
 		trip_id,
-		permissions: JsonConvert.DeserializeObject<IEnumerable<Permission>>(permissions)
+		permissions: DeserializePermissions(permissions)
 	);
+
+	private static IEnumerable<Permission> DeserializePermissions(string permissionsJson)
+	{
+		var permissionsDictionary = JsonConvert.DeserializeObject<Dictionary<string, string>>(permissionsJson);
+
+		var participantPermissions = permissionsDictionary.Select(
+			(keyValuePair) => new Permission(keyValuePair.Key, keyValuePair.Value)
+		);
+
+		return participantPermissions.FillWithDefaults();
+	}
 }

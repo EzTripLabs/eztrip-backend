@@ -1,8 +1,8 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
-using Trips.Domain.Entities.Account;
 using Trips.Domain.Entities.User;
+using Trips.Domain.Entities.User.Account;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Auth.Commands.RegisterCommand;

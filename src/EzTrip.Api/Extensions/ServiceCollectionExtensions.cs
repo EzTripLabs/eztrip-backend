@@ -1,9 +1,12 @@
 ﻿using System.Data;
 using System.Text;
 using Amazon.S3;
+using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
@@ -13,6 +16,8 @@ using Npgsql;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
+using Trips.Domain.Services.Media;
+using Trips.Domain.Services.Trip.Invitations;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
 
@@ -111,12 +116,23 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
+	public static IServiceCollection AddCustomAuthorization(this IServiceCollection services)
+	{
+		services.AddAuthorization();
+		services.AddSingleton<IAuthorizationPolicyProvider, ParticipantPermissionPolicyProvider>();
+		services.AddScoped<IAuthorizationHandler, ParticipantPermissionHandler>();
+
+		return services;
+	}
+
 	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
 
+		services.AddScoped<ParticipantContextMiddleware>();
+
 		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
-		
+
 		services.AddScoped<TokenService>();
 
 		services.Configure<StorageConfig>(config.GetSection("Storage"));
@@ -127,6 +143,12 @@ public static class ServiceCollectionExtensions
 
 			return S3ClientFactory.Create(storageConfig);
 		});
+
+		services.AddSingleton<InvitationLinkGenerator>(sp =>
+			new InvitationLinkGenerator(config["InvitationLink:Secret"], config["InvitationLink:BaseUrl"])
+		);
+
+		services.AddScoped<MediaService>();
 
 		return services;
 	}

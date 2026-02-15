@@ -21,14 +21,44 @@ public class StorageRepository : IStorageRepository
 		bucket = storageConfig.Bucket;
 	}
 
-	public Task<string> GeneratePresignedUploadAsync(
+	public async Task<string> GeneratePresignedGetAsync(
+		string key,
+		TimeSpan? expiresIn = null,
+		string? cacheControl = null,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var request = new GetPreSignedUrlRequest
+		{
+			BucketName = bucket,
+			Key = key,
+			Verb = HttpVerb.GET,
+			Expires = DateTime.UtcNow.Add(expiresIn ?? TimeSpan.FromMinutes(10)),
+			Protocol = config.Secure ? Protocol.HTTPS : Protocol.HTTP
+		};
+
+		if (!string.IsNullOrWhiteSpace(cacheControl))
+		{
+			request.ResponseHeaderOverrides = new ResponseHeaderOverrides
+			{
+				CacheControl = cacheControl
+			};
+		}
+
+		var presigned = await client.GetPreSignedURLAsync(request);
+
+		return presigned;
+	}
+
+
+	public async Task<string> GeneratePresignedUploadAsync(
 		string key,
 		string contentType,
 		long fileSize,
 		CancellationToken cancellationToken = default
 	)
 	{
-		var presigned = client.GetPreSignedURL(new GetPreSignedUrlRequest
+		var request = new GetPreSignedUrlRequest
 		{
 			BucketName = bucket,
 			Key = key,
@@ -36,9 +66,11 @@ public class StorageRepository : IStorageRepository
 			ContentType = contentType,
 			Expires = DateTime.UtcNow.AddMinutes(10),
 			Protocol = config.Secure ? Protocol.HTTPS : Protocol.HTTP
-		});
+		};
 
-		return Task.FromResult(presigned);
+		var presigned = await client.GetPreSignedURLAsync(request);
+
+		return presigned;
 	}
 
 	public async Task MoveAsync(

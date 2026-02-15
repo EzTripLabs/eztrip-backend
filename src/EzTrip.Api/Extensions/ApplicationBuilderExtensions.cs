@@ -36,6 +36,7 @@ public static class ApplicationBuilderExtensions
 
 	public static IApplicationBuilder AddMiddlewares(this WebApplication app)
 	{
+		app.UseMiddleware<ParticipantContextMiddleware>();
 		app.UseMiddleware<ErrorHandlerMiddleware>();
 
 		return app;

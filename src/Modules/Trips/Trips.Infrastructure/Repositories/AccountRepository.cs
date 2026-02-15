@@ -1,7 +1,7 @@
 ﻿using System.Data;
 using Dapper;
 using Dapper.Contrib.Extensions;
-using Trips.Domain.Entities.Account;
+using Trips.Domain.Entities.User.Account;
 using Trips.Domain.Repositories;
 
 namespace Trips.Infrastructure.Repositories;
@@ -94,14 +94,14 @@ public class AccountRepository : IAccountRepository
 
 	public async Task Insert(Account account)
 	{
-		var dao = AccountDao.FromEntitie(account);
+		var dao = AccountDao.FromEntity(account);
 
 		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 	}
 
 	public async Task Update(Account account)
 	{
-		var dao = AccountDao.FromEntitie(account);
+		var dao = AccountDao.FromEntity(account);
 
 		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
 	}
@@ -123,17 +123,17 @@ public class AccountDao
 
 	public AccountDao() { }
 
-	public static AccountDao FromEntitie(Account entitie) => new()
+	public static AccountDao FromEntity(Account entity) => new()
 	{
-		id = entitie.Id,
-		user_id = entitie.UserId,
-		email = entitie.Email,
-		password_hash = entitie.PasswordHash,
-		refresh_token = entitie.RefreshToken,
-		refresh_token_expires_at = entitie.RefreshTokenExpiresAt,
-		active = entitie.Active,
-		created_at = entitie.CreatedAt,
-		updated_at = entitie.UpdatedAt,
+		id = entity.Id,
+		user_id = entity.UserId,
+		email = entity.Email,
+		password_hash = entity.PasswordHash,
+		refresh_token = entity.RefreshToken,
+		refresh_token_expires_at = entity.RefreshTokenExpiresAt,
+		active = entity.Active,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt,
 	};
 
 	public Account Export() => new(

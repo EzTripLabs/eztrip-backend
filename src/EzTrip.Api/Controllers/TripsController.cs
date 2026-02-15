@@ -1,4 +1,5 @@
-﻿using EzTrip.Api.Dtos;
+﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Dtos;
 using EzTrip.Api.Dtos.Trips;
 using EzTrip.Api.Extensions;
 using MediatR;
@@ -7,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Trips.Commands.CreateTrip;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Application.Trips.Queries.GetTrips;
-using Trips.Domain.Entities.Trip;
+using Trips.Domain.Aggregates.Trip;
 
 namespace EzTrip.Api.Controllers;
 
@@ -33,14 +34,12 @@ public class TripsController : ControllerBase
 		return Ok(new GetTripsResponse(result));
 	}
 
-	[HttpGet("{tripId}")]
-	[Authorize]
+	[HttpGet("{tripId:guid}")]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(TripSummary))]
-	public async Task<IActionResult> GetById(Guid tripId)
+	public async Task<IActionResult> GetById([FromRoute] Guid tripId)
 	{
-		var userId = User.GetId();
-
-		var query = new GetTripByIdQuery(userId, tripId);
+		var query = new GetTripByIdQuery(tripId);
 
 		var result = await mediator.Send(query);
 
@@ -51,7 +50,7 @@ public class TripsController : ControllerBase
 	}
 
 	[HttpPost]
-	[Authorize]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CreateTripResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> CreateTrip([FromBody] CreateTripRequest request)

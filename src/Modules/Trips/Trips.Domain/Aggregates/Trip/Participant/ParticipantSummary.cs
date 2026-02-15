@@ -1,10 +1,9 @@
 ﻿using System.Text.Json.Serialization;
 using Trips.Domain.Aggregates.User;
-using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Aggregates.Trip.Participant;
 
-public class ParticipantSummary : Entity
+public class ParticipantSummary
 {
 	public Guid TripId { get; private set; }
 	public Guid UserId { get; private set; }
@@ -26,6 +25,9 @@ public class ParticipantSummary : Entity
 		UserId = user_id;
 		Name = name;
 		IsAdmin = is_admin;
-		Avatar = new Avatar(avatar_path, name, avatar_color);
+
+		var avatarUrl = Entities.User.User.BuildAvatarUrl(user_id);
+
+		Avatar = new Avatar(avatarUrl, name, avatar_color);
 	}
 }

@@ -1,4 +1,4 @@
-﻿using Trips.Domain.Entities.Account;
+﻿using Trips.Domain.Entities.User.Account;
 
 namespace Trips.Domain.Repositories;
 

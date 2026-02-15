@@ -1,10 +1,14 @@
 ﻿using System.IdentityModel.Tokens.Jwt;
 using System.Security.Claims;
+using Trips.Domain.Entities.Trip.Participant;
+using Trips.Domain.ValueObjects;
 
 namespace EzTrip.Api.Extensions;
 
 public static class HttpContextExtensions
 {
+	private const string ParticipantContextKey = "ParticipantContext";
+
 	public static Guid GetId(this ClaimsPrincipal user)
 	{
 		var userId = user.FindFirst(JwtRegisteredClaimNames.Sub)?.Value
@@ -28,4 +32,38 @@ public static class HttpContextExtensions
 		return user.FindFirst(JwtRegisteredClaimNames.Email)?.Value
 			?? user.FindFirst(ClaimTypes.Email)?.Value; ;
 	}
+
+	public static Guid GetUserId(this HttpContext context) => context.User.GetId();
+
+	public static ParticipantContext GetParticipantContext(this HttpContext context)
+	{
+		if (
+			context.Items.TryGetValue(ParticipantContextKey, out var value)
+			&& value is ParticipantContext participantContext
+		)
+		{
+			return participantContext;
+		}
+
+		return null;
+	}
+}
+
+public class ParticipantContext
+{
+	public Guid TripId { get; }
+	public Guid UserId { get; }
+	public bool IsAdmin { get; }
+	public IReadOnlySet<Permission> Permissions { get; }
+
+	public ParticipantContext(Participant participant, IEnumerable<Permission> permissions)
+	{
+		TripId = participant.TripId;
+		UserId = participant.UserId;
+		IsAdmin = participant.IsAdmin;
+		Permissions = permissions.ToHashSet();
+	}
+
+	public bool HasPermission(IEnumerable<Permission> requiredPermissions)
+		=> IsAdmin || requiredPermissions.All(Permissions.Contains);
 }

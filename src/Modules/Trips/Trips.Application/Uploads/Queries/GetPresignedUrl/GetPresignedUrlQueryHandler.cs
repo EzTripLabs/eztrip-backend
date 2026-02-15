@@ -14,7 +14,7 @@ public class GetPresignedUrlQueryHandler : IQueryHandler<GetPresignedUrlQuery, (
 	{
 		var now = DateTime.UtcNow;
 
-		var key = $"temp/{now.Year}/{now.Month}/{now.Day}/{now.Hour}/{now.Minute}/{Guid.NewGuid()}";
+		var key = $"temp/{now.Year}/{now.Month}/{now.Day}/{now.Hour}/{now.Minute}/{Guid.CreateVersion7()}";
 
 		var presignedUpload = await unitOfWork.StorageRepository.GeneratePresignedUploadAsync(key, request.ContentType, request.FileSize);
 

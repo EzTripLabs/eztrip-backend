@@ -4,8 +4,8 @@ using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Trips.Domain.Entities.Account;
 using Trips.Domain.Entities.User;
+using Trips.Domain.Entities.User.Account;
 
 namespace Trips.Application.Auth.Services;
 

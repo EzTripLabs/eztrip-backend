@@ -23,7 +23,8 @@ builder.Services
 	.AddMediator()
 	.AddOpenApiWithBearerSecuritySchemeTransformer()
 	.AddDependencyInjection(builder.Configuration)
-	.AddJwtAuthentication(builder.Configuration);
+	.AddJwtAuthentication(builder.Configuration)
+	.AddCustomAuthorization();
 
 var app = builder.Build();
 
@@ -45,8 +46,9 @@ app.UseSerilogRequestLogging(options =>
 app.RunMigrations();
 app.EnsureBucketExistsAsync();
 app.UseCors();
-app.AddMiddlewares();
+app.UseRouting();
 app.UseAuthentication();
+app.AddMiddlewares();
 app.UseAuthorization();
 app.UseHttpsRedirection();
 

@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Primitives;
+﻿using Trips.Domain.Events.Trip.Participant;
+using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.Trip.Participant;
 
@@ -45,7 +46,7 @@ public class Participant : Entity
 
 	public static Participant CreateAsParticipant(Guid tripId, Guid userId)
 	{
-		return new Participant()
+		var participant = new Participant()
 		{
 			TripId = tripId,
 			UserId = userId,
@@ -54,5 +55,33 @@ public class Participant : Entity
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
 		};
+
+		participant.RaiseDomainEvent(new ParticipantJoinedDomainEvent(
+			participant.TripId,
+			participant.UserId
+		));
+
+		return participant;
+	}
+
+	public void RemoveFromTheTrip(Guid removedBy)
+	{
+		Active = false;
+		IsAdmin = false;
+		UpdatedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new ParticipantRemovedDomainEvent(
+			TripId,
+			UserId,
+			removedBy
+		));
+	}
+
+	public void ReactivateOnTheTrip()
+	{
+		Active = true;
+		UpdatedAt = DateTime.UtcNow;
+
+		// TODO: Talvez dispara um domain event
 	}
 }

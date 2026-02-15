@@ -1,6 +1,6 @@
 ﻿using Trips.Domain.Primitives;
 
-namespace Trips.Domain.Entities.Account;
+namespace Trips.Domain.Entities.User.Account;
 
 public class Account : Entity
 {
