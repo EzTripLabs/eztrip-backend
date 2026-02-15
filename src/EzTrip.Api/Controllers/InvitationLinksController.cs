@@ -37,6 +37,11 @@ public class InvitationLinksController : ControllerBase
 
 		var invitationLink = validateInvitationLinkQueryResult.Data;
 
+		if(invitationLink is null)
+		{
+			return BadRequest(ErrorResponse.FromResult(validateInvitationLinkQueryResult));
+		}
+
 		var getTripByIdQuery = new GetTripByIdQuery(invitationLink.TripId);
 
 		var tripSummary = await mediator.Send(getTripByIdQuery);

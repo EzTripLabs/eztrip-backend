@@ -42,7 +42,7 @@ public class AccessRequestRepository : IAccessRequestRepository
 			transaction
 		).ConfigureAwait(false);
 
-		return result.Export();
+		return result?.Export();
 	}
 
 	public async Task<IEnumerable<AccessRequestSummary>> FindAllSummariesByTripId(Guid tripId)
