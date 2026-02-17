@@ -50,7 +50,6 @@ public class TripsController : ControllerBase
 	}
 
 	[HttpPost]
-	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CreateTripResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> CreateTrip([FromBody] CreateTripRequest request)
