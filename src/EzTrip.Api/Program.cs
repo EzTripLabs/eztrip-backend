@@ -20,6 +20,7 @@ builder.Services.AddControllers();
 builder.Services
 	.AddDatabase(builder.Configuration)
 	.AddMigrations(builder.Configuration)
+	.AddCacheStorage(builder.Configuration)
 	.AddCorsPolicy(builder.Configuration)
 	.AddMediator()
 	.AddOpenApiWithBearerSecuritySchemeTransformer()
