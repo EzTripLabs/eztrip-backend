@@ -10,8 +10,10 @@ public interface IParticipantRepository
 	public Task Insert(Participant participant);
 	public Task Update(Participant participant);
 	public Task<Participant> FindByTripIdAndUserId(Guid tripId, Guid userId);
+	public Task<ParticipantSummary> FindSummaryByTripIdAndUserId(Guid tripId, Guid userId);
 	public Task<IEnumerable<ParticipantSummary>> FindSummariesByTripsIds(IEnumerable<Guid> tripsIds);
 	public Task<IEnumerable<Guid>> FindAllUsersIdsByTripId(Guid tripId);
+	public Task<IEnumerable<Guid>> FindAllTripsIdsByUserId(Guid userId);
 	public Task<bool> IsParticipant(Guid tripId, Guid userId);
 
 	#region Permissions

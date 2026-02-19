@@ -8,11 +8,11 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
+using StackExchange.Redis;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
@@ -84,6 +84,20 @@ public static class ServiceCollectionExtensions
 
 			config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
 		});
+
+		return services;
+	}
+
+	public static IServiceCollection AddRealTime(this IServiceCollection services, IConfiguration config)
+	{
+		var valkeyConnectionString = config.GetConnectionString("Valkey");
+
+		services.AddSignalR()
+			.AddJsonProtocol()
+			.AddStackExchangeRedis(valkeyConnectionString, options =>
+			{
+				options.Configuration.ChannelPrefix = RedisChannel.Literal("eztrip-real-time");
+			});
 
 		return services;
 	}

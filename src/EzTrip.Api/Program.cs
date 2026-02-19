@@ -1,4 +1,5 @@
 using EzTrip.Api.Extensions;
+using EzTrip.Api.RealTime.Hubs.User;
 using Serilog;
 using Serilog.Events;
 
@@ -24,7 +25,8 @@ builder.Services
 	.AddOpenApiWithBearerSecuritySchemeTransformer()
 	.AddDependencyInjection(builder.Configuration)
 	.AddJwtAuthentication(builder.Configuration)
-	.AddCustomAuthorization();
+	.AddCustomAuthorization()
+	.AddRealTime(builder.Configuration);
 
 var app = builder.Build();
 
@@ -38,7 +40,7 @@ app.UseSerilogRequestLogging(options =>
 		if (ex != null || status >= 400)
 			return LogEventLevel.Error;
 
-		// Caso contr�rio -> Info
+		// Caso contrario -> Info
 		return LogEventLevel.Information;
 	};
 });
@@ -55,6 +57,10 @@ app.UseHttpsRedirection();
 app.UseScalarApiReference();
 
 app.MapControllers();
+
+app.MapHub<UserHub>("/hubs/user")
+   .RequireAuthorization();
+
 app.Run();
 
 public partial class Program { }
