@@ -27,6 +27,13 @@ services:
     volumes:
       - minio_data:/data
 
+  valkey:
+    image: valkey/valkey:latest
+    ports:
+      - "6379:6379"
+    command: ["valkey-server", "--requirepass", "password-eztrip-labs"]
+    restart: always
+
   api:
     image: eztrip-api:latest
     build:

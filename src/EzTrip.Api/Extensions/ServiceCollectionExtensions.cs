@@ -49,6 +49,15 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
+	public static IServiceCollection AddCacheStorage(this IServiceCollection services, IConfiguration config)
+	{
+		services.AddSingleton<IConnectionMultiplexer>(sp =>
+			ConnectionMultiplexer.Connect(config.GetConnectionString("Valkey"))
+		);
+
+		return services;
+	}
+
 	public static IServiceCollection AddCorsPolicy(this IServiceCollection services, IConfiguration config)
 	{
 		var allowedOrigins = config.GetSection("AllowedOrigins").Get<string[]>();
@@ -128,6 +137,8 @@ public static class ServiceCollectionExtensions
 	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+		services.AddScoped<ICacheRepository, CacheRepository>();
 
 		services.AddScoped<ParticipantContextMiddleware>();
 
