@@ -10,7 +10,7 @@ using Trips.Domain.Repositories;
 
 namespace EzTrip.Api.RealTime;
 
-internal class RealTimeEventsHandler :
+public class RealTimeEventsHandler :
 	// Notification
 	IDomainEventHandler<NotificationCreatedDomainEvent>,
 

@@ -2,6 +2,6 @@
 
 namespace EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 
-internal sealed record NotificationCreatedMessage(
+public sealed record NotificationCreatedMessage(
 	NotificationDto Notification
 );

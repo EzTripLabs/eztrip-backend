@@ -82,6 +82,8 @@ public static class ServiceCollectionExtensions
 		{
 			config.RegisterServicesFromAssembly(typeof(Trips.Application.AssemblyReference).Assembly);
 
+			config.RegisterServicesFromAssembly(typeof(EzTrip.Api.AssemblyReference).Assembly);
+
 			config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
 		});
 
@@ -131,6 +133,24 @@ public static class ServiceCollectionExtensions
 					ValidAudience = jwtSettings?.Audience,
 					IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecretKey)),
 					ClockSkew = TimeSpan.Zero
+				};
+
+				options.Events = new JwtBearerEvents
+				{
+					OnMessageReceived = context =>
+					{
+						var accessToken = context.Request.Query["access_token"];
+
+						var path = context.HttpContext.Request.Path;
+
+						if (!string.IsNullOrEmpty(accessToken)
+							&& path.StartsWithSegments("/hubs/user"))
+						{
+							context.Token = accessToken;
+						}
+
+						return Task.CompletedTask;
+					}
 				};
 			});
 

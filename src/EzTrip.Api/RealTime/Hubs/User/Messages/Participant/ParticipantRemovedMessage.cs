@@ -2,6 +2,6 @@
 
 namespace EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 
-internal sealed record ParticipantRemovedMessage(
+public sealed record ParticipantRemovedMessage(
 	ParticipantSummary ParticipantSummary
 );

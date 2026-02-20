@@ -4,7 +4,7 @@ using Trips.Domain.Repositories;
 
 namespace EzTrip.Api.RealTime.Hubs.User;
 
-internal class UserHub : Hub<IUserHubMessages>
+public class UserHub : Hub<IUserHubMessages>
 {
 	private readonly ILogger logger;
 	private readonly IUnitOfWork unitOfWork;

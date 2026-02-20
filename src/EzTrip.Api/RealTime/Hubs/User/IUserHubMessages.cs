@@ -3,7 +3,7 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 
 namespace EzTrip.Api.RealTime.Hubs.User;
 
-internal interface IUserHubMessages
+public interface IUserHubMessages
 {
 	#region Notification
 	public Task NotificationCreated(NotificationCreatedMessage message);
