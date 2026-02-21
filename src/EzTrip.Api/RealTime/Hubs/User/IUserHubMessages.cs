@@ -16,6 +16,8 @@ public interface IUserHubMessages
 	#endregion
 
 	#region AccessRequest
+	public Task AccessRequested(AccessRequestedMessage message);
 	public Task AccessRequestAccepted(AccessRequestAcceptedMessage message);
+	public Task AccessRequestRejected(AccessRequestRejectedMessage message);
 	#endregion
 }

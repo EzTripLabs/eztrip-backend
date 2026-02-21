@@ -45,16 +45,36 @@ public class AccessRequestRepository : IAccessRequestRepository
 		return result?.Export();
 	}
 
+	public async Task<AccessRequestSummary> FindSummaryById(Guid accessRequestId)
+	{
+		var sql = @"
+			SELECT
+				ar.id,
+				ar.requester_id,
+				u.name as requester_name,
+				ar.requested_at,
+				u.avatar_color
+			FROM access_requests ar
+			INNER JOIN users u ON
+				ar.requester_id = u.id
+			WHERE
+				ar.id = @accessRequestId
+			LIMIT 1
+		";
+
+		var result = await connection.QueryFirstOrDefaultAsync<AccessRequestSummary>(
+			sql,
+			new { accessRequestId },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
 	public async Task<IEnumerable<AccessRequestSummary>> FindAllSummariesByTripId(Guid tripId)
 	{
 		var sql = @"
 			SELECT
-				/*
-				ar.id as Id,
-				ar.requester_id as RequesterId,
-				u.name as RequesterName,
-				ar.requested_at as RequestedAt,
-				*/
 				ar.id,
 				ar.requester_id,
 				u.name as requester_name,

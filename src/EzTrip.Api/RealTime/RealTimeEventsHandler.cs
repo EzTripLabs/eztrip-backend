@@ -4,7 +4,7 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
-using Trips.Domain.Aggregates.Trip.Participant;
+using Trips.Domain.Aggregates.Trip.Invitation;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
 using Trips.Domain.Events.Trip.Participant;
@@ -96,11 +96,18 @@ public class RealTimeEventsHandler :
 
 	#endregion
 
+
 	#region AccessRequest
 
 	public async Task Handle(AccessRequestedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		//throw new NotImplementedException();
+		var accessRequestSummary = await unitOfWork.AccessRequestRepository.FindSummaryById(domainEvent.Id);
+
+		var accessRequestedMessage = new AccessRequestedMessage(domainEvent.TripId, accessRequestSummary);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.AccessRequested(accessRequestedMessage);
 	}
 
 	public async Task Handle(AccessRequestAcceptedDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -125,7 +132,23 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(AccessRequestRejectedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		//throw new NotImplementedException();
+		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+
+		var accessRequestRejectedMessage = new AccessRequestRejectedMessage(
+			domainEvent.Id,
+			domainEvent.ReviewerId,
+			domainEvent.RequesterId,
+			domainEvent.TripId,
+			trip.Name
+		);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.AccessRequestRejected(accessRequestRejectedMessage);
+
+		await hubContext.Clients
+			.User(domainEvent.RequesterId.ToString())
+			.AccessRequestRejected(accessRequestRejectedMessage);
 	}
 
 	#endregion
