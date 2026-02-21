@@ -1,9 +1,11 @@
 ﻿using Amazon.S3;
+using Dapper;
 using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
 using Microsoft.Extensions.Options;
 using Scalar.AspNetCore;
 using Trips.Infrastructure.Storage;
+using Trips.Infrastructure.TypeHandlers;
 
 namespace EzTrip.Api.Extensions;
 
@@ -16,6 +18,14 @@ public static class ApplicationBuilderExtensions
 			var runner = scope.ServiceProvider.GetRequiredService<IMigrationRunner>();
 			runner.MigrateUp();
 		}
+
+		return app;
+	}
+
+	public static IApplicationBuilder ConfigureSqlMappers(this WebApplication app)
+	{
+		SqlMapper.AddTypeHandler(new UtcDateTimeHandler());
+		SqlMapper.AddTypeHandler(new UtcNullableDateTimeHandler());
 
 		return app;
 	}

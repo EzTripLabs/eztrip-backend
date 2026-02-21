@@ -47,6 +47,7 @@ app.UseSerilogRequestLogging(options =>
 });
 
 app.RunMigrations();
+app.ConfigureSqlMappers();
 app.EnsureBucketExistsAsync();
 app.UseCors();
 app.UseRouting();
