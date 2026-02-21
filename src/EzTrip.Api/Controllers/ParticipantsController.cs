@@ -44,7 +44,7 @@ public class ParticipantsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
-	public async Task<IActionResult> CreateInvitationLink(
+	public async Task<IActionResult> RemoveParticipant(
 		[FromRoute] Guid tripId,
 		[FromRoute] Guid participantId
 	)

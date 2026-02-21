@@ -82,6 +82,9 @@ public class Participant : Entity
 		Active = true;
 		UpdatedAt = DateTime.UtcNow;
 
-		// TODO: Talvez dispara um domain event
+		RaiseDomainEvent(new ParticipantJoinedDomainEvent(
+			TripId,
+			UserId
+		));
 	}
 }

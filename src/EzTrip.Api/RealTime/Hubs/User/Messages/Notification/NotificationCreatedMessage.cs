@@ -3,5 +3,6 @@
 namespace EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 
 public sealed record NotificationCreatedMessage(
-	NotificationDto Notification
+	NotificationDto Notification,
+	Guid? TripId
 );
