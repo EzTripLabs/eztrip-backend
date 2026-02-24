@@ -2,6 +2,7 @@
 
 public sealed record ParticipantRemovedMessage(
 	Guid TripId,
+	string TripName,
 	Guid RemovedUserId,
 	Guid RemovedByUserId
 );

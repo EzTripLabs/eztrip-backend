@@ -82,8 +82,11 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(ParticipantRemovedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
+		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+
 		var participantRemovedMessage = new ParticipantRemovedMessage(
-			domainEvent.TripId,
+			trip.Id,
+			trip.Name,
 			domainEvent.RemovedUserId,
 			domainEvent.RemovedByUserId
 		);
