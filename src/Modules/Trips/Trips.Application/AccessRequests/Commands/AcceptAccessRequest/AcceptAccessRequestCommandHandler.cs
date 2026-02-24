@@ -28,9 +28,11 @@ public sealed class AcceptAccessRequestCommandHandler : CommandHandler<AcceptAcc
 		{
 			try
 			{
-				await UnitOfWork.AccessRequestRepository.Update(accessRequest);
+				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
 
-				var participantsManager = new ParticipantsManager(Logger, UnitOfWork);
+				await unitOfWorkTx.AccessRequestRepository.Update(accessRequest);
+
+				var participantsManager = new ParticipantsManager(Logger, unitOfWorkTx);
 
 				await participantsManager.AddParticipant(accessRequest.TripId, accessRequest.RequesterId);
 

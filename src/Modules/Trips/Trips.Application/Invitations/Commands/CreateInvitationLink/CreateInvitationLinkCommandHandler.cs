@@ -43,7 +43,9 @@ public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitatio
 		{
 			try
 			{
-				var lastActiveInvitationLink = await UnitOfWork.InvitationLinkRepository.FindActiveByTripIdAndUserId(
+				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
+
+				var lastActiveInvitationLink = await unitOfWorkTx.InvitationLinkRepository.FindActiveByTripIdAndUserId(
 					request.TripId,
 					request.UserId
 				);
@@ -52,10 +54,10 @@ public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitatio
 				{
 					lastActiveInvitationLink.Revoke();
 
-					await UnitOfWork.InvitationLinkRepository.Update(lastActiveInvitationLink);
+					await unitOfWorkTx.InvitationLinkRepository.Update(lastActiveInvitationLink);
 				}
 
-				await UnitOfWork.InvitationLinkRepository.Insert(invitationLink);
+				await unitOfWorkTx.InvitationLinkRepository.Insert(invitationLink);
 
 				transaction.Commit();
 			}

@@ -27,6 +27,19 @@ public class UnitOfWork : IUnitOfWork
 		this.storageConfig = storageConfig.Value;
 	}
 
+	private UnitOfWork(
+		IDbConnection connection,
+		IDbTransaction transaction = null,
+		IAmazonS3 s3Client = null,
+		StorageConfig storageConfig = null
+	)
+	{
+		this.connection = connection;
+		this.transaction = transaction;
+		this.s3Client = s3Client;
+		this.storageConfig = storageConfig;
+	}
+
 	public IDbConnection GetConnection() => connection;
 
 	public IDbTransaction StartTransaction()
@@ -34,12 +47,11 @@ public class UnitOfWork : IUnitOfWork
 		if (connection.State != ConnectionState.Open)
 			connection.Open();
 
-		transaction = connection.BeginTransaction();
-
-		return transaction;
+		return connection.BeginTransaction();
 	}
 
-	public IUnitOfWork WithTransaction(IDbTransaction transaction) => new UnitOfWork(connection, transaction);
+	public IUnitOfWork WithTransaction(IDbTransaction transaction)
+		=> new UnitOfWork(connection, transaction, s3Client, storageConfig);
 
 	public IUserRepository UserRepository => new UserRepository(connection, transaction);
 	public IAccountRepository AccountRepository => new AccountRepository(connection, transaction);
