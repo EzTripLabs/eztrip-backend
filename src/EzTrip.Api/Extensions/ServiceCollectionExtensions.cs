@@ -12,6 +12,9 @@ using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
 using StackExchange.Redis;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
@@ -164,6 +167,34 @@ public static class ServiceCollectionExtensions
 		services.AddAuthorization();
 		services.AddSingleton<IAuthorizationPolicyProvider, ParticipantPermissionPolicyProvider>();
 		services.AddScoped<IAuthorizationHandler, ParticipantPermissionHandler>();
+
+		return services;
+	}
+
+	public static IServiceCollection AddTracingAndMetrics(this IServiceCollection services, IConfiguration config)
+	{
+		var otlpEndpoint = new Uri(config.GetValue<string>(
+			"OpenTelemetry:OtelExporterOtlpEndpoint"
+		));
+
+		services.AddOpenTelemetry()
+			.ConfigureResource(resource => resource.AddService("EzTrip.Api"))
+			.WithTracing(tracing =>
+			{
+				tracing
+					.AddAspNetCoreInstrumentation()
+					.AddNpgsql();
+
+				tracing.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+			})
+			.WithMetrics(metrics =>
+			{
+				metrics
+				.AddAspNetCoreInstrumentation()
+				.AddNpgsqlInstrumentation();
+
+				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+			});
 
 		return services;
 	}

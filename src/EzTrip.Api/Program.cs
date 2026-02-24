@@ -12,8 +12,21 @@ builder.Configuration
 	.AddEnvironmentVariables();
 
 builder.Host.UseSerilog((context, loggerConfig) =>
-	loggerConfig.ReadFrom.Configuration(context.Configuration)
-);
+{
+	loggerConfig
+		.ReadFrom.Configuration(context.Configuration)
+		.WriteTo.OpenTelemetry(options =>
+		{
+			options.Endpoint = builder.Configuration.GetValue<string>(
+				"OpenTelemetry:OtelExporterOtlpEndpoint"
+			);
+			options.Protocol = Serilog.Sinks.OpenTelemetry.OtlpProtocol.Grpc;
+			options.ResourceAttributes = new Dictionary<string, object>
+			{
+				["service.name"] = "EzTrip.Api"
+			};
+		});
+});
 
 builder.Services.AddControllers();
 
@@ -27,7 +40,8 @@ builder.Services
 	.AddDependencyInjection(builder.Configuration)
 	.AddJwtAuthentication(builder.Configuration)
 	.AddCustomAuthorization()
-	.AddRealTime(builder.Configuration);
+	.AddRealTime(builder.Configuration)
+	.AddTracingAndMetrics(builder.Configuration);
 
 var app = builder.Build();
 
