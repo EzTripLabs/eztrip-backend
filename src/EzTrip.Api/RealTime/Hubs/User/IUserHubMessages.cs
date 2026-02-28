@@ -1,0 +1,23 @@
+﻿using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
+
+namespace EzTrip.Api.RealTime.Hubs.User;
+
+public interface IUserHubMessages
+{
+	#region Notification
+	public Task NotificationCreated(NotificationCreatedMessage message);
+	#endregion
+
+	#region Participant
+	public Task ParticipantJoined(ParticipantJoinedMessage message);
+	public Task ParticipantRemoved(ParticipantRemovedMessage message);
+	#endregion
+
+	#region AccessRequest
+	public Task AccessRequested(AccessRequestedMessage message);
+	public Task AccessRequestAccepted(AccessRequestAcceptedMessage message);
+	public Task AccessRequestRejected(AccessRequestRejectedMessage message);
+	#endregion
+}

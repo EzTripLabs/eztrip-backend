@@ -8,11 +8,14 @@ using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
-using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
 using Npgsql;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using StackExchange.Redis;
 using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
@@ -49,6 +52,15 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
+	public static IServiceCollection AddCacheStorage(this IServiceCollection services, IConfiguration config)
+	{
+		services.AddSingleton<IConnectionMultiplexer>(sp =>
+			ConnectionMultiplexer.Connect(config.GetConnectionString("Valkey"))
+		);
+
+		return services;
+	}
+
 	public static IServiceCollection AddCorsPolicy(this IServiceCollection services, IConfiguration config)
 	{
 		var allowedOrigins = config.GetSection("AllowedOrigins").Get<string[]>();
@@ -73,8 +85,24 @@ public static class ServiceCollectionExtensions
 		{
 			config.RegisterServicesFromAssembly(typeof(Trips.Application.AssemblyReference).Assembly);
 
+			config.RegisterServicesFromAssembly(typeof(EzTrip.Api.AssemblyReference).Assembly);
+
 			config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
 		});
+
+		return services;
+	}
+
+	public static IServiceCollection AddRealTime(this IServiceCollection services, IConfiguration config)
+	{
+		var valkeyConnectionString = config.GetConnectionString("Valkey");
+
+		services.AddSignalR()
+			.AddJsonProtocol()
+			.AddStackExchangeRedis(valkeyConnectionString, options =>
+			{
+				options.Configuration.ChannelPrefix = RedisChannel.Literal("eztrip-real-time");
+			});
 
 		return services;
 	}
@@ -109,6 +137,24 @@ public static class ServiceCollectionExtensions
 					IssuerSigningKey = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings?.SecretKey)),
 					ClockSkew = TimeSpan.Zero
 				};
+
+				options.Events = new JwtBearerEvents
+				{
+					OnMessageReceived = context =>
+					{
+						var accessToken = context.Request.Query["access_token"];
+
+						var path = context.HttpContext.Request.Path;
+
+						if (!string.IsNullOrEmpty(accessToken)
+							&& path.StartsWithSegments("/hubs/user"))
+						{
+							context.Token = accessToken;
+						}
+
+						return Task.CompletedTask;
+					}
+				};
 			});
 
 		services.AddAuthorization();
@@ -125,9 +171,39 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
+	public static IServiceCollection AddTracingAndMetrics(this IServiceCollection services, IConfiguration config)
+	{
+		var otlpEndpoint = new Uri(config.GetValue<string>(
+			"OpenTelemetry:OtelExporterOtlpEndpoint"
+		));
+
+		services.AddOpenTelemetry()
+			.ConfigureResource(resource => resource.AddService("EzTrip.Api"))
+			.WithTracing(tracing =>
+			{
+				tracing
+					.AddAspNetCoreInstrumentation()
+					.AddNpgsql();
+
+				tracing.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+			})
+			.WithMetrics(metrics =>
+			{
+				metrics
+				.AddAspNetCoreInstrumentation()
+				.AddNpgsqlInstrumentation();
+
+				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+			});
+
+		return services;
+	}
+
 	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
+
+		services.AddScoped<ICacheRepository, CacheRepository>();
 
 		services.AddScoped<ParticipantContextMiddleware>();
 

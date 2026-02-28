@@ -27,6 +27,13 @@ services:
     volumes:
       - minio_data:/data
 
+  valkey:
+    image: valkey/valkey:latest
+    ports:
+      - "6379:6379"
+    command: ["valkey-server", "--requirepass", "password-eztrip-labs"]
+    restart: always
+
   api:
     image: eztrip-api:latest
     build:
@@ -36,10 +43,33 @@ services:
       - backend
     depends_on:
       - postgres
+      - minio
+      - valkey
     ports:
       - "5000:5000"
     environment:
       ConnectionStrings__PostgreSql: Host=postgres;Port=5432;Database=eztrip;Username=postgres;Password=postgres
+
+      ConnectionStrings__Valkey: valkey:6379,password=password-eztrip-labs
+
+      Storage__ServiceUrl: "http://minio:9000"
+      Storage__AccessKey: "user-eztrip-labs"
+      Storage__SecretKey: "password-eztrip-labs"
+      Storage__Bucket: "eztrip-api"
+      Storage__Region: "us-east-1"
+      Storage__ForcePathStyle: true
+      Storage__Secure: false
+
+      OpenTelemetry__OtelExporterOtlpEndpoint: http://aspire-dashboard:18889
+  
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/nightly/aspire-dashboard:latest
+    networks:
+      - backend
+    ports:
+      - "18888:18888" # Dashboard
+      - "18889:18889" # OTLP/gRPC
+      - "18890:18890" # OTLP/HTTP
 
 networks:
   backend:

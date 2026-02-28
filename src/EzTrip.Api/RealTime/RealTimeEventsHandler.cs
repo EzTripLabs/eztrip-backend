@@ -1,0 +1,158 @@
+﻿using EzTrip.Api.RealTime.Hubs.User;
+using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
+using Microsoft.AspNetCore.SignalR;
+using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.Aggregates.Trip.Invitation;
+using Trips.Domain.Entities.User.Notification;
+using Trips.Domain.Events.Trip.Invitation.AccessRequest;
+using Trips.Domain.Events.Trip.Participant;
+using Trips.Domain.Events.User.Notification;
+using Trips.Domain.Primitives;
+using Trips.Domain.Repositories;
+
+namespace EzTrip.Api.RealTime;
+
+public class RealTimeEventsHandler :
+	// Notification
+	IDomainEventHandler<NotificationCreatedDomainEvent>,
+
+	// Participant
+	IDomainEventHandler<ParticipantJoinedDomainEvent>,
+	IDomainEventHandler<ParticipantRemovedDomainEvent>,
+
+	// AccessRequest
+	IDomainEventHandler<AccessRequestedDomainEvent>,
+	IDomainEventHandler<AccessRequestAcceptedDomainEvent>,
+	IDomainEventHandler<AccessRequestRejectedDomainEvent>
+{
+	private readonly ILogger logger;
+	private readonly IUnitOfWork unitOfWork;
+	private readonly IHubContext<UserHub, IUserHubMessages> hubContext;
+
+	public RealTimeEventsHandler(
+		ILogger logger,
+		IUnitOfWork unitOfWork,
+		IHubContext<UserHub, IUserHubMessages> hubContext
+	)
+	{
+		this.logger = logger;
+		this.unitOfWork = unitOfWork;
+		this.hubContext = hubContext;
+	}
+
+	#region Notification
+
+	public async Task Handle(NotificationCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var notificationDto = new NotificationDto(domainEvent.Notification);
+
+		var notificationCreatedMessage = new NotificationCreatedMessage(
+			notificationDto,
+			domainEvent.Notification.TripId
+		);
+
+		await hubContext.Clients
+			.User(domainEvent.Notification.UserId.ToString())
+			.NotificationCreated(notificationCreatedMessage);
+	}
+
+	#endregion
+
+
+	#region Participant
+
+	public async Task Handle(ParticipantJoinedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var participantSummary = await unitOfWork.ParticipantRepository.FindSummaryByTripIdAndUserId(domainEvent.TripId, domainEvent.UserId);
+
+		var participantJoinedMessage = new ParticipantJoinedMessage(participantSummary);
+
+		// Notifica quem já está na viagem
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(participantSummary.TripId))
+			.ParticipantJoined(participantJoinedMessage);
+
+		// Notifica o usuário individualmente
+		await hubContext.Clients
+			.User(participantSummary.UserId.ToString())
+			.ParticipantJoined(participantJoinedMessage);
+	}
+
+	public async Task Handle(ParticipantRemovedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+
+		var participantRemovedMessage = new ParticipantRemovedMessage(
+			trip.Id,
+			trip.Name,
+			domainEvent.RemovedUserId,
+			domainEvent.RemovedByUserId
+		);
+
+		// Notifica quem já está na viagem
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.ParticipantRemoved(participantRemovedMessage);
+	}
+
+	#endregion
+
+
+	#region AccessRequest
+
+	public async Task Handle(AccessRequestedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var accessRequestSummary = await unitOfWork.AccessRequestRepository.FindSummaryById(domainEvent.Id);
+
+		var accessRequestedMessage = new AccessRequestedMessage(domainEvent.TripId, accessRequestSummary);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.AccessRequested(accessRequestedMessage);
+	}
+
+	public async Task Handle(AccessRequestAcceptedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+
+		var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([trip.Id]);
+
+		var tripSummary = new TripSummary(trip, participantsSummaries);
+
+		var accessRequestAcceptedMessage = new AccessRequestAcceptedMessage(
+			domainEvent.Id,
+			domainEvent.ReviewerId,
+			domainEvent.RequesterId,
+			tripSummary
+		);
+
+		await hubContext.Clients
+			.Users([domainEvent.RequesterId.ToString(), domainEvent.ReviewerId.ToString()])
+			.AccessRequestAccepted(accessRequestAcceptedMessage);
+	}
+
+	public async Task Handle(AccessRequestRejectedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+
+		var accessRequestRejectedMessage = new AccessRequestRejectedMessage(
+			domainEvent.Id,
+			domainEvent.ReviewerId,
+			domainEvent.RequesterId,
+			domainEvent.TripId,
+			trip.Name
+		);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.AccessRequestRejected(accessRequestRejectedMessage);
+
+		await hubContext.Clients
+			.User(domainEvent.RequesterId.ToString())
+			.AccessRequestRejected(accessRequestRejectedMessage);
+	}
+
+	#endregion
+}

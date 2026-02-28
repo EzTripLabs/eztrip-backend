@@ -25,6 +25,9 @@ public class RemoveParticipantCommandHandler : CommandHandler<RemoveParticipantC
 			request.ParticipantToDeleteId
 		);
 
+		if (participantToDelete is null or { Active: false })
+			return "Participant not found.";
+
 		participantToDelete.RemoveFromTheTrip(request.RequesterId);
 
 		await UnitOfWork.ParticipantRepository.Update(participantToDelete);

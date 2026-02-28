@@ -34,13 +34,15 @@ public class CreateTripCommandHandler : CommandHandler<CreateTripCommand, Guid>
 		{
 			try
 			{
-				await UnitOfWork.TripRepository.Insert(trip).ConfigureAwait(false);
+				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
 
-				await UnitOfWork.TripRepository.UpsertPermissions(tripPermissions).ConfigureAwait(false);
+				await unitOfWorkTx.TripRepository.Insert(trip).ConfigureAwait(false);
 
-				await UnitOfWork.ParticipantRepository.Insert(admin).ConfigureAwait(false);
+				await unitOfWorkTx.TripRepository.UpsertPermissions(tripPermissions).ConfigureAwait(false);
 
-				await UnitOfWork.ParticipantRepository.UpsertPermissions(adminPermissions).ConfigureAwait(false);
+				await unitOfWorkTx.ParticipantRepository.Insert(admin).ConfigureAwait(false);
+
+				await unitOfWorkTx.ParticipantRepository.UpsertPermissions(adminPermissions).ConfigureAwait(false);
 
 				transaction.Commit();
 			}

@@ -29,8 +29,10 @@ public class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
 		{
 			try
 			{
-				await UnitOfWork.UserRepository.Insert(user);
-				await UnitOfWork.AccountRepository.Insert(account);
+				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
+
+				await unitOfWorkTx.UserRepository.Insert(user);
+				await unitOfWorkTx.AccountRepository.Insert(account);
 
 				transaction.Commit();
 			}

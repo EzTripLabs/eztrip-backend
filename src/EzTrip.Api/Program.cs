@@ -1,4 +1,5 @@
 using EzTrip.Api.Extensions;
+using EzTrip.Api.RealTime.Hubs.User;
 using Serilog;
 using Serilog.Events;
 
@@ -11,20 +12,36 @@ builder.Configuration
 	.AddEnvironmentVariables();
 
 builder.Host.UseSerilog((context, loggerConfig) =>
-	loggerConfig.ReadFrom.Configuration(context.Configuration)
-);
+{
+	loggerConfig
+		.ReadFrom.Configuration(context.Configuration)
+		.WriteTo.OpenTelemetry(options =>
+		{
+			options.Endpoint = builder.Configuration.GetValue<string>(
+				"OpenTelemetry:OtelExporterOtlpEndpoint"
+			);
+			options.Protocol = Serilog.Sinks.OpenTelemetry.OtlpProtocol.Grpc;
+			options.ResourceAttributes = new Dictionary<string, object>
+			{
+				["service.name"] = "EzTrip.Api"
+			};
+		});
+});
 
 builder.Services.AddControllers();
 
 builder.Services
 	.AddDatabase(builder.Configuration)
 	.AddMigrations(builder.Configuration)
+	.AddCacheStorage(builder.Configuration)
 	.AddCorsPolicy(builder.Configuration)
 	.AddMediator()
 	.AddOpenApiWithBearerSecuritySchemeTransformer()
 	.AddDependencyInjection(builder.Configuration)
 	.AddJwtAuthentication(builder.Configuration)
-	.AddCustomAuthorization();
+	.AddCustomAuthorization()
+	.AddRealTime(builder.Configuration)
+	.AddTracingAndMetrics(builder.Configuration);
 
 var app = builder.Build();
 
@@ -38,12 +55,13 @@ app.UseSerilogRequestLogging(options =>
 		if (ex != null || status >= 400)
 			return LogEventLevel.Error;
 
-		// Caso contr�rio -> Info
+		// Caso contrario -> Info
 		return LogEventLevel.Information;
 	};
 });
 
 app.RunMigrations();
+app.ConfigureSqlMappers();
 app.EnsureBucketExistsAsync();
 app.UseCors();
 app.UseRouting();
@@ -55,6 +73,10 @@ app.UseHttpsRedirection();
 app.UseScalarApiReference();
 
 app.MapControllers();
+
+app.MapHub<UserHub>("/hubs/user")
+   .RequireAuthorization();
+
 app.Run();
 
 public partial class Program { }

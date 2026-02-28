@@ -50,6 +50,30 @@ public class ParticipantRepository : IParticipantRepository
 		return result?.Export();
 	}
 
+	public async Task<ParticipantSummary> FindSummaryByTripIdAndUserId(Guid tripId, Guid userId)
+	{
+		var sql = @"
+			SELECT
+				p.trip_id,
+				p.user_id,
+				u.name,
+				p.is_admin,
+				u.avatar_path,
+				u.avatar_color
+			FROM participants p
+			INNER JOIN users u ON p.user_id = u.id
+			WHERE p.trip_id = @tripId AND p.user_id = @userId AND p.active IS TRUE
+		";
+
+		var result = await connection.QueryFirstOrDefaultAsync<ParticipantSummary>(
+			sql,
+			param: new { tripId, userId },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
 	public async Task<IEnumerable<ParticipantSummary>> FindSummariesByTripsIds(IEnumerable<Guid> tripsIds)
 	{
 		var sql = @"
@@ -83,6 +107,21 @@ public class ParticipantRepository : IParticipantRepository
 		var result = await connection.QueryAsync<Guid>(
 			sql,
 			param: new { tripId },
+			transaction
+		).ConfigureAwait(false);
+
+		return result;
+	}
+
+	public async Task<IEnumerable<Guid>> FindAllTripsIdsByUserId(Guid userId)
+	{
+		var sql = @"
+			SELECT p.trip_id FROM participants p WHERE p.user_id = @userId AND p.active IS TRUE
+		";
+
+		var result = await connection.QueryAsync<Guid>(
+			sql,
+			param: new { userId },
 			transaction
 		).ConfigureAwait(false);
 
