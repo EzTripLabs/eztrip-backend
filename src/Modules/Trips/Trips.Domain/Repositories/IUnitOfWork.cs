@@ -17,4 +17,6 @@ public interface IUnitOfWork
 	public INotificationRepository NotificationRepository { get; }
 
 	public IStorageRepository StorageRepository { get; }
+
+	public IRoadMapRepository RoadMapRepository { get; }
 }

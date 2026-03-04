@@ -9,6 +9,8 @@
 		<PackageReference Include="Dapper" Version="2.1.66" />
 		<PackageReference Include="Dapper.Contrib" Version="2.0.78" />
 		<PackageReference Include="FluentMigrator.Runner.Postgres" Version="7.1.0" />
+		<PackageReference Include="Google.GenAI" Version="1.2.0" />
+		<PackageReference Include="Mscc.GenerativeAI" Version="3.0.2" />
 		<PackageReference Include="Npgsql" Version="9.0.4" />
 		<PackageReference Include="StackExchange.Redis" Version="2.11.0" />
 	</ItemGroup>

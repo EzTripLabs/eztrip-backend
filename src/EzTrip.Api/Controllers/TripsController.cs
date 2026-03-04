@@ -5,6 +5,7 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Trips.Application.Trips.Commands.CreateRoadMap;
 using Trips.Application.Trips.Commands.CreateTrip;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Application.Trips.Queries.GetTrips;
@@ -73,4 +74,37 @@ public class TripsController : ControllerBase
 
 		return Ok(new CreateTripResponse(result.Data));
 	}
+
+	[HttpPost("{tripId:guid}/roadmap")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetRoadMapResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	public async Task<IActionResult> CreateRoadMap([FromRoute] Guid tripId)
+	{
+		var userId = User.GetId();
+		var command = new CreateRoadMapCommand(tripId, userId);
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok(new GetRoadMapResponse(result.Data));
+	}
+
+	[HttpGet("{tripId:guid}/roadmap")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetRoadMapResponse))]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	public async Task<IActionResult> GetRoadMap([FromRoute] Guid tripId)
+	{
+		var query = new GetRoadMapByTripIdQuery(tripId);
+		var result = await mediator.Send(query);
+
+		if (result is null)
+			return NotFound("RoadMap not found");
+
+		return Ok(new GetRoadMapResponse(result));
+	}
+
+
 }

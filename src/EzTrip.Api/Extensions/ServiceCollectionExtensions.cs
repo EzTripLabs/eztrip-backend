@@ -4,10 +4,12 @@ using Amazon.S3;
 using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
+using Google.GenAI.Types;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.OpenApi;
+using Microsoft.Extensions.AI;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
@@ -21,8 +23,12 @@ using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Media;
 using Trips.Domain.Services.Trip.Invitations;
+using Trips.Domain.Services.Trip.Participants;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
+using Mscc.GenerativeAI;
+using Trips.Application.Abstractions;
+using Trips.Application.Trips.Commands.CreateRoadMap;
 
 namespace EzTrip.Api.Extensions;
 
@@ -226,8 +232,18 @@ public static class ServiceCollectionExtensions
 
 		services.AddScoped<MediaService>();
 
+		services.AddSingleton<GenerativeModel>(_ =>
+		{
+			var googleAI = new GoogleAI(config["Gemini:ApiKey"]);
+			return googleAI.GenerativeModel(model: "gemini-2.5-flash");
+		});
+
+		services.AddScoped<IAiRoadMapService, GeminiRoadMapService>();
+
 		return services;
 	}
+
+
 }
 
 internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvider authenticationSchemeProvider) : IOpenApiDocumentTransformer
