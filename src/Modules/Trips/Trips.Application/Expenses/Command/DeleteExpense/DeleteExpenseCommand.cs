@@ -1,11 +1,9 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using System;
+using Trips.Application.Abstractions;
 
-namespace Trips.Application.Expenses.Command.DeleteExpense
-{
-	internal class DeleteExpenseCommand
-	{
-		// TODO: Implementar o comando para deletar uma despesa
-	}
-}
+namespace Trips.Application.Expenses.Command.DeleteExpense;
+
+public record DeleteExpenseCommand(
+    Guid TripId,
+    Guid ExpenseId
+) : ICommand<Result>;

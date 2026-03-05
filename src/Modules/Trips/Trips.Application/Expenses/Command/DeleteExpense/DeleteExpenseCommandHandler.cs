@@ -1,11 +1,19 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
+using MediatR;
+using Microsoft.Extensions.Logging;
+using Trips.Application.Abstractions;
+using Trips.Domain.Repositories;
 
-namespace Trips.Application.Expenses.Command.DeleteExpense
+namespace Trips.Application.Expenses.Command.DeleteExpense;
+
+public class DeleteExpenseCommandHandler : CommandHandler<DeleteExpenseCommand>
 {
-	internal class DeleteExpenseCommandHandler
-	{
-		// TODO: Implementar o handler para o comando de deletar uma despesa
-	}
+    public DeleteExpenseCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
+        : base(logger, unitOfWork, mediator) { }
+
+    public async override Task<Result> Handle(DeleteExpenseCommand request, CancellationToken cancellationToken)
+    {
+        await UnitOfWork.ExpenseRepository.DeleteExpense(request.ExpenseId).ConfigureAwait(false);
+
+        return Result.Success();
+    }
 }

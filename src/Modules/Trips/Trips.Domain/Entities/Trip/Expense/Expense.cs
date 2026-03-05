@@ -62,4 +62,22 @@ public class Expense
 
         return expense;
     }
+
+    public void Update(
+        string title,
+        string? description,
+        string category,
+        decimal totalAmount,
+        string currency,
+        Guid paidByUserId
+    )
+    {
+        Title = title;
+        Description = description ?? string.Empty;
+        Category = category;
+        TotalAmount = totalAmount;
+        Currency = currency;
+        PaidByUserId = paidByUserId;
+        UpdatedAt = DateTime.UtcNow;
+    }
 }

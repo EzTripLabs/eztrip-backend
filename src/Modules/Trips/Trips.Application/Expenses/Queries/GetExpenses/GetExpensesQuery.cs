@@ -1,11 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Text;
+using Trips.Application.Abstractions;
+using Trips.Domain.Entities.Trip.Expense;
 
-namespace Trips.Application.Expenses.Queries.GetExpenses
-{
-	internal class GetExpensesQuery
-	{
-		//TODO: Implementar a query para obter as despesas de uma viagem
-	}
-}
+namespace Trips.Application.Expenses.Queries.GetExpenses;
+
+public record GetExpensesQuery(Guid TripId) : IQuery<IEnumerable<Expense>>;
