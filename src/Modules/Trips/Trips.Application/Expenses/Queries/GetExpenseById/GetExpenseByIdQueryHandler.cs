@@ -6,17 +6,17 @@ namespace Trips.Application.Expenses.Queries.GetExpenseById;
 
 public class GetExpenseByIdQueryHandler : IQueryHandler<GetExpenseByIdQuery, Expense?>
 {
-    private readonly IUnitOfWork unitOfWork;
+	private readonly IUnitOfWork unitOfWork;
 
-    public GetExpenseByIdQueryHandler(IUnitOfWork unitOfWork) => this.unitOfWork = unitOfWork;
+	public GetExpenseByIdQueryHandler(IUnitOfWork unitOfWork) => this.unitOfWork = unitOfWork;
 
-    public async Task<Expense?> Handle(GetExpenseByIdQuery request, CancellationToken cancellationToken)
-    {
-        var expense = await unitOfWork.ExpenseRepository.FindById(request.ExpenseId).ConfigureAwait(false);
+	public async Task<Expense?> Handle(GetExpenseByIdQuery request, CancellationToken cancellationToken)
+	{
+		var expense = await unitOfWork.ExpenseRepository.FindById(request.ExpenseId).ConfigureAwait(false);
 
-        if (expense is null || expense.TripId != request.TripId)
-            return null;
+		if (expense is null || expense.TripId != request.TripId)
+			return null;
 
-        return expense;
-    }
+		return expense;
+	}
 }

@@ -1,17 +1,16 @@
-﻿using Trips.Domain.Entities.Trip.Expense;
+using Trips.Domain.Entities.Trip.Expense;
 
-namespace Trips.Domain.Repositories
+namespace Trips.Domain.Repositories;
+
+public interface IExpenseRepository
 {
-    public interface IExpenseRepository
-    {
-        Task<Expense?> FindById(Guid expenseId);
+	Task<Expense?> FindById(Guid expenseId);
 
-        Task<IEnumerable<Expense>> GetExpensesByTripId(Guid tripId);
+	Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId);
 
-        Task Add(Expense expense);
+	Task Insert(Expense expense);
 
-        Task UpdateExpense(Expense expense);
+	Task Update(Expense expense);
 
-        Task DeleteExpense(Guid expenseId);
-    }
+	Task Delete(Guid expenseId);
 }

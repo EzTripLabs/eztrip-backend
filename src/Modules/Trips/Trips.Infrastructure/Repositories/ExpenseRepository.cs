@@ -1,7 +1,6 @@
-using System.Collections.Generic;
 using System.Data;
-using System.Linq;
 using Dapper;
+using Dapper.Contrib.Extensions;
 using Trips.Domain.Entities.Trip.Expense;
 using Trips.Domain.Repositories;
 
@@ -9,109 +8,173 @@ namespace Trips.Infrastructure.Repositories;
 
 public class ExpenseRepository : IExpenseRepository
 {
-    private readonly IDbConnection connection;
-    private readonly IDbTransaction transaction;
+	private readonly IDbConnection connection;
+	private readonly IDbTransaction transaction;
 
-    public ExpenseRepository(IDbConnection connection, IDbTransaction transaction = null)
-    {
-        this.connection = connection;
-        this.transaction = transaction;
-    }
+	public ExpenseRepository(IDbConnection connection, IDbTransaction transaction = null)
+	{
+		this.connection = connection;
+		this.transaction = transaction;
+	}
 
-    public async Task Add(Expense expense)
-    {
-        var sqlExpense = @"
-            INSERT INTO expenses (id, trip_id, title, description, category, total_amount, currency, paid_by_user_id, created_at, updated_at)
-            VALUES (@Id, @TripId, @Title, @Description, @Category, @TotalAmount, @Currency, @PaidByUserId, @CreatedAt, @UpdatedAt)
-        ";
+	public async Task Insert(Expense expense)
+	{
+		var dao = ExpenseDao.FromEntity(expense);
 
-        await connection.ExecuteAsync(sqlExpense, param: expense, transaction: transaction).ConfigureAwait(false);
+		await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
 
-        if (expense.Assignments?.Count > 0)
-        {
-            var sqlAssignment = @"
-                INSERT INTO expense_assignments (id, expense_id, user_id, owed_amount)
-                VALUES (@Id, @ExpenseId, @UserId, @OwedAmount)
-            ";
+		if (expense.Assignments?.Count > 0)
+		{
+			foreach (var assignment in expense.Assignments)
+			{
+				var assignmentDao = ExpenseAssignmentDao.FromEntity(assignment);
 
-            foreach (var a in expense.Assignments)
-            {
-                await connection.ExecuteAsync(sqlAssignment, param: new
-                {
-                    Id = a.Id,
-                    ExpenseId = a.ExpenseId,
-                    UserId = a.UserId,
-                    OwedAmount = a.OwedAmount
-                }, transaction: transaction).ConfigureAwait(false);
-            }
-        }
-    }
+				await connection.InsertAsync(assignmentDao, transaction).ConfigureAwait(false);
+			}
+		}
+	}
 
-    public async Task<Expense?> FindById(Guid expenseId)
-    {
-        var sql = @"
-            SELECT id, trip_id as TripId, title, description, category, total_amount as TotalAmount, currency, paid_by_user_id as PaidByUserId, created_at as CreatedAt, updated_at as UpdatedAt
-            FROM expenses
-            WHERE id = @expenseId
-        ";
+	public async Task<Expense?> FindById(Guid expenseId)
+	{
+		var sql = @"
+			SELECT * FROM expenses WHERE id = @expenseId
+		";
 
-        return await connection.QueryFirstOrDefaultAsync<Expense>(sql, new { expenseId }, transaction: transaction).ConfigureAwait(false);
-    }
+		var result = await connection.QueryFirstOrDefaultAsync<ExpenseDao>(sql, new { expenseId }, transaction).ConfigureAwait(false);
 
-    public Task DeleteExpense(Guid expenseId)
-    {
-        var sql = "DELETE FROM expenses WHERE id = @expenseId";
-        return connection.ExecuteAsync(sql, new { expenseId }, transaction: transaction);
-    }
+		return result?.Export();
+	}
 
-    public async Task<IEnumerable<Expense>> GetExpensesByTripId(Guid tripId)
-    {
-        var sqlExpenses = @"
-            SELECT id, trip_id as TripId, title, description, category, total_amount as TotalAmount, currency, paid_by_user_id as PaidByUserId, created_at as CreatedAt, updated_at as UpdatedAt
-            FROM expenses
-            WHERE trip_id = @tripId
-        ";
+	public Task Delete(Guid expenseId)
+	{
+		var sql = "DELETE FROM expenses WHERE id = @expenseId";
+		return connection.ExecuteAsync(sql, new { expenseId }, transaction);
+	}
 
-        var expenses = (await connection.QueryAsync<Expense>(sqlExpenses, new { tripId }, transaction: transaction).ConfigureAwait(false)).ToList();
+	public async Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId)
+	{
+		var sqlExpenses = @"
+			SELECT * FROM expenses WHERE trip_id = @tripId
+		";
 
-        if (expenses.Count == 0)
-            return expenses;
+		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId }, transaction).ConfigureAwait(false)).ToList();
 
-        var expenseIds = expenses.Select(e => e.Id).ToArray();
+		if (expenseDaos.Count == 0)
+			return Enumerable.Empty<Expense>();
 
-        var sqlAssignments = @"
-            SELECT id, expense_id as ExpenseId, user_id as UserId, owed_amount as OwedAmount
-            FROM expense_assignments
-            WHERE expense_id = ANY(@expenseIds)
-        ";
+		var expenseIds = expenseDaos.Select(e => e.id).ToArray();
 
-        var assignments = await connection.QueryAsync<ExpenseAssignment>(sqlAssignments, new { expenseIds }, transaction: transaction).ConfigureAwait(false);
+		var sqlAssignments = @"
+			SELECT * FROM expense_assignments WHERE expense_id = ANY(@expenseIds)
+		";
 
-        var assignmentsByExpense = assignments.GroupBy(a => a.ExpenseId).ToDictionary(g => g.Key, g => g.ToList());
+		var assignmentDaos = await connection.QueryAsync<ExpenseAssignmentDao>(sqlAssignments, new { expenseIds }, transaction).ConfigureAwait(false);
 
-        foreach (var expense in expenses)
-        {
-            if (assignmentsByExpense.TryGetValue(expense.Id, out var expenseAssignments))
-                expense.Assignments.AddRange(expenseAssignments);
-        }
+		var assignmentsByExpense = assignmentDaos.GroupBy(a => a.expense_id).ToDictionary(g => g.Key, g => g.ToList());
 
-        return expenses;
-    }
+		return expenseDaos.Select(dao =>
+		{
+			var expense = dao.Export();
 
-    public Task UpdateExpense(Expense expense)
-    {
-        var sql = @"
-            UPDATE expenses SET
-                title = @Title,
-                description = @Description,
-                category = @Category,
-                total_amount = @TotalAmount,
-                currency = @Currency,
-                paid_by_user_id = @PaidByUserId,
-                updated_at = @UpdatedAt
-            WHERE id = @Id
-        ";
+			if (assignmentsByExpense.TryGetValue(dao.id, out var expenseAssignments))
+				expense.Assignments.AddRange(expenseAssignments.Select(a => a.Export()));
 
-        return connection.ExecuteAsync(sql, param: expense, transaction: transaction);
-    }
+			return expense;
+		});
+	}
+
+	public async Task Update(Expense expense)
+	{
+		var dao = ExpenseDao.FromEntity(expense);
+
+		await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
+
+		await connection.ExecuteAsync(
+			"DELETE FROM expense_assignments WHERE expense_id = @expenseId",
+			new { expenseId = expense.Id },
+			transaction
+		).ConfigureAwait(false);
+
+		if (expense.Assignments?.Count > 0)
+		{
+			foreach (var assignment in expense.Assignments)
+			{
+				var assignmentDao = ExpenseAssignmentDao.FromEntity(assignment);
+
+				await connection.InsertAsync(assignmentDao, transaction).ConfigureAwait(false);
+			}
+		}
+	}
+}
+
+[Table("expenses")]
+public class ExpenseDao
+{
+	[ExplicitKey]
+	public Guid id { get; set; }
+	public Guid trip_id { get; set; }
+	public string title { get; set; }
+	public string description { get; set; }
+	public string category { get; set; }
+	public decimal total_amount { get; set; }
+	public string currency { get; set; }
+	public Guid paid_by_user_id { get; set; }
+	public DateTime created_at { get; set; }
+	public DateTime updated_at { get; set; }
+
+	public ExpenseDao() { }
+
+	public static ExpenseDao FromEntity(Expense entity) => new()
+	{
+		id = entity.Id,
+		trip_id = entity.TripId,
+		title = entity.Title,
+		description = entity.Description,
+		category = entity.Category,
+		total_amount = entity.TotalAmount,
+		currency = entity.Currency,
+		paid_by_user_id = entity.PaidByUserId,
+		created_at = entity.CreatedAt,
+		updated_at = entity.UpdatedAt,
+	};
+
+	public Expense Export() => new(
+		id,
+		trip_id,
+		title,
+		description,
+		category,
+		total_amount,
+		currency,
+		paid_by_user_id,
+		created_at,
+		updated_at
+	);
+}
+
+[Table("expense_assignments")]
+public class ExpenseAssignmentDao
+{
+	[ExplicitKey]
+	public Guid id { get; set; }
+	public Guid expense_id { get; set; }
+	public Guid user_id { get; set; }
+	public decimal owed_amount { get; set; }
+
+	public ExpenseAssignmentDao() { }
+
+	public static ExpenseAssignmentDao FromEntity(ExpenseAssignment entity) => new()
+	{
+		id = entity.Id,
+		expense_id = entity.ExpenseId,
+		user_id = entity.UserId,
+		owed_amount = entity.OwedAmount,
+	};
+
+	public ExpenseAssignment Export() => new(
+		id,
+		expense_id,
+		user_id,
+		owed_amount
+	);
 }
