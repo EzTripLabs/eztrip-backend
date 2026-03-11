@@ -60,6 +60,17 @@ services:
       Storage__ForcePathStyle: true
       Storage__Secure: false
 
+      OpenTelemetry__OtelExporterOtlpEndpoint: http://aspire-dashboard:18889
+
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/nightly/aspire-dashboard:latest
+    networks:
+      - backend
+    ports:
+      - "18888:18888" # Dashboard
+      - "18889:18889" # OTLP/gRPC
+      - "18890:18890" # OTLP/HTTP
+
 
 networks:
   backend:
