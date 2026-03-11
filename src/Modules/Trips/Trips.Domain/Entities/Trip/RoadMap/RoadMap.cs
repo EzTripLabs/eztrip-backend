@@ -1,4 +1,4 @@
-﻿using Trips.Domain.Primitives;
+using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.Trip.RoadMap;
 
@@ -6,32 +6,32 @@ public class RoadMap : Entity
 {
 	public Guid Id { get; private set; }
 	public Guid TripId { get; private set; }
-	public string Content { get; private set; }
-	public DateTime GeneratedAt { get; private set; }
+	public DateTime CreatedAt { get; private set; }
+	public DateTime UpdatedAt { get; private set; }
 
 	private RoadMap() { }
 
 	public RoadMap(
 		Guid id,
 		Guid tripId,
-		string content,
-		DateTime generatedAt
+		DateTime createdAt,
+		DateTime updatedAt
 	)
 	{
 		Id = id;
 		TripId = tripId;
-		Content = content;
-		GeneratedAt = generatedAt;
+		CreatedAt = createdAt;
+		UpdatedAt = updatedAt;
 	}
 
-	public static RoadMap Create(Guid tripId, string content)
+	public static RoadMap Create(Guid tripId)
 	{
 		return new RoadMap()
 		{
 			Id = Guid.CreateVersion7(),
 			TripId = tripId,
-			Content = content,
-			GeneratedAt = DateTime.UtcNow
+			CreatedAt = DateTime.UtcNow,
+			UpdatedAt = DateTime.UtcNow
 		};
 	}
 }

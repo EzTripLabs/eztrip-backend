@@ -1,4 +1,6 @@
-﻿using Trips.Application.Abstractions;
-using RoadMap = Trips.Domain.Entities.Trip.RoadMap.RoadMap;
+using Trips.Application.Abstractions;
+using Trips.Domain.Aggregates.RoadMap;
 
-public record GetRoadMapByTripIdQuery(Guid TripId) : IQuery<RoadMap>;
+namespace Trips.Application.Trips.Queries.GetRoadMapByTripId;
+
+public record GetRoadMapByTripIdQuery(Guid TripId) : IQuery<RoadMapDetails>;

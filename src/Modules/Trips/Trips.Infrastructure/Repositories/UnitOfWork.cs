@@ -64,4 +64,5 @@ public class UnitOfWork : IUnitOfWork
 	public IStorageRepository StorageRepository => new StorageRepository(s3Client, storageConfig);
 
 	public IRoadMapRepository RoadMapRepository => new RoadMapRepository(connection, transaction);
+	public IRoadMapItemRepository RoadMapItemRepository => new RoadMapItemRepository(connection, transaction);
 }

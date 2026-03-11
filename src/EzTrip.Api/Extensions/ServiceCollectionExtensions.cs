@@ -4,7 +4,6 @@ using Amazon.S3;
 using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
-using Google.GenAI.Types;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -23,12 +22,11 @@ using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Media;
 using Trips.Domain.Services.Trip.Invitations;
-using Trips.Domain.Services.Trip.Participants;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
 using Mscc.GenerativeAI;
-using Trips.Application.Abstractions;
-using Trips.Application.Trips.Commands.CreateRoadMap;
+using Trips.Domain.Services.Trip.RoadMap;
+using Trips.Infrastructure.Services;
 
 namespace EzTrip.Api.Extensions;
 
