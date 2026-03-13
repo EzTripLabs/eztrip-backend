@@ -7,6 +7,7 @@ namespace Trips.Domain.Services.Trip.Packing.Patch.Operations;
 [JsonDerivedType(typeof(CategoryDeleteOperation), "category.delete")]
 [JsonDerivedType(typeof(ItemUpsertOperation), "item.upsert")]
 [JsonDerivedType(typeof(ItemDeleteOperation), "item.delete")]
+[JsonDerivedType(typeof(TemplateApplyOperation), "template.apply")]
 public abstract record PackingPatchOperation
 {
 }

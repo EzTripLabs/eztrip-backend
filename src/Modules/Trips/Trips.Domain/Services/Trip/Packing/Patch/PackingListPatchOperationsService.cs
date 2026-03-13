@@ -59,6 +59,10 @@ public class PackingListPatchOperationsService
 				case ItemDeleteOperation op:
 					await ApplyItemDelete(op);
 					break;
+
+				case TemplateApplyOperation op:
+					await ApplyTemplateApply(op);
+					break;
 			}
 		}
 
@@ -127,5 +131,35 @@ public class PackingListPatchOperationsService
 	private async Task ApplyItemDelete(ItemDeleteOperation op)
 	{
 		await unitOfWork.PackingListRepository.DeleteItemById(op.ItemId);
+	}
+
+	private async Task ApplyTemplateApply(TemplateApplyOperation op)
+	{
+		foreach (var categoryTemplate in op.Categories)
+		{
+			var category = new PackingCategory(
+				categoryTemplate.Id,
+				packingList.Id,
+				categoryTemplate.Name,
+				categoryTemplate.TemplateKey,
+				categoryTemplate.SortOrder
+			);
+
+			await unitOfWork.PackingListRepository.UpsertCategory(category);
+
+			foreach (var itemTemplate in categoryTemplate.Items)
+			{
+				var item = new PackingItem(
+					itemTemplate.Id,
+					packingList.Id,
+					category.Id,
+					itemTemplate.Title,
+					itemTemplate.Checked,
+					itemTemplate.SortOrder
+				);
+
+				await unitOfWork.PackingListRepository.UpsertItem(item);
+			}
+		}
 	}
 }
