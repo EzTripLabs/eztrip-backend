@@ -62,4 +62,6 @@ public class UnitOfWork : IUnitOfWork
 	public INotificationRepository NotificationRepository => new NotificationRepository(connection, transaction);
 
 	public IStorageRepository StorageRepository => new StorageRepository(s3Client, storageConfig);
+
+	public IPackingListRepository PackingListRepository => new PackingListRepository(connection, transaction);
 }
