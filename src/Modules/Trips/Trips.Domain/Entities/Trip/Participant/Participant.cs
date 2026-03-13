@@ -33,7 +33,7 @@ public class Participant : Entity
 
 	public static Participant CreateAsAdmin(Guid tripId, Guid userId)
 	{
-		return new Participant()
+		var participant = new Participant()
 		{
 			TripId = tripId,
 			UserId = userId,
@@ -42,6 +42,13 @@ public class Participant : Entity
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
 		};
+
+		participant.RaiseDomainEvent(new ParticipantJoinedDomainEvent(
+			participant.TripId,
+			participant.UserId
+		));
+
+		return participant;
 	}
 
 	public static Participant CreateAsParticipant(Guid tripId, Guid userId)

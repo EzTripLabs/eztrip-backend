@@ -36,6 +36,10 @@ public class CreatePackingListTables : Migration
 		Create.ForeignKey("fk_packing_lists_trips")
 			.FromTable("packing_lists").ForeignColumn("trip_id")
 			.ToTable("trips").PrimaryColumn("id");
+
+		Create.ForeignKey("fk_packing_lists_users")
+			.FromTable("packing_lists").ForeignColumn("user_id")
+			.ToTable("users").PrimaryColumn("id");
 	}
 
 	private void CreatePackingCategories()

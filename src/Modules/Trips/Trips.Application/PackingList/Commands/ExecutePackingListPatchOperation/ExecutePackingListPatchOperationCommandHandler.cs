@@ -1,6 +1,7 @@
 ﻿using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
+using Trips.Domain.Primitives;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Trip.Packing.Patch;
 
@@ -35,6 +36,16 @@ public class ExecutePackingListPatchOperationCommandHandler
 				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
 
 				var packingList = await unitOfWorkTx.PackingListRepository.FindPackingList(request.TripId, request.UserId);
+
+				if (packingList is null)
+				{
+					packingList = Domain.Entities.Trip.PackingList.PackingList.Create(
+						request.TripId,
+						request.UserId
+					);
+
+					await UnitOfWork.PackingListRepository.InsertPackingList(packingList);
+				}
 
 				var service = new PackingListPatchOperationsService(
 					Logger,
