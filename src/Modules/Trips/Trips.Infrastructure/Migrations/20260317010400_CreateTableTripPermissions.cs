@@ -3,7 +3,7 @@ using Trips.Infrastructure.Extensions;
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0004)]
+[Migration(20260317010400)]
 public class CreateTripPermissionsTable : Migration
 {
 	public override void Up()

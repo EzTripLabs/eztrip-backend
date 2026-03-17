@@ -2,7 +2,7 @@
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0007)]
+[Migration(20260317010700)]
 public class AddColumnLanguageOnTableUsers : Migration
 {
 	public override void Up()

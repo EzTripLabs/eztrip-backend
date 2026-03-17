@@ -3,7 +3,7 @@ using Trips.Infrastructure.Extensions;
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0010)]
+[Migration(20260317011000)]
 public class CreateTableNotifications : Migration
 {
 	public override void Up()
