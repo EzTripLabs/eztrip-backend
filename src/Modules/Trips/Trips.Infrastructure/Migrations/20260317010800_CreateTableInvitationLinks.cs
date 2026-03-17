@@ -2,7 +2,7 @@
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0008)]
+[Migration(20260317010800)]
 public class CreateTableInvitationLinks : Migration
 {
 	public override void Up()
