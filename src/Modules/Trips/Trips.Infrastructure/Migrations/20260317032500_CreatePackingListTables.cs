@@ -2,7 +2,7 @@
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(202603100001)]
+[Migration(20260317032500)]
 public class CreatePackingListTables : Migration
 {
 	public override void Up()
