@@ -2,7 +2,7 @@
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0002)]
+[Migration(20260317010200)]
 public class CreateTableAccounts : Migration
 {
 	public override void Down()

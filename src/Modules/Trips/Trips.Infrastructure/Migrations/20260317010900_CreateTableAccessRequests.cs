@@ -2,7 +2,7 @@
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0009)]
+[Migration(20260317010900)]
 public class CreateTableAccessRequests : Migration
 {
 	public override void Up()
