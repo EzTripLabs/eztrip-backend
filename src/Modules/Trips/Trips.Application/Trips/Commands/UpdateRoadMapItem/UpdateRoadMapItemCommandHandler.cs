@@ -20,24 +20,23 @@ public class UpdateRoadMapItemCommandHandler : CommandHandler<UpdateRoadMapItemC
 		if (trip is null)
 			return "Trip not found";
 
-		var item = await UnitOfWork.RoadMapItemRepository.FindById(request.ItemId);
-		if (item is null)
+		var roadMap = await UnitOfWork.RoadMapRepository.FindById(request.ItemId);
+		if (roadMap is null)
 			return "Road map item not found";
 
 		if (request.Date.Date < trip.StartAt.Date || request.Date.Date > trip.EndAt.Date)
-			return "A data do item deve estar entre o início e o fim da viagem";
+			return "The item date must be between the trip start and end dates";
 
-		item.Update(
+		roadMap.Update(
 			request.Date,
 			request.Name,
-			request.ExpectedTime,
 			request.Address,
 			request.Description,
 			request.AvgCost
 		);
 
-		await UnitOfWork.RoadMapItemRepository.Update(item);
+		await UnitOfWork.RoadMapRepository.Update(roadMap);
 
-		return Result<Guid>.Success(item.Id);
+		return Result<Guid>.Success(roadMap.Id);
 	}
 }

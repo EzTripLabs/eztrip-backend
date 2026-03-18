@@ -20,11 +20,11 @@ public class DeleteRoadMapItemCommandHandler : CommandHandler<DeleteRoadMapItemC
 		if (trip is null)
 			return "Trip not found";
 
-		var item = await UnitOfWork.RoadMapItemRepository.FindById(request.ItemId);
-		if (item is null)
+		var roadMap = await UnitOfWork.RoadMapRepository.FindById(request.ItemId);
+		if (roadMap is null)
 			return "Road map item not found";
 
-		await UnitOfWork.RoadMapItemRepository.Delete(request.ItemId);
+		await UnitOfWork.RoadMapRepository.Delete(request.ItemId);
 
 		return Result<Guid>.Success(request.ItemId);
 	}

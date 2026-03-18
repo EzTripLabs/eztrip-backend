@@ -1,10 +1,10 @@
 using Trips.Application.Abstractions;
-using Trips.Domain.Aggregates.RoadMap;
+using Trips.Domain.Entities.Trip.RoadMap;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Trips.Queries.GetRoadMapByTripId;
 
-public class GetRoadMapByTripIdQueryHandler : IQueryHandler<GetRoadMapByTripIdQuery, RoadMapDetails>
+public class GetRoadMapByTripIdQueryHandler : IQueryHandler<GetRoadMapByTripIdQuery, IEnumerable<RoadMap>>
 {
 	private readonly IUnitOfWork unitOfWork;
 
@@ -13,15 +13,8 @@ public class GetRoadMapByTripIdQueryHandler : IQueryHandler<GetRoadMapByTripIdQu
 		this.unitOfWork = unitOfWork;
 	}
 
-	public async Task<RoadMapDetails> Handle(GetRoadMapByTripIdQuery request, CancellationToken cancellationToken)
+	public async Task<IEnumerable<RoadMap>> Handle(GetRoadMapByTripIdQuery request, CancellationToken cancellationToken)
 	{
-		var roadMap = await unitOfWork.RoadMapRepository.FindByTripId(request.TripId);
-
-		if (roadMap is null)
-			return null;
-
-		var items = await unitOfWork.RoadMapItemRepository.FindByRoadMapId(roadMap.Id);
-
-		return new RoadMapDetails(roadMap, items);
+		return await unitOfWork.RoadMapRepository.FindByTripId(request.TripId);
 	}
 }

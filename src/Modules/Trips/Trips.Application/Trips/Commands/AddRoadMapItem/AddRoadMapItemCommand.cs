@@ -6,9 +6,7 @@ public record AddRoadMapItemCommand(
 	Guid TripId,
 	DateTime Date,
 	string Name,
-	TimeOnly ExpectedTime,
 	string? Address,
 	string? Description,
 	string? AvgCost
-) : ICommand<Result<Guid>>
-{ }
+) : ICommand<Result<Guid>>;

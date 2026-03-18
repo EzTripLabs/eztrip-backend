@@ -19,5 +19,4 @@ public interface IUnitOfWork
 	public IStorageRepository StorageRepository { get; }
 
 	public IRoadMapRepository RoadMapRepository { get; }
-	public IRoadMapItemRepository RoadMapItemRepository { get; }
 }

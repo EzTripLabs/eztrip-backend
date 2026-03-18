@@ -3,7 +3,6 @@ using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.RoadMap;
 using Trips.Domain.Repositories;
-using RoadMap = Trips.Domain.Entities.Trip.RoadMap.RoadMap;
 
 namespace Trips.Application.Trips.Commands.AddRoadMapItem;
 
@@ -23,27 +22,19 @@ public class AddRoadMapItemCommandHandler : CommandHandler<AddRoadMapItemCommand
 			return "Trip not found";
 
 		if (request.Date.Date < trip.StartAt.Date || request.Date.Date > trip.EndAt.Date)
-			return "A data do item deve estar entre o início e o fim da viagem";
+			return "The item date must be between the trip start and end dates";
 
-		var roadMap = await UnitOfWork.RoadMapRepository.FindByTripId(request.TripId);
-		if (roadMap is null)
-		{
-			roadMap = RoadMap.Create(request.TripId);
-			await UnitOfWork.RoadMapRepository.Insert(roadMap);
-		}
-
-		var item = RoadMapItem.Create(
-			roadMap.Id,
+		var roadMap = RoadMap.Create(
+			request.TripId,
 			request.Date,
 			request.Name,
-			request.ExpectedTime,
 			request.Address,
 			request.Description,
 			request.AvgCost
 		);
 
-		await UnitOfWork.RoadMapItemRepository.Insert(item);
+		await UnitOfWork.RoadMapRepository.Insert(roadMap);
 
-		return Result<Guid>.Success(item.Id);
+		return Result<Guid>.Success(roadMap.Id);
 	}
 }

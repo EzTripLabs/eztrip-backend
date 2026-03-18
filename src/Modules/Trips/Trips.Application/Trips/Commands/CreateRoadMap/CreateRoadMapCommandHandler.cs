@@ -4,7 +4,6 @@ using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.RoadMap;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Trip.RoadMap;
-using RoadMap = Trips.Domain.Entities.Trip.RoadMap.RoadMap;
 
 namespace Trips.Application.Trips.Commands.CreateRoadMap;
 
@@ -42,40 +41,38 @@ public class CreateRoadMapCommandHandler : CommandHandler<CreateRoadMapCommand, 
 		{
 			var suggestions = await aiRoadMapService.GenerateRoadMapAsync(promptContext, cancellationToken);
 
-			var roadMap = RoadMap.Create(trip.Id);
-
-			var items = suggestions.Select(s => RoadMapItem.Create(
-				roadMap.Id,
-				s.Date,
-				s.Name,
-				s.ExpectedTime,
-				s.Address,
-				s.Description,
-				s.AvgCost
-			));
-
 			using (var transaction = UnitOfWork.StartTransaction())
 			{
 				try
 				{
 					var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
 
-					await unitOfWorkTx.RoadMapRepository.Insert(roadMap);
-					await unitOfWorkTx.RoadMapItemRepository.BulkInsert(items);
+					await unitOfWorkTx.RoadMapRepository.DeleteByTripId(request.TripId);
+
+					var roadMaps = suggestions.Select(s => RoadMap.Create(
+						request.TripId,
+						s.Date,
+						s.Name,
+						s.Address,
+						s.Description,
+						s.AvgCost
+					));
+
+					await unitOfWorkTx.RoadMapRepository.BulkInsert(roadMaps);
 
 					transaction.Commit();
+
+					return Result<Guid>.Success(request.TripId);
 				}
 				catch (Exception ex)
 				{
 					transaction.Rollback();
-					Logger.LogError(ex, "Failed to create road map");
-					return "Failed to create road map";
+					Logger.LogError(ex, "Failed to create road map for trip {TripId}, requested by {UserId}", request.TripId, request.RequestedBy);
+					throw;
 				}
 			}
-
-			return Result<Guid>.Success(roadMap.Id);
 		}
-		catch (Exception ex) when (ex.Message.Contains("temporariamente indisponível"))
+		catch (Exception ex) when (ex.Message.Contains("temporarily unavailable"))
 		{
 			return ex.Message;
 		}

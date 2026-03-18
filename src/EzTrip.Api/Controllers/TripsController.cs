@@ -98,14 +98,10 @@ public class TripsController : ControllerBase
 	[HttpGet("{tripId:guid}/roadmap")]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetRoadMapResponse))]
-	[ProducesResponseType(StatusCodes.Status404NotFound)]
 	public async Task<IActionResult> GetRoadMap([FromRoute] Guid tripId)
 	{
 		var query = new GetRoadMapByTripIdQuery(tripId);
 		var result = await mediator.Send(query);
-
-		if (result is null)
-			return NotFound("RoadMap not found");
 
 		return Ok(new GetRoadMapResponse(result));
 	}
@@ -120,7 +116,6 @@ public class TripsController : ControllerBase
 			tripId,
 			request.Date,
 			request.Name,
-			request.ExpectedTime,
 			request.Address,
 			request.Description,
 			request.AvgCost
@@ -148,7 +143,6 @@ public class TripsController : ControllerBase
 			itemId,
 			request.Date,
 			request.Name,
-			request.ExpectedTime,
 			request.Address,
 			request.Description,
 			request.AvgCost

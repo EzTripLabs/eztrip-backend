@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Mscc.GenerativeAI;
 using Mscc.GenerativeAI.Types;
 using Trips.Domain.Services.Trip.RoadMap;
@@ -9,6 +10,11 @@ public class GeminiRoadMapService : IAiRoadMapService
 {
 	private readonly GenerativeModel chatClient;
 
+	private static readonly JsonSerializerOptions JsonOptions = new()
+	{
+		PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+	};
+
 	public GeminiRoadMapService(GenerativeModel chatClient)
 	{
 		this.chatClient = chatClient;
@@ -18,7 +24,6 @@ public class GeminiRoadMapService : IAiRoadMapService
 		RoadMapPromptContext context,
 		CancellationToken cancellationToken)
 	{
-		int days = (context.EndAt - context.StartAt).Days + 1;
 
 		var prompt = $$"""
 			Você é um Agente de recomendação de lugares para turistas que vão para *{{context.Destination}}*,
@@ -51,37 +56,39 @@ public class GeminiRoadMapService : IAiRoadMapService
 		}
 		catch (GeminiApiException ex) when (ex.Message.Contains("429") || ex.Message.Contains("RESOURCE_EXHAUSTED"))
 		{
-			throw new Exception("Serviço de IA temporariamente indisponível. Tente novamente em alguns segundos.");
+			throw new Exception("AI service temporarily unavailable. Please try again in a few seconds.");
 		}
 	}
 
 	private static List<AiRoadMapSuggestion> ParseResponse(string json)
 	{
+		var response = JsonSerializer.Deserialize<GeminiRoadMapResponse>(json, JsonOptions)
+			?? throw new JsonException("Failed to deserialize AI response");
+
 		var suggestions = new List<AiRoadMapSuggestion>();
 
-		using var document = JsonDocument.Parse(json);
-		var data = document.RootElement.GetProperty("data");
-
-		foreach (var dayEntry in data.EnumerateArray())
+		foreach (var dayEntry in response.Data)
 		{
-			var dateStr = dayEntry.GetProperty("date").GetString();
-			DateTime date = DateTime.Parse(dateStr!);
+			var date = DateTime.Parse(dayEntry.Date);
 
-			var places = dayEntry.GetProperty("places");
-
-			foreach (var place in places.EnumerateArray())
+			foreach (var place in dayEntry.Places)
 			{
-				var name = place.GetProperty("name").GetString()!;
-				var expectedTimeStr = place.GetProperty("expected_time").GetString()!;
-				var expectedTime = TimeOnly.ParseExact(expectedTimeStr, "HH:mm");
-				var address = place.TryGetProperty("address", out var addr) ? addr.GetString() : null;
-				var description = place.TryGetProperty("description", out var desc) ? desc.GetString() : null;
-				var avgCost = place.TryGetProperty("avg_cost", out var cost) ? cost.GetString() : null;
-
-				suggestions.Add(new AiRoadMapSuggestion(date, name, expectedTime, address, description, avgCost));
+				var dateTime = date.Date.Add(TimeSpan.ParseExact(place.ExpectedTime, "hh\\:mm", null));
+				suggestions.Add(new AiRoadMapSuggestion(dateTime, place.Name, place.Address, place.Description, place.AvgCost));
 			}
 		}
 
 		return suggestions;
 	}
 }
+
+internal record GeminiRoadMapResponse(List<GeminiDayEntry> Data);
+
+internal record GeminiDayEntry(string Date, List<GeminiPlaceEntry> Places);
+
+internal record GeminiPlaceEntry(
+	string Name,
+	string ExpectedTime,
+	string? Address,
+	string? Description,
+	string? AvgCost);
