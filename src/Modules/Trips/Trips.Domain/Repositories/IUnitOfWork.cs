@@ -4,12 +4,14 @@ namespace Trips.Domain.Repositories;
 
 public interface IUnitOfWork
 {
-	IDbConnection GetConnection();
-	IDbTransaction StartTransaction();
-	IUnitOfWork WithTransaction(IDbTransaction transaction = null);
+	public IDbConnection GetConnection();
+	public IDbTransaction StartTransaction();
+	public IUnitOfWork WithTransaction(IDbTransaction transaction = null);
 
 	public IUserRepository UserRepository { get; }
 	public IAccountRepository AccountRepository { get; }
+	public IAccountSessionRepository AccountSessionRepository { get; }
+	public IAccountActionTokenRepository AccountActionTokenRepository { get; }
 	public ITripRepository TripRepository { get; }
 	public IParticipantRepository ParticipantRepository { get; }
 	public IInvitationLinkRepository InvitationLinkRepository { get; }

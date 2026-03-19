@@ -5,9 +5,11 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 using EzTrip.Api.Extensions;
 using FluentMigrator.Runner.Processors;
+using Shared.Kernel.Contracts.Email;
 
 namespace Tests.Integration.Abstractions;
 
@@ -47,6 +49,10 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 				services.AddMigrations(configuration);
 			}
 
+			services.RemoveAll<IEmailSender>();
+			services.AddSingleton<FakeEmailSender>();
+			services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
+
 			// Necessário para a Migration rodar sem erros
 			services.Configure<SelectingProcessorAccessorOptions>(options =>
 			{
@@ -60,7 +66,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 		await dbContainer.StartAsync();
 	}
 
-	public async Task DisposeAsync()
+	public new async Task DisposeAsync()
 	{
 		await dbContainer.StopAsync();
 	}

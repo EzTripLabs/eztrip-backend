@@ -3,6 +3,6 @@ using Trips.Domain.Entities.User;
 
 namespace Trips.Application.Auth.Commands.RefreshCommand;
 
-public record RefreshCommand(string RefreshToken) : ICommand<Result<RefreshCommandResponse>>;
+public sealed record RefreshCommand(string RefreshToken) : ICommand<Result<RefreshCommandResponse>>;
 
-public record RefreshCommandResponse(string AccessToken, string RefreshToken, User User);
+public sealed record RefreshCommandResponse(string AccessToken, string RefreshToken, User User);

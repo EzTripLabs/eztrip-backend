@@ -25,8 +25,8 @@ public class AccountRepository : IAccountRepository
 				a.user_id,
 				a.email,
 				a.password_hash,
-				a.refresh_token,
-				a.refresh_token_expires_at,
+				a.email_verified_at,
+				a.password_changed_at,
 				a.active,
 				a.created_at,
 				a.updated_at
@@ -50,8 +50,8 @@ public class AccountRepository : IAccountRepository
 				a.user_id,
 				a.email,
 				a.password_hash,
-				a.refresh_token,
-				a.refresh_token_expires_at,
+				a.email_verified_at,
+				a.password_changed_at,
 				a.active,
 				a.created_at,
 				a.updated_at
@@ -60,31 +60,6 @@ public class AccountRepository : IAccountRepository
 		";
 
 		var dao = await connection.QuerySingleOrDefaultAsync<AccountDao>(sql, new { email }, transaction).ConfigureAwait(false);
-
-		if (dao is null)
-			return null;
-
-		return dao.Export();
-	}
-
-	public async Task<Account> FindUniqueByRefreshToken(string refreshToken)
-	{
-		var sql = @"
-			SELECT
-				a.id,
-				a.user_id,
-				a.email,
-				a.password_hash,
-				a.refresh_token,
-				a.refresh_token_expires_at,
-				a.active,
-				a.created_at,
-				a.updated_at
-			FROM accounts a
-			WHERE a.refresh_token = @refreshToken
-		";
-
-		var dao = await connection.QuerySingleOrDefaultAsync<AccountDao>(sql, new { refreshToken }, transaction).ConfigureAwait(false);
 
 		if (dao is null)
 			return null;
@@ -115,8 +90,8 @@ public class AccountDao
 	public Guid user_id { get; set; }
 	public string email { get; set; }
 	public string password_hash { get; set; }
-	public string refresh_token { get; set; }
-	public DateTime? refresh_token_expires_at { get; set; }
+	public DateTime? email_verified_at { get; set; }
+	public DateTime? password_changed_at { get; set; }
 	public bool active { get; set; }
 	public DateTime created_at { get; set; }
 	public DateTime updated_at { get; set; }
@@ -129,8 +104,8 @@ public class AccountDao
 		user_id = entity.UserId,
 		email = entity.Email,
 		password_hash = entity.PasswordHash,
-		refresh_token = entity.RefreshToken,
-		refresh_token_expires_at = entity.RefreshTokenExpiresAt,
+		email_verified_at = entity.EmailVerifiedAt,
+		password_changed_at = entity.PasswordChangedAt,
 		active = entity.Active,
 		created_at = entity.CreatedAt,
 		updated_at = entity.UpdatedAt,
@@ -141,8 +116,8 @@ public class AccountDao
 		user_id,
 		email,
 		password_hash,
-		refresh_token,
-		refresh_token_expires_at,
+		email_verified_at,
+		password_changed_at,
 		active,
 		created_at,
 		updated_at

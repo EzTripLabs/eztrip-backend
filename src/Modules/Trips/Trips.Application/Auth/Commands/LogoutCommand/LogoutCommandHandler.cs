@@ -1,25 +1,35 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Repositories;
+using Trips.Domain.Services.User.Auth;
 
 namespace Trips.Application.Auth.Commands.LogoutCommand;
 
-public class LogoutCommandHandler : CommandHandler<LogoutCommand>
+public sealed class LogoutCommandHandler : CommandHandler<LogoutCommand>
 {
-	public LogoutCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
-		: base(logger, unitOfWork, mediator) { }
+	private readonly AccountSessionService accountSessionService;
+
+	public LogoutCommandHandler(
+		ILogger logger,
+		IUnitOfWork unitOfWork,
+		IMediator mediator,
+		AccountSessionService accountSessionService
+	) : base(logger, unitOfWork, mediator)
+	{
+		this.accountSessionService = accountSessionService;
+	}
 
 	public override async Task<Result> Handle(LogoutCommand request, CancellationToken cancellationToken)
 	{
-		var account = await UnitOfWork.AccountRepository.FindUniqueByRefreshToken(request.RefreshToken).ConfigureAwait(false);
+		var session = await accountSessionService.FindAvailableSession(request.RefreshToken).ConfigureAwait(false);
 
-		if (account is null)
-			return "Invalid refresh token";
+		if (session is null)
+			return "Invalid refresh token.";
 
-		account.ClearRefreshToken();
+		session.Revoke();
 
-		await UnitOfWork.AccountRepository.Update(account).ConfigureAwait(false);
+		await UnitOfWork.AccountSessionRepository.Update(session).ConfigureAwait(false);
 
 		return Result.Success();
 	}

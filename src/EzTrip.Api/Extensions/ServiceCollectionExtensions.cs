@@ -23,6 +23,10 @@ using Trips.Domain.Services.Media;
 using Trips.Domain.Services.Trip.Invitations;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
+using Trips.Domain.Services.User.Auth;
+using Shared.Kernel.Settings;
+using Trips.Infrastructure.Email;
+using Shared.Kernel.Contracts.Email;
 
 namespace EzTrip.Api.Extensions;
 
@@ -207,9 +211,20 @@ public static class ServiceCollectionExtensions
 
 		services.AddScoped<ParticipantContextMiddleware>();
 
-		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
+		services.AddSingleton(_ =>
+			new AppSettings()
+			{
+				JwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings(),
+				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
+				SmtpSettings = config.GetSection("SmtpSettings").Get<SmtpSettings>() ?? new SmtpSettings(),
+			}
+		);
 
 		services.AddScoped<TokenService>();
+		services.AddScoped<AccountActionTokenService>();
+		services.AddScoped<AccountSessionService>();
+		services.AddScoped<AuthEmailMessageFactory>();
+		services.AddScoped<IEmailSender, MailKitEmailSender>();
 
 		services.Configure<StorageConfig>(config.GetSection("Storage"));
 
