@@ -2,7 +2,6 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Contracts.Email;
 using Trips.Application.Abstractions;
-using Trips.Application.Auth.Services;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.User.Auth;
 

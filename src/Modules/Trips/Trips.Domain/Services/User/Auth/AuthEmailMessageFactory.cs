@@ -1,7 +1,8 @@
+using System.Text;
 using Shared.Kernel.Contracts.Email;
 using Shared.Kernel.Settings;
 
-namespace Trips.Application.Auth.Services;
+namespace Trips.Domain.Services.User.Auth;
 
 public class AuthEmailMessageFactory
 {
@@ -14,7 +15,14 @@ public class AuthEmailMessageFactory
 
 	public EmailMessage CreateEmailVerificationMessage(string email, string token)
 	{
-		var confirmationUrl = BuildUrl(authFlowSettings.VerifyEmailPath, token);
+		var confirmationUrl = BuildUrl(
+			authFlowSettings.VerifyEmailPath,
+			queryParamsDictionary: new()
+			{
+				["email"] = email,
+				["token"] = token,
+			}
+		);
 
 		return new EmailMessage(
 			To: email,
@@ -25,7 +33,13 @@ public class AuthEmailMessageFactory
 
 	public EmailMessage CreatePasswordResetMessage(string email, string token)
 	{
-		var resetUrl = BuildUrl(authFlowSettings.ResetPasswordPath, token);
+		var resetUrl = BuildUrl(
+			authFlowSettings.ResetPasswordPath,
+			queryParamsDictionary: new()
+			{
+				["token"] = token,
+			}
+		);
 
 		return new EmailMessage(
 			To: email,
@@ -34,10 +48,24 @@ public class AuthEmailMessageFactory
 		);
 	}
 
-	private string BuildUrl(string path, string token)
+	private string BuildUrl(string path, Dictionary<string, string> queryParamsDictionary)
 	{
+		// TODO: Dar um jeito de enviar o e-mail aqui
 		var baseUrl = authFlowSettings.FrontendBaseUrl.TrimEnd('/');
 		var normalizedPath = path.StartsWith('/') ? path : $"/{path}";
-		return $"{baseUrl}{normalizedPath}?token={Uri.EscapeDataString(token)}";
+
+		var queryParams = new StringBuilder();
+
+		foreach (var queryParam in queryParamsDictionary)
+		{
+			if (queryParams.Length == 0)
+				queryParams.Append('?');
+			else
+				queryParams.Append('&');
+
+			queryParams.Append($"{queryParam.Key}={Uri.EscapeDataString(queryParam.Value)}");
+		}
+
+		return $"{baseUrl}{normalizedPath}{queryParams}";
 	}
 }
