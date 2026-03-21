@@ -32,7 +32,13 @@ public class AuthController : ControllerBase
 
 		var language = GetNormalizedLanguage(acceptLanguage);
 
-		var command = new RegisterCommand(request.Name, request.Email, request.Password, language);
+		var command = new RegisterCommand(
+			request.Name,
+			request.Email,
+			request.Password,
+			request.AfterVerifyEmailRedirectToPath,
+			language
+		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
@@ -63,7 +69,10 @@ public class AuthController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> ResendVerificationEmail([FromBody] ResendVerificationEmailRequest request)
 	{
-		var command = new ResendVerificationEmailCommand(request.Email);
+		var command = new ResendVerificationEmailCommand(
+			request.Email,
+			request.AfterVerifyEmailRedirectToPath
+		);
 
 		await mediator.Send(command).ConfigureAwait(false);
 

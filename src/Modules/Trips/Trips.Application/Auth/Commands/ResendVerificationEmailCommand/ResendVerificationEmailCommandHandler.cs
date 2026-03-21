@@ -55,7 +55,11 @@ public sealed class ResendVerificationEmailCommandHandler : CommandHandler<Resen
 			}
 		}
 
-		var message = authEmailMessageFactory.CreateEmailVerificationMessage(account.Email, verificationToken);
+		var message = authEmailMessageFactory.CreateEmailVerificationMessage(
+			account.Email,
+			verificationToken,
+			request.AfterVerifyEmailRedirectToPath
+		);
 
 		await emailSender.SendAsync(message, cancellationToken);
 

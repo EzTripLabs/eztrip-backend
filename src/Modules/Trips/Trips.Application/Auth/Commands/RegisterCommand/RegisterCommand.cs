@@ -6,5 +6,6 @@ public sealed record RegisterCommand(
 	string Name,
 	string Email,
 	string Password,
+	string AfterVerifyEmailRedirectToPath,
 	string Language
 ) : ICommand<Result<Guid>>;

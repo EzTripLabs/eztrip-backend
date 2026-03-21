@@ -72,7 +72,8 @@ public sealed class RegisterCommandHandler : CommandHandler<RegisterCommand, Gui
 
 		var message = authEmailMessageFactory.CreateEmailVerificationMessage(
 			account.Email,
-			verificationToken
+			verificationToken,
+			request.AfterVerifyEmailRedirectToPath
 		);
 
 		await emailSender.SendAsync(message, cancellationToken);

@@ -13,7 +13,7 @@ public class AuthEmailMessageFactory
 		authFlowSettings = appSettings.AuthFlowSettings;
 	}
 
-	public EmailMessage CreateEmailVerificationMessage(string email, string token)
+	public EmailMessage CreateEmailVerificationMessage(string email, string token, string redirectTo)
 	{
 		var confirmationUrl = BuildUrl(
 			authFlowSettings.VerifyEmailPath,
@@ -21,6 +21,7 @@ public class AuthEmailMessageFactory
 			{
 				["email"] = email,
 				["token"] = token,
+				["redirectTo"] = redirectTo,
 			}
 		);
 
@@ -58,6 +59,9 @@ public class AuthEmailMessageFactory
 
 		foreach (var queryParam in queryParamsDictionary)
 		{
+			if (string.IsNullOrWhiteSpace(queryParam.Value))
+				continue;
+
 			if (queryParams.Length == 0)
 				queryParams.Append('?');
 			else

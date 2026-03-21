@@ -20,6 +20,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			Name: "Dev",
 			Email: "dev@gmail.com",
 			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
 			Language: "enUS"
 		);
 
@@ -40,8 +41,21 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	[Fact]
 	public async Task RegisterCommand_ShouldFail_WhenUserWithSameEmailExists()
 	{
-		var command1 = new RegisterCommand("Dev 1", "dev@gmail.com", "12345678", "enUS");
-		var command2 = new RegisterCommand("Dev 2", "dev@gmail.com", "12345678", "enUS");
+		var command1 = new RegisterCommand(
+			Name: "Dev 1",
+			Email: "dev@gmail.com",
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		);
+
+		var command2 = new RegisterCommand(
+			Name: "Dev 2",
+			Email: "dev@gmail.com",
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		);
 
 		var result1 = await Mediator.Send(command1);
 		var result2 = await Mediator.Send(command2);
@@ -55,7 +69,14 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	public async Task LoginCommand_ShouldFail_WhenEmailIsNotVerified()
 	{
 		var loginCommand = new LoginCommand("john@gmail.com", "12345678");
-		await Mediator.Send(new RegisterCommand("Dev", loginCommand.Email, loginCommand.Password, "enUS"));
+
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: loginCommand.Email,
+			Password: loginCommand.Password,
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 
 		var result = await Mediator.Send(loginCommand);
 
@@ -69,7 +90,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		const string email = "john@gmail.com";
 		const string password = "12345678";
 
-		await Mediator.Send(new RegisterCommand("Dev", email, password, "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: email,
+			Password: password,
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 
 		var token = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 		var confirmResult = await Mediator.Send(new ConfirmEmailCommand(token));
@@ -86,10 +113,17 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	{
 		const string email = "john@gmail.com";
 
-		await Mediator.Send(new RegisterCommand("Dev", email, "12345678", "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: email,
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
+
 		var firstToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 
-		await Mediator.Send(new ResendVerificationEmailCommand(email));
+		await Mediator.Send(new ResendVerificationEmailCommand(email, string.Empty));
 
 		Assert.Equal(2, FakeEmailSender.SentMessages.Count);
 
@@ -102,7 +136,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	public async Task LoginCommand_ShouldFail_WhenCredentialsIsIncorrect()
 	{
 		var loginCommand = new LoginCommand("john@gmail.com", "12345678");
-		await Mediator.Send(new RegisterCommand("Dev", loginCommand.Email, "abcdefgh", "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: loginCommand.Email,
+			Password: "abcdefgh",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 
 		var token = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 		await Mediator.Send(new ConfirmEmailCommand(token));
@@ -116,7 +156,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	[Fact]
 	public async Task RefreshCommand_ShouldSuccesfully_WhenRefreshTokenIsValid()
 	{
-		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678", "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: "john@gmail.com",
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
@@ -130,7 +176,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	[Fact]
 	public async Task LogoutCommand_ShouldSuccessfully_WhenRefreshTokenExists()
 	{
-		await Mediator.Send(new RegisterCommand("Dev", "john@gmail.com", "12345678", "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: "john@gmail.com",
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
@@ -150,7 +202,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		const string oldPassword = "12345678";
 		const string newPassword = "new-password-123";
 
-		await Mediator.Send(new RegisterCommand("Dev", email, oldPassword, "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: email,
+			Password: oldPassword,
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
@@ -181,7 +239,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	{
 		const string email = "john@gmail.com";
 
-		await Mediator.Send(new RegisterCommand("Dev", email, "12345678", "enUS"));
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: email,
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
 		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
