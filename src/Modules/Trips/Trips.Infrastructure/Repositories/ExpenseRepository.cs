@@ -25,24 +25,30 @@ public class ExpenseRepository : IExpenseRepository
 
 		if (expense.Assignments?.Count > 0)
 		{
-			foreach (var assignment in expense.Assignments)
-			{
-				var assignmentDao = ExpenseAssignmentDao.FromEntity(assignment);
+			var assignmentDaos = expense.Assignments.Select(ExpenseAssignmentDao.FromEntity).ToList();
 
-				await connection.InsertAsync(assignmentDao, transaction).ConfigureAwait(false);
-			}
+			await connection.InsertAsync(assignmentDaos, transaction).ConfigureAwait(false);
 		}
 	}
 
 	public async Task<Expense?> FindById(Guid expenseId)
 	{
-		var sql = @"
-			SELECT * FROM expenses WHERE id = @expenseId
-		";
+		var sql = "SELECT * FROM expenses WHERE id = @expenseId";
 
-		var result = await connection.QueryFirstOrDefaultAsync<ExpenseDao>(sql, new { expenseId }, transaction).ConfigureAwait(false);
+		var dao = await connection.QueryFirstOrDefaultAsync<ExpenseDao>(sql, new { expenseId }, transaction).ConfigureAwait(false);
 
-		return result?.Export();
+		if (dao is null)
+			return null;
+
+		var expense = dao.Export();
+
+		var assignmentsSql = "SELECT * FROM expense_assignments WHERE expense_id = @expenseId";
+
+		var assignments = await connection.QueryAsync<ExpenseAssignmentDao>(assignmentsSql, new { expenseId }, transaction).ConfigureAwait(false);
+
+		expense.Assignments.AddRange(assignments.Select(a => a.Export()));
+
+		return expense;
 	}
 
 	public Task Delete(Guid expenseId)
@@ -60,7 +66,7 @@ public class ExpenseRepository : IExpenseRepository
 		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId }, transaction).ConfigureAwait(false)).ToList();
 
 		if (expenseDaos.Count == 0)
-			return Enumerable.Empty<Expense>();
+			return [];
 
 		var expenseIds = expenseDaos.Select(e => e.id).ToArray();
 
@@ -97,12 +103,9 @@ public class ExpenseRepository : IExpenseRepository
 
 		if (expense.Assignments?.Count > 0)
 		{
-			foreach (var assignment in expense.Assignments)
-			{
-				var assignmentDao = ExpenseAssignmentDao.FromEntity(assignment);
+			var assignmentDaos = expense.Assignments.Select(ExpenseAssignmentDao.FromEntity).ToList();
 
-				await connection.InsertAsync(assignmentDao, transaction).ConfigureAwait(false);
-			}
+			await connection.InsertAsync(assignmentDaos, transaction).ConfigureAwait(false);
 		}
 	}
 }

@@ -1,8 +1,8 @@
-﻿using FluentMigrator;
+using FluentMigrator;
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0013)]
+[Migration(20260322104000)]
 public class CreateTableExpenseAssignments : Migration
 {
 	public override void Down()

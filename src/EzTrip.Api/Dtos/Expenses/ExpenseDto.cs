@@ -14,8 +14,7 @@ public record ExpenseDto(
 	DateTime CreatedAt,
 	DateTime UpdatedAt,
 	IEnumerable<ExpenseAssignmentDto> Assignments,
-	int ParticipantsCount,
-	decimal TotalOwed
+	int ParticipantsCount
 )
 {
 	public static ExpenseDto FromEntity(Expense entity)
@@ -36,8 +35,7 @@ public record ExpenseDto(
 			entity.CreatedAt,
 			entity.UpdatedAt,
 			assignments,
-			assignments.Count,
-			assignments.Sum(a => a.OwedAmount)
+			assignments.Count
 		);
 	}
 }

@@ -15,6 +15,9 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 		if (request.TotalAmount <= 0)
 			return "Amount must be greater than zero";
 
+		if (request.Description?.Length > 200)
+			return "Description must not exceed 200 characters";
+
 		var expense = await UnitOfWork.ExpenseRepository.FindById(request.ExpenseId).ConfigureAwait(false);
 
 		if (expense is null)
@@ -29,11 +32,36 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			request.Category,
 			request.TotalAmount,
 			request.Currency,
-			request.PaidByUserId,
+			expense.PaidByUserId,
 			request.ParticipantIds
 		);
 
-		await UnitOfWork.ExpenseRepository.Update(expense).ConfigureAwait(false);
+		using (var transaction = UnitOfWork.StartTransaction())
+		{
+			try
+			{
+				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
+
+				await unitOfWorkTx.ExpenseRepository.Update(expense).ConfigureAwait(false);
+
+				transaction.Commit();
+			}
+			catch (Exception ex)
+			{
+				transaction.Rollback();
+
+				Logger.LogError(
+					ex,
+					"Failed to update expense. Expense {ExpenseId}, Trip {TripId}",
+					request.ExpenseId,
+					request.TripId
+				);
+
+				throw;
+			}
+		}
+
+		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
 
 		return Result.Success();
 	}

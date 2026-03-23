@@ -5,11 +5,11 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Trips.Application.Expenses.Queries.GetExpenseById;
 using Trips.Application.Expenses.Queries.GetExpenses;
-using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Expenses.Commands.AddExpense;
 using Trips.Application.Expenses.Commands.DeleteExpense;
 using Trips.Application.Expenses.Commands.UpdateExpense;
+using Trips.Domain.ValueObjects;
 
 namespace EzTrip.Api.Controllers;
 
@@ -22,22 +22,22 @@ public class ExpensesController : ControllerBase
 	public ExpensesController(IMediator mediator) => this.mediator = mediator;
 
 	[HttpPost]
-	[ParticipantPermission]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CreateExpenseResponse))]
+	[ParticipantPermission(PermissionModule.Expenses.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddExpenseResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Dtos.ErrorResponse))]
 	public async Task<IActionResult> Add([FromRoute] Guid tripId, [FromBody] AddExpenseRequest request)
 	{
 		var userId = User.GetId();
 
 		var command = new AddExpenseCommand(
-			tripId,
-			request.Title,
-			request.Description,
-			request.Category,
-			request.TotalAmount,
-			request.Currency,
-			userId,
-			request.ParticipantIds ?? new List<Guid>()
+			TripId: tripId,
+			Title: request.Title,
+			Description: request.Description,
+			Category: request.Category,
+			TotalAmount: request.TotalAmount,
+			Currency: request.Currency,
+			PaidByUserId: userId,
+			ParticipantIds: request.ParticipantIds?.ToList() ?? []
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
@@ -45,7 +45,7 @@ public class ExpensesController : ControllerBase
 		if (!result.IsSuccess)
 			return BadRequest(Dtos.ErrorResponse.FromResult(result));
 
-		return Ok(new CreateExpenseResponse(result.Data));
+		return Ok(new AddExpenseResponse(result.Data));
 	}
 
 	[HttpGet]
@@ -53,7 +53,7 @@ public class ExpensesController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<ExpenseDto>))]
 	public async Task<IActionResult> Get([FromRoute] Guid tripId)
 	{
-		var query = new GetExpensesQuery(tripId);
+		var query = new GetExpensesQuery(TripId: tripId);
 
 		var expenses = await mediator.Send(query).ConfigureAwait(false);
 
@@ -66,23 +66,23 @@ public class ExpensesController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status404NotFound)]
 	public async Task<IActionResult> GetById([FromRoute] Guid tripId, [FromRoute] Guid expenseId)
 	{
-		var query = new GetExpenseByIdQuery(tripId, expenseId);
+		var query = new GetExpenseByIdQuery(TripId: tripId, ExpenseId: expenseId);
 
 		var expense = await mediator.Send(query).ConfigureAwait(false);
 
 		if (expense is null)
-			return NotFound();
+			return NotFound("Expense not found");
 
 		return Ok(ExpenseDto.FromEntity(expense));
 	}
 
 	[HttpDelete("{expenseId:guid}")]
-	[ParticipantPermission]
+	[ParticipantPermission(PermissionModule.Expenses.Add)]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Dtos.ErrorResponse))]
 	public async Task<IActionResult> Delete([FromRoute] Guid tripId, [FromRoute] Guid expenseId)
 	{
-		var command = new DeleteExpenseCommand(tripId, expenseId);
+		var command = new DeleteExpenseCommand(TripId: tripId, ExpenseId: expenseId);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
@@ -93,21 +93,20 @@ public class ExpensesController : ControllerBase
 	}
 
 	[HttpPut("{expenseId:guid}")]
-	[ParticipantPermission]
+	[ParticipantPermission(PermissionModule.Expenses.Add)]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Dtos.ErrorResponse))]
 	public async Task<IActionResult> Update([FromRoute] Guid tripId, [FromRoute] Guid expenseId, [FromBody] UpdateExpenseRequest request)
 	{
 		var command = new UpdateExpenseCommand(
-			tripId,
-			expenseId,
-			request.Title,
-			request.Description,
-			request.Category,
-			request.TotalAmount,
-			request.Currency,
-			request.PaidByUserId,
-			request.ParticipantIds ?? new List<Guid>()
+			TripId: tripId,
+			ExpenseId: expenseId,
+			Title: request.Title,
+			Description: request.Description,
+			Category: request.Category,
+			TotalAmount: request.TotalAmount,
+			Currency: request.Currency,
+			ParticipantIds: request.ParticipantIds?.ToList() ?? []
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);

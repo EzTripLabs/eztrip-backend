@@ -6,6 +6,5 @@ public record UpdateExpenseRequest(
 	string Category,
 	decimal TotalAmount,
 	string Currency,
-	Guid PaidByUserId,
-	List<Guid> ParticipantIds
+	IEnumerable<Guid> ParticipantIds
 );

@@ -1,4 +1,5 @@
 using Trips.Domain.Primitives;
+using System.Linq;
 
 namespace Trips.Domain.Entities.Trip.Expense;
 
@@ -69,22 +70,7 @@ public class Expense : Entity
 			UpdatedAt = DateTime.UtcNow,
 		};
 
-		if (participantIds is null || participantIds.Count == 0)
-			return expense;
-
-		var count = participantIds.Count;
-		var share = Math.Round(totalAmount / count, 2);
-		var remainder = totalAmount - share * count;
-
-		var remainderRecipient = participantIds.Contains(paidByUserId)
-			? paidByUserId
-			: participantIds[0];
-
-		foreach (var userId in participantIds)
-		{
-			var owed = userId == remainderRecipient ? share + remainder : share;
-			expense.Assignments.Add(ExpenseAssignment.Create(expense.Id, userId, owed));
-		}
+		expense.Assignments.AddRange(CalculateAssignments(expense.Id, totalAmount, paidByUserId, participantIds));
 
 		return expense;
 	}
@@ -108,22 +94,28 @@ public class Expense : Entity
 		UpdatedAt = DateTime.UtcNow;
 
 		Assignments.Clear();
+		Assignments.AddRange(CalculateAssignments(Id, totalAmount, paidByUserId, participantIds));
+	}
 
+	private static List<ExpenseAssignment> CalculateAssignments(Guid expenseId, decimal totalAmount, Guid paidByUserId, List<Guid> participantIds)
+	{
 		if (participantIds is null || participantIds.Count == 0)
-			return;
+			return [];
 
 		var count = participantIds.Count;
-		var share = Math.Round(totalAmount / count, 2);
-		var remainder = totalAmount - share * count;
+		var share = decimal.Round(decimal.Divide(totalAmount, (decimal)count), 2);
+		var remainder = decimal.Subtract(totalAmount, decimal.Multiply(share, (decimal)count));
 
 		var remainderRecipient = participantIds.Contains(paidByUserId)
 			? paidByUserId
 			: participantIds[0];
 
-		foreach (var userId in participantIds)
-		{
-			var owed = userId == remainderRecipient ? share + remainder : share;
-			Assignments.Add(ExpenseAssignment.Create(Id, userId, owed));
-		}
+		return participantIds
+			.Select(userId =>
+			{
+				var owed = userId == remainderRecipient ? decimal.Add(share, remainder) : share;
+				return ExpenseAssignment.Create(expenseId, userId, owed);
+			})
+			.ToList();
 	}
 }

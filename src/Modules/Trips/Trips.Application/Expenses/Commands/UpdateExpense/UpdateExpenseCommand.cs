@@ -10,6 +10,5 @@ public record UpdateExpenseCommand(
 	string Category,
 	decimal TotalAmount,
 	string Currency,
-	Guid PaidByUserId,
 	List<Guid> ParticipantIds
 ) : ICommand<Result>;

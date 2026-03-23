@@ -16,16 +16,14 @@ public class AddExpenseCommandHandler : CommandHandler<AddExpenseCommand, Guid>
 		if (request.TotalAmount <= 0)
 			return "Amount must be greater than zero";
 
-		var isParticipant = await UnitOfWork.ParticipantRepository.IsParticipant(request.TripId, request.PaidByUserId).ConfigureAwait(false);
+		if (request.Description?.Length > 200)
+			return "Description must not exceed 200 characters";
 
-		if (!isParticipant)
-			return "Payer is not a participant of the trip";
+		var tripUsersIds = await UnitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(request.TripId).ConfigureAwait(false);
 
-		var tripUsers = await UnitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(request.TripId).ConfigureAwait(false);
+		var hasAnyUnknownUser = request.ParticipantIds.Any(p => !tripUsersIds.Contains(p));
 
-		var unknown = request.ParticipantIds?.Where(p => !tripUsers.Contains(p)).ToList();
-
-		if (unknown is not null && unknown.Count > 0)
+		if (hasAnyUnknownUser)
 			return "One or more participants are not part of the trip";
 
 		var expense = Expense.Create(
@@ -53,14 +51,18 @@ public class AddExpenseCommandHandler : CommandHandler<AddExpenseCommand, Guid>
 			{
 				transaction.Rollback();
 
-				Logger.LogError(ex, "Failed to create expense");
+				Logger.LogError(
+					ex,
+					"Failed to create expense. Trip {TripId}, User {UserId}",
+					request.TripId,
+					request.PaidByUserId
+				);
 
-				return Result.Failure(new Error("Failed to create expense"));
+				throw;
 			}
 		}
 
-		if (DomainEvents.Count > 0)
-			await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
+		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
 
 		return Result<Guid>.Success(expense.Id);
 	}

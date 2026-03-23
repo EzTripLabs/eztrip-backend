@@ -1,8 +1,8 @@
-﻿using FluentMigrator;
+using FluentMigrator;
 
 namespace Trips.Infrastructure.Migrations;
 
-[Migration(0012)]
+[Migration(20260322103200)]
 public class CreateTableExpenses : Migration
 {
 	public override void Down()
@@ -22,7 +22,7 @@ public class CreateTableExpenses : Migration
 
 				.WithColumn("title").AsString(200).NotNullable()
 
-				.WithColumn("description").AsString().Nullable()
+				.WithColumn("description").AsString(200).Nullable()
 
 				.WithColumn("category").AsString(50).NotNullable()
 

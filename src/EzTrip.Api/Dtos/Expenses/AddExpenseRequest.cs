@@ -6,5 +6,5 @@ public record AddExpenseRequest(
 	string Category,
 	decimal TotalAmount,
 	string Currency,
-	List<Guid> ParticipantIds
+	IEnumerable<Guid> ParticipantIds
 );

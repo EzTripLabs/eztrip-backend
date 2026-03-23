@@ -4,13 +4,13 @@ namespace Trips.Domain.Repositories;
 
 public interface IExpenseRepository
 {
-	Task<Expense?> FindById(Guid expenseId);
+	public Task<Expense?> FindById(Guid expenseId);
 
-	Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId);
+	public Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId);
 
-	Task Insert(Expense expense);
+	public Task Insert(Expense expense);
 
-	Task Update(Expense expense);
+	public Task Update(Expense expense);
 
-	Task Delete(Guid expenseId);
+	public Task Delete(Guid expenseId);
 }
