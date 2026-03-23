@@ -16,6 +16,7 @@ public interface IUnitOfWork
 	public IInvitationLinkRepository InvitationLinkRepository { get; }
 	public IAccessRequestRepository AccessRequestRepository { get; }
 	public INotificationRepository NotificationRepository { get; }
+	public IPackingListRepository PackingListRepository { get; }
 
 	public IStorageRepository StorageRepository { get; }
 }
