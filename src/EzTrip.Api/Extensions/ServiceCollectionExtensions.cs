@@ -25,7 +25,7 @@ using Trips.Domain.Services.Trip.Invitations;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Storage;
 using Mscc.GenerativeAI;
-using Trips.Domain.Services.Trip.RoadMap;
+using Trips.Domain.Services.Trip.Event;
 using Trips.Infrastructure.Services;
 
 namespace EzTrip.Api.Extensions;
@@ -236,7 +236,7 @@ public static class ServiceCollectionExtensions
 			return googleAI.GenerativeModel(model: "gemini-2.5-flash");
 		});
 
-		services.AddScoped<IAiRoadMapService, GeminiRoadMapService>();
+		services.AddScoped<IAiEventService, GeminiEventService>();
 
 		return services;
 	}

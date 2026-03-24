@@ -1,0 +1,27 @@
+using MediatR;
+using Microsoft.Extensions.Logging;
+using Trips.Application.Abstractions;
+using Trips.Domain.Repositories;
+
+namespace Trips.Application.Trips.Commands.RemoveEventParticipant;
+
+public class RemoveEventParticipantCommandHandler : CommandHandler<RemoveEventParticipantCommand, Guid>
+{
+	public RemoveEventParticipantCommandHandler(
+		ILogger logger,
+		IUnitOfWork unitOfWork,
+		IMediator mediator) : base(logger, unitOfWork, mediator) { }
+
+	public override async Task<Result<Guid>> Handle(
+		RemoveEventParticipantCommand request,
+		CancellationToken cancellationToken)
+	{
+		var ev = await UnitOfWork.EventRepository.FindById(request.EventId);
+		if (ev is null)
+			return "Event not found";
+
+		await UnitOfWork.EventParticipantRepository.Delete(request.EventId, request.UserId);
+
+		return Result<Guid>.Success(request.EventId);
+	}
+}

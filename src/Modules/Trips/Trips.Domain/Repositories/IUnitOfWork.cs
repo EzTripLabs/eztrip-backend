@@ -18,5 +18,6 @@ public interface IUnitOfWork
 
 	public IStorageRepository StorageRepository { get; }
 
-	public IRoadMapRepository RoadMapRepository { get; }
+	public IEventRepository EventRepository { get; }
+	public IEventParticipantRepository EventParticipantRepository { get; }
 }

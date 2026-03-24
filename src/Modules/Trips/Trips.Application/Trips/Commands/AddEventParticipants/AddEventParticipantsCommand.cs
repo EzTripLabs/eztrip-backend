@@ -1,0 +1,9 @@
+using Trips.Application.Abstractions;
+
+namespace Trips.Application.Trips.Commands.AddEventParticipants;
+
+public record AddEventParticipantsCommand(
+	Guid TripId,
+	Guid EventId,
+	List<Guid> UserIds
+) : ICommand<Result<Guid>>;

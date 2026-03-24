@@ -5,12 +5,14 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Trips.Commands.AddRoadMapItem;
-using Trips.Application.Trips.Commands.CreateRoadMap;
+using Trips.Application.Trips.Commands.AddEvent;
+using Trips.Application.Trips.Commands.AddEventParticipants;
+using Trips.Application.Trips.Commands.GenerateEvents;
 using Trips.Application.Trips.Commands.CreateTrip;
-using Trips.Application.Trips.Commands.DeleteRoadMapItem;
-using Trips.Application.Trips.Commands.UpdateRoadMapItem;
-using Trips.Application.Trips.Queries.GetRoadMapByTripId;
+using Trips.Application.Trips.Commands.DeleteEvent;
+using Trips.Application.Trips.Commands.RemoveEventParticipant;
+using Trips.Application.Trips.Commands.UpdateEvent;
+using Trips.Application.Trips.Queries.GetEventsByTripId;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Application.Trips.Queries.GetTrips;
 using Trips.Domain.Aggregates.Trip;
@@ -79,46 +81,47 @@ public class TripsController : ControllerBase
 		return Ok(new CreateTripResponse(result.Data));
 	}
 
-	[HttpPost("{tripId:guid}/roadmap")]
+	[HttpPost("{tripId:guid}/events/generate")]
 	[ParticipantPermission]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(CreateRoadMapResponse))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GenerateEventsResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	public async Task<IActionResult> CreateRoadMap([FromRoute] Guid tripId)
+	public async Task<IActionResult> GenerateEvents([FromRoute] Guid tripId)
 	{
 		var userId = User.GetId();
-		var command = new CreateRoadMapCommand(tripId, userId);
+		var command = new GenerateEventsCommand(tripId, userId);
 		var result = await mediator.Send(command);
 
 		if (!result.IsSuccess)
 			return BadRequest(ErrorResponse.FromResult(result));
 
-		return Ok(new CreateRoadMapResponse(result.Data));
+		return Ok(new GenerateEventsResponse(result.Data));
 	}
 
-	[HttpGet("{tripId:guid}/roadmap")]
+	[HttpGet("{tripId:guid}/events")]
 	[ParticipantPermission]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetRoadMapResponse))]
-	public async Task<IActionResult> GetRoadMap([FromRoute] Guid tripId)
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetEventsResponse))]
+	public async Task<IActionResult> GetEvents([FromRoute] Guid tripId)
 	{
-		var query = new GetRoadMapByTripIdQuery(tripId);
+		var query = new GetEventsByTripIdQuery(tripId);
 		var result = await mediator.Send(query);
 
-		return Ok(new GetRoadMapResponse(result));
+		return Ok(new GetEventsResponse(result));
 	}
 
-	[HttpPost("{tripId:guid}/roadmap/items")]
+	[HttpPost("{tripId:guid}/events")]
 	[ParticipantPermission]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddRoadMapItemResponse))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddEventResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	public async Task<IActionResult> AddRoadMapItem([FromRoute] Guid tripId, [FromBody] AddRoadMapItemRequest request)
+	public async Task<IActionResult> AddEvent([FromRoute] Guid tripId, [FromBody] AddEventRequest request)
 	{
-		var command = new AddRoadMapItemCommand(
+		var command = new AddEventCommand(
 			tripId,
 			request.Date,
 			request.Name,
 			request.Address,
 			request.Description,
-			request.AvgCost
+			request.AvgCost,
+			request.ParticipantIds
 		);
 
 		var result = await mediator.Send(command);
@@ -126,19 +129,19 @@ public class TripsController : ControllerBase
 		if (!result.IsSuccess)
 			return BadRequest(ErrorResponse.FromResult(result));
 
-		return Ok(new AddRoadMapItemResponse(result.Data));
+		return Ok(new AddEventResponse(result.Data));
 	}
 
-	[HttpPut("{tripId:guid}/roadmap/items/{itemId:guid}")]
+	[HttpPut("{tripId:guid}/events/{itemId:guid}")]
 	[ParticipantPermission]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddRoadMapItemResponse))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddEventResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	public async Task<IActionResult> UpdateRoadMapItem(
+	public async Task<IActionResult> UpdateEvent(
 		[FromRoute] Guid tripId,
 		[FromRoute] Guid itemId,
-		[FromBody] UpdateRoadMapItemRequest request)
+		[FromBody] UpdateEventRequest request)
 	{
-		var command = new UpdateRoadMapItemCommand(
+		var command = new UpdateEventCommand(
 			tripId,
 			itemId,
 			request.Date,
@@ -153,18 +156,56 @@ public class TripsController : ControllerBase
 		if (!result.IsSuccess)
 			return BadRequest(ErrorResponse.FromResult(result));
 
-		return Ok(new AddRoadMapItemResponse(result.Data));
+		return Ok(new AddEventResponse(result.Data));
 	}
 
-	[HttpDelete("{tripId:guid}/roadmap/items/{itemId:guid}")]
+	[HttpDelete("{tripId:guid}/events/{itemId:guid}")]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status204NoContent)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	public async Task<IActionResult> DeleteRoadMapItem(
+	public async Task<IActionResult> DeleteEvent(
 		[FromRoute] Guid tripId,
 		[FromRoute] Guid itemId)
 	{
-		var command = new DeleteRoadMapItemCommand(tripId, itemId);
+		var command = new DeleteEventCommand(tripId, itemId);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return NoContent();
+	}
+
+	[HttpPost("{tripId:guid}/events/{eventId:guid}/participants")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	public async Task<IActionResult> AddEventParticipants(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId,
+		[FromBody] AddEventParticipantsRequest request)
+	{
+		var command = new AddEventParticipantsCommand(tripId, eventId, request.UserIds);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpDelete("{tripId:guid}/events/{eventId:guid}/participants/{userId:guid}")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status204NoContent)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	public async Task<IActionResult> RemoveEventParticipant(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId,
+		[FromRoute] Guid userId)
+	{
+		var command = new RemoveEventParticipantCommand(tripId, eventId, userId);
 
 		var result = await mediator.Send(command);
 
