@@ -68,7 +68,7 @@ jobs:
         run: |
           cat <<EOF > Dockerrun.aws.json
           {
-            "AWSEBDockerrunVersion": 1,
+            "AWSEBDockerrunVersion": "1",
             "Image": {
               "Name": "${{ env.IMAGE_URI }}",
               "Update": "true"
