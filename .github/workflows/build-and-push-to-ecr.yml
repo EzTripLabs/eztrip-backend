@@ -39,6 +39,7 @@ jobs:
           tags: |
             type=sha
             type=ref,event=branch
+            type=raw,value={{date 'YYYY-MM-DDTHH-mm-ss[Z]'}}
             type=raw,value=latest
 
       # 🐳 Build + Push
