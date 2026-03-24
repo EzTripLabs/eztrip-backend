@@ -65,4 +65,5 @@ public class UnitOfWork : IUnitOfWork
 
 	public IEventRepository EventRepository => new EventRepository(connection, transaction);
 	public IEventParticipantRepository EventParticipantRepository => new EventParticipantRepository(connection, transaction);
+	public IPackingListRepository PackingListRepository => new PackingListRepository(connection, transaction);
 }
