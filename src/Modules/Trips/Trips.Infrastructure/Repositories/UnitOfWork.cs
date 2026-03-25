@@ -60,7 +60,7 @@ public class UnitOfWork : IUnitOfWork
 	public IInvitationLinkRepository InvitationLinkRepository => new InvitationLinkRepository(connection, transaction);
 	public IAccessRequestRepository AccessRequestRepository => new AccessRequestRepository(connection, transaction);
 	public INotificationRepository NotificationRepository => new NotificationRepository(connection, transaction);
-
+	public IExpenseRepository ExpenseRepository => new ExpenseRepository(connection, transaction);
 	public IStorageRepository StorageRepository => new StorageRepository(s3Client, storageConfig);
 
 	public IEventRepository EventRepository => new EventRepository(connection, transaction);
