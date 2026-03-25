@@ -1,0 +1,96 @@
+name: Build, Push and Deploy to EBS
+
+on:
+  workflow_dispatch:
+
+env:
+  ECR_REPOSITORY: eztrip/backend
+  EB_APPLICATION_NAME: eztrip-backend
+  EB_ENVIRONMENT_NAME: eztrip-backend-dev
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+
+    permissions:
+      contents: read
+
+    steps:
+      # 📥 Checkout
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # 🔐 AWS
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ secrets.AWS_REGION }}
+
+      # 🔑 Login ECR
+      - name: Login to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      # 🏷️ Metadata (reutilizando seu padrão)
+      - name: Extract metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.login-ecr.outputs.registry }}/${{ env.ECR_REPOSITORY }}
+          tags: |
+            type=sha
+            type=ref,event=branch
+            type=raw,value={{date 'YYYY-MM-DDTHH-mm-ss[Z]'}}
+            type=raw,value=latest
+
+      # 🐳 Build + Push
+      - name: Build and push Docker image
+        uses: docker/build-push-action@v5
+        id: build
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      # 🎯 PEGAR UMA TAG CANÔNICA (IMPORTANTE)
+      - name: Define image tag
+        id: image
+        run: |
+          IMAGE_URI=$(echo "${{ steps.meta.outputs.tags }}" | head -n 1)
+          echo "IMAGE_URI=$IMAGE_URI" >> $GITHUB_ENV
+
+      # 📦 Dockerrun.aws.json
+      - name: Create Dockerrun.aws.json
+        run: |
+          cat <<EOF > Dockerrun.aws.json
+          {
+            "AWSEBDockerrunVersion": "1",
+            "Image": {
+              "Name": "${{ env.IMAGE_URI }}",
+              "Update": "true"
+            },
+            "Ports": [
+              {
+                "ContainerPort": 5000
+              }
+            ]
+          }
+          EOF
+
+      # 📦 ZIP
+      - name: Package application
+        run: zip deploy.zip Dockerrun.aws.json
+
+      # 🚀 Deploy no Beanstalk
+      - name: Deploy to Elastic Beanstalk
+        uses: aws-actions/aws-elasticbeanstalk-deploy@v1.0.0
+        with:
+          aws-region: ${{ secrets.AWS_REGION }}
+          application-name: ${{ env.EB_APPLICATION_NAME }}
+          environment-name: ${{ env.EB_ENVIRONMENT_NAME }}
+          version-label: ${{ github.run_id }}-${{ github.sha }}
+          deployment-package-path: deploy.zip
