@@ -11,6 +11,7 @@ services:
       - 5432:5432
     volumes:
       - pgdata:/var/lib/postgresql
+    restart: unless-stopped
 
   minio:
     image: minio/minio:RELEASE.2025-09-07T16-13-09Z
@@ -26,13 +27,33 @@ services:
       MINIO_SERVER_URL: http://localhost:9000
     volumes:
       - minio_data:/data
+    restart: unless-stopped
 
   valkey:
     image: valkey/valkey:latest
     ports:
       - "6379:6379"
     command: ["valkey-server", "--requirepass", "password-eztrip-labs"]
-    restart: always
+    restart: unless-stopped
+
+  aspire-dashboard:
+    image: mcr.microsoft.com/dotnet/nightly/aspire-dashboard:latest
+    networks:
+      - backend
+    ports:
+      - "18888:18888" # Dashboard
+      - "18889:18889" # OTLP/gRPC
+      - "18890:18890" # OTLP/HTTP
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27
+    networks:
+      - backend
+    ports:
+      - "1025:1025" # SMTP
+      - "8025:8025" # Web UI
+    restart: unless-stopped
 
   api:
     image: eztrip-api:latest
@@ -60,16 +81,15 @@ services:
       Storage__ForcePathStyle: true
       Storage__Secure: false
 
+      Smtp__Host: mailpit
+      Smtp__Port: 1025
+      Smtp__UseSsl: false
+      Smtp__FromEmail: no-reply@eztrip.local
+      Smtp__FromName: EzTrip
+
       OpenTelemetry__OtelExporterOtlpEndpoint: http://aspire-dashboard:18889
-  
-  aspire-dashboard:
-    image: mcr.microsoft.com/dotnet/nightly/aspire-dashboard:latest
-    networks:
-      - backend
-    ports:
-      - "18888:18888" # Dashboard
-      - "18889:18889" # OTLP/gRPC
-      - "18890:18890" # OTLP/HTTP
+
+    restart: unless-stopped
 
 networks:
   backend:

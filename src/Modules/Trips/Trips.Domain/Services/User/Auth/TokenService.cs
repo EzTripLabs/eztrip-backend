@@ -2,23 +2,22 @@
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using Trips.Domain.Entities.User;
+using Shared.Kernel.Settings;
 using Trips.Domain.Entities.User.Account;
 
-namespace Trips.Application.Auth.Services;
+namespace Trips.Domain.Services.User.Auth;
 
 public class TokenService
 {
 	private readonly JwtSettings jwtSettings;
 
-	public TokenService(IOptions<JwtSettings> jwtSettings)
+	public TokenService(AppSettings appSettings)
 	{
-		this.jwtSettings = jwtSettings.Value;
+		jwtSettings = appSettings.JwtSettings;
 	}
 
-	public string GenerateAccessToken(User user, Account account)
+	public string GenerateAccessToken(Entities.User.User user, Account account)
 	{
 		var claims = new[]
 		{
@@ -29,7 +28,7 @@ public class TokenService
 
 		var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwtSettings.SecretKey));
 		var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
-		var expires = DateTime.Now.AddMinutes(int.Parse(jwtSettings.AccessTokenExpirationMinutes));
+		var expires = DateTime.UtcNow.AddMinutes(int.Parse(jwtSettings.AccessTokenExpirationMinutes));
 
 		var token = new JwtSecurityToken(
 			issuer: jwtSettings.Issuer,
@@ -44,21 +43,29 @@ public class TokenService
 
 	public (string token, DateTime expiresAt) GenerateRefreshToken()
 	{
+		var lifetime = TimeSpan.FromDays(int.Parse(jwtSettings.RefreshTokenExpirationDays));
+
+		return GenerateOpaqueToken(lifetime);
+	}
+
+	public (string token, DateTime expiresAt) GenerateActionToken(TimeSpan lifetime)
+	{
+		return GenerateOpaqueToken(lifetime);
+	}
+
+	public string ComputeSha256Hash(string value)
+	{
+		var bytes = Encoding.UTF8.GetBytes(value);
+		var hash = SHA256.HashData(bytes);
+		return Convert.ToHexString(hash);
+	}
+
+	private static (string token, DateTime expiresAt) GenerateOpaqueToken(TimeSpan lifetime)
+	{
 		var randomBytes = RandomNumberGenerator.GetBytes(64);
 		var token = Convert.ToBase64String(randomBytes);
-		var expiresAt = DateTime.UtcNow.AddDays(int.Parse(jwtSettings.RefreshTokenExpirationDays));
+		var expiresAt = DateTime.UtcNow.Add(lifetime);
 
 		return (token, expiresAt);
 	}
-}
-
-public class JwtSettings
-{
-	public string Issuer { get; set; }
-	public string Audience { get; set; }
-	public string SecretKey { get; set; }
-	public string AccessTokenExpirationMinutes { get; set; }
-	public string RefreshTokenExpirationDays { get; set; }
-
-	public JwtSettings() { }
 }
