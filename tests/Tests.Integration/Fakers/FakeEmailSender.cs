@@ -1,6 +1,6 @@
 using Shared.Kernel.Contracts.Email;
 
-namespace Tests.Integration.Abstractions;
+namespace Tests.Integration.Fakers;
 
 public class FakeEmailSender : IEmailSender
 {
