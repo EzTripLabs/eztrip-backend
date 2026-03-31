@@ -188,6 +188,8 @@ public static class ServiceCollectionExtensions
 			{
 				tracing
 					.AddAspNetCoreInstrumentation()
+					.AddHttpClientInstrumentation()
+					.AddAWSInstrumentation()
 					.AddNpgsql();
 
 				tracing.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
@@ -195,8 +197,10 @@ public static class ServiceCollectionExtensions
 			.WithMetrics(metrics =>
 			{
 				metrics
-				.AddAspNetCoreInstrumentation()
-				.AddNpgsqlInstrumentation();
+					.AddAspNetCoreInstrumentation()
+					.AddHttpClientInstrumentation()
+					.AddAWSInstrumentation()
+					.AddNpgsqlInstrumentation();
 
 				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
 			});
