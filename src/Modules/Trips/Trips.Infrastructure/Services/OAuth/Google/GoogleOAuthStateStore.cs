@@ -56,8 +56,11 @@ public class GoogleOAuthStateStore : IOAuthStateStore
 
 	private static string CreateBase64UrlValue() => Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
 
-	private static string Base64UrlEncode(byte[] value)
-		=> UrlEncoder.Create().Encode(
-			Convert.ToBase64String(value)
-		);
+	private static string Base64UrlEncode(byte[] input)
+	{
+		return Convert.ToBase64String(input)
+			.Replace("+", "-")
+			.Replace("/", "_")
+			.Replace("=", "");
+	}
 }
