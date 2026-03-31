@@ -56,10 +56,10 @@ public class AuthGoogleController : ControllerBase
 
 		if (!string.IsNullOrWhiteSpace(state))
 		{
-			oauthState = await googleOAuthStateStore.GetAsync(state).ConfigureAwait(false);
+			oauthState = await googleOAuthStateStore.GetAsync(state);
 
 			if (oauthState is not null)
-				await googleOAuthStateStore.RemoveAsync(state).ConfigureAwait(false);
+				await googleOAuthStateStore.RemoveAsync(state);
 		}
 
 		if (!string.IsNullOrWhiteSpace(error))
@@ -81,8 +81,7 @@ public class AuthGoogleController : ControllerBase
 			));
 
 		var googleResult = await googleOAuthService
-			.ExchangeCodeAsync(code, oauthState, cancellationToken)
-			.ConfigureAwait(false);
+			.ExchangeCodeAsync(code, oauthState, cancellationToken);
 
 		if (!googleResult.IsSuccess)
 			return Redirect(BuildGoogleFrontendCallbackUrl(
@@ -100,7 +99,7 @@ public class AuthGoogleController : ControllerBase
 				language
 			),
 			cancellationToken
-		).ConfigureAwait(false);
+		);
 
 		if (!loginResult.IsSuccess)
 			return Redirect(BuildGoogleFrontendCallbackUrl(

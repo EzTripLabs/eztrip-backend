@@ -1,6 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Newtonsoft.Json.Linq;
+using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User.Account;
 using Trips.Domain.Repositories;

@@ -1,4 +1,5 @@
-﻿using Trips.Application.Abstractions;
+﻿using Shared.Kernel.Abstractions;
+using Trips.Application.Abstractions;
 using Trips.Domain.ValueObjects;
 
 namespace Trips.Application.Trips.Commands.CreateTrip;

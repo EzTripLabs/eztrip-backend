@@ -1,6 +1,7 @@
 ﻿using System.Collections.Generic;
 using MediatR;
 using Microsoft.Extensions.Logging;
+using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip;
 using Trips.Domain.Entities.Trip.Participant;

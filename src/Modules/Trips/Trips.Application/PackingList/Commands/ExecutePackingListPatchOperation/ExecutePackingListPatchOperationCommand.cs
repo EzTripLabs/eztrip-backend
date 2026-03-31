@@ -1,4 +1,5 @@
 ﻿using System.Text.Json;
+using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Services.Trip.Packing.Patch.Operations;
 

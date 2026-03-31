@@ -124,6 +124,7 @@ public class GoogleOAuthService : IOAuthService
 			return "Google account email is not verified.";
 
 		var jwt = new JwtSecurityTokenHandler().ReadJwtToken(idToken);
+
 		var name = jwt.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Name)?.Value
 			?? tokenInfo.email
 			?? "Google User";

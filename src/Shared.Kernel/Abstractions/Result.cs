@@ -1,4 +1,4 @@
-﻿namespace Trips.Application.Abstractions;
+﻿namespace Shared.Kernel.Abstractions;
 
 public class Result
 {

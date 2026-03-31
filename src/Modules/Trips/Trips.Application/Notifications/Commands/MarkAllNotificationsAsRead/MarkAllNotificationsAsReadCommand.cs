@@ -1,4 +1,5 @@
-﻿using Trips.Application.Abstractions;
+﻿using Shared.Kernel.Abstractions;
+using Trips.Application.Abstractions;
 
 namespace Trips.Application.Notifications.Commands.MarkAllNotificationsAsRead;
 

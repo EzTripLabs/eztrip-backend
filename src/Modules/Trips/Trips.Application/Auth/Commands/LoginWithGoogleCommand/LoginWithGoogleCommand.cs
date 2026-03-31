@@ -1,3 +1,4 @@
+using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User;
 
