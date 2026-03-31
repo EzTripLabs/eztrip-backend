@@ -83,7 +83,7 @@ public class AuthGoogleController : ControllerBase
 		var googleResult = await googleOAuthService
 			.ExchangeCodeAsync(code, oauthState, cancellationToken);
 
-		if (!googleResult.IsSuccess)
+		if (!googleResult.IsSuccess || googleResult.Data is null)
 			return Redirect(BuildGoogleFrontendCallbackUrl(
 				oauthState.RedirectTo,
 				googleResult.Errors?.FirstOrDefault()?.Message ?? "Unable to authenticate with Google."
