@@ -12,6 +12,7 @@ public interface IUnitOfWork
 	public IAccountRepository AccountRepository { get; }
 	public IAccountSessionRepository AccountSessionRepository { get; }
 	public IAccountActionTokenRepository AccountActionTokenRepository { get; }
+	public IExternalIdentityRepository ExternalIdentityRepository { get; }
 	public ITripRepository TripRepository { get; }
 	public IParticipantRepository ParticipantRepository { get; }
 	public IExpenseRepository ExpenseRepository { get; }

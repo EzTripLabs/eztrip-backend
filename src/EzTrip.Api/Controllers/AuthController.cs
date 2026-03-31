@@ -172,7 +172,7 @@ public class AuthController : ControllerBase
 		return Ok();
 	}
 
-	private CookieOptions BuildRefreshTokenCookieOptions()
+	private static CookieOptions BuildRefreshTokenCookieOptions()
 	{
 		bool isProd = Environment.GetEnvironmentVariable("ASPNETCORE_ENVIRONMENT") == "Production";
 

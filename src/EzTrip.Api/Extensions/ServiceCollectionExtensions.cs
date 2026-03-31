@@ -15,17 +15,19 @@ using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
+using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Settings;
 using StackExchange.Redis;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Media;
 using Trips.Domain.Services.Trip.Invitations;
-using Trips.Infrastructure.Repositories;
-using Trips.Infrastructure.Storage;
 using Trips.Domain.Services.User.Auth;
-using Shared.Kernel.Settings;
+using Trips.Domain.Services.User.Auth.External;
 using Trips.Infrastructure.Email;
-using Shared.Kernel.Contracts.Email;
+using Trips.Infrastructure.Repositories;
+using Trips.Infrastructure.Services.OAuth.Google;
+using Trips.Infrastructure.Storage;
 
 namespace EzTrip.Api.Extensions;
 
@@ -215,6 +217,7 @@ public static class ServiceCollectionExtensions
 			{
 				JwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings(),
 				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
+				GoogleOAuthSettings = config.GetSection("GoogleOAuth").Get<GoogleOAuthSettings>() ?? new GoogleOAuthSettings(),
 				SmtpSettings = config.GetSection("SmtpSettings").Get<SmtpSettings>() ?? new SmtpSettings(),
 			}
 		);
@@ -224,6 +227,8 @@ public static class ServiceCollectionExtensions
 		services.AddScoped<AccountSessionService>();
 		services.AddScoped<AuthEmailMessageFactory>();
 		services.AddScoped<IEmailSender, MailKitEmailSender>();
+		services.AddScoped<IOAuthStateStore, GoogleOAuthStateStore>();
+		services.AddHttpClient<IOAuthService, GoogleOAuthService>();
 
 		services.Configure<StorageConfig>(config.GetSection("Storage"));
 

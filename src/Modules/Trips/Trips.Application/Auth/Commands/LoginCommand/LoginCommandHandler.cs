@@ -38,7 +38,10 @@ public sealed class LoginCommandHandler : CommandHandler<LoginCommand, LoginComm
 		if (!account.IsEmailVerified())
 			return "Email not verified.";
 
-		var isValid = PasswordHasher.Verify(request.Password, account.PasswordHash);
+		if (!account.HasLocalPassword())
+			return "This account uses Google sign-in. Please continue with Google.";
+
+		var isValid = PasswordHasher.Verify(request.Password, account.PasswordHash!);
 
 		if (!isValid)
 			return "Invalid credentials.";
