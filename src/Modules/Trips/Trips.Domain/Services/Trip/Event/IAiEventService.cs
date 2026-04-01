@@ -17,5 +17,5 @@ public record AiEventSuggestion(
 	string Name,
 	string? Address,
 	string? Description,
-	string? AvgCost
+	string? LocationDetails
 );

@@ -55,7 +55,8 @@ public class GenerateEventsCommandHandler : CommandHandler<GenerateEventsCommand
 						s.Name,
 						s.Address,
 						s.Description,
-						s.AvgCost
+						createdBy: request.RequestedBy,
+						locationDetails: s.LocationDetails
 					));
 
 					await unitOfWorkTx.EventRepository.BulkInsert(events);

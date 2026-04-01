@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
@@ -24,15 +25,23 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 		if (ev is null)
 			return "Event not found";
 
-		if (request.Date.Date < trip.StartAt.Date || request.Date.Date > trip.EndAt.Date)
-			return "The item date must be between the trip start and end dates";
+		if (request.StartAt.Date < trip.StartAt.Date || request.StartAt.Date > trip.EndAt.Date)
+			return "The event date must be between the trip start and end dates";
+
+		if (request.EndAt.HasValue && request.EndAt.Value < request.StartAt)
+			return "The event end time must be after the start time";
+
+		var locationDetails = request.AvgCost is not null
+			? JsonSerializer.Serialize(new { avg_cost = request.AvgCost })
+			: null;
 
 		ev.Update(
-			request.Date,
+			request.StartAt,
 			request.Name,
 			request.Address,
 			request.Description,
-			request.AvgCost
+			request.EndAt,
+			locationDetails
 		);
 
 		await UnitOfWork.EventRepository.Update(ev);

@@ -5,7 +5,8 @@ namespace Trips.Application.Trips.Commands.UpdateEvent;
 public record UpdateEventCommand(
 	Guid TripId,
 	Guid ItemId,
-	DateTime Date,
+	DateTime StartAt,
+	DateTime? EndAt,
 	string Name,
 	string? Address,
 	string? Description,

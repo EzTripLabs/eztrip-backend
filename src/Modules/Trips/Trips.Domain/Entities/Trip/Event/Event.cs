@@ -6,11 +6,13 @@ public class Event : Entity
 {
 	public Guid Id { get; private set; }
 	public Guid TripId { get; private set; }
-	public DateTime Date { get; private set; }
+	public DateTime StartAt { get; private set; }
+	public DateTime? EndAt { get; private set; }
 	public string Name { get; private set; }
 	public string? Address { get; private set; }
 	public string? Description { get; private set; }
-	public string? AvgCost { get; private set; }
+	public Guid? CreatedBy { get; private set; }
+	public string? LocationDetails { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
 
@@ -19,61 +21,71 @@ public class Event : Entity
 	public Event(
 		Guid id,
 		Guid tripId,
-		DateTime date,
+		DateTime startAt,
+		DateTime? endAt,
 		string name,
 		string? address,
 		string? description,
-		string? avgCost,
+		Guid? createdBy,
+		string? locationDetails,
 		DateTime createdAt,
 		DateTime updatedAt
 	)
 	{
 		Id = id;
 		TripId = tripId;
-		Date = date;
+		StartAt = startAt;
+		EndAt = endAt;
 		Name = name;
 		Address = address;
 		Description = description;
-		AvgCost = avgCost;
+		CreatedBy = createdBy;
+		LocationDetails = locationDetails;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
 	}
 
 	public static Event Create(
 		Guid tripId,
-		DateTime date,
+		DateTime startAt,
 		string name,
 		string? address = null,
 		string? description = null,
-		string? avgCost = null
+		DateTime? endAt = null,
+		Guid? createdBy = null,
+		string? locationDetails = null
 	)
 	{
 		return new Event()
 		{
 			Id = Guid.CreateVersion7(),
 			TripId = tripId,
-			Date = date,
+			StartAt = startAt,
+			EndAt = endAt,
 			Name = name,
 			Address = address,
 			Description = description,
-			AvgCost = avgCost,
+			CreatedBy = createdBy,
+			LocationDetails = locationDetails,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
 		};
 	}
 
 	public void Update(
-		DateTime date,
+		DateTime startAt,
 		string name,
 		string? address,
 		string? description,
-		string? avgCost)
+		DateTime? endAt,
+		string? locationDetails)
 	{
-		Date = date;
+		StartAt = startAt;
+		EndAt = endAt;
 		Name = name;
 		Address = address;
 		Description = description;
-		AvgCost = avgCost;
+		LocationDetails = locationDetails;
 		UpdatedAt = DateTime.UtcNow;
 	}
 }

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
@@ -21,8 +22,11 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 		if (trip is null)
 			return "Trip not found";
 
-		if (request.Date.Date < trip.StartAt.Date || request.Date.Date > trip.EndAt.Date)
-			return "The item date must be between the trip start and end dates";
+		if (request.StartAt.Date < trip.StartAt.Date || request.StartAt.Date > trip.EndAt.Date)
+			return "The event date must be between the trip start and end dates";
+
+		if (request.EndAt.HasValue && request.EndAt.Value < request.StartAt)
+			return "The event end time must be after the start time";
 
 		if (request.ParticipantIds is { Count: > 0 })
 		{
@@ -34,13 +38,19 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 			}
 		}
 
+		var locationDetails = request.AvgCost is not null
+			? JsonSerializer.Serialize(new { avg_cost = request.AvgCost })
+			: null;
+
 		var ev = Event.Create(
 			request.TripId,
-			request.Date,
+			request.StartAt,
 			request.Name,
 			request.Address,
 			request.Description,
-			request.AvgCost
+			request.EndAt,
+			request.CreatedBy,
+			locationDetails
 		);
 
 		await UnitOfWork.EventRepository.Insert(ev);

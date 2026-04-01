@@ -114,13 +114,16 @@ public class TripsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	public async Task<IActionResult> AddEvent([FromRoute] Guid tripId, [FromBody] AddEventRequest request)
 	{
+		var userId = User.GetId();
 		var command = new AddEventCommand(
 			tripId,
-			request.Date,
+			request.StartAt,
+			request.EndAt,
 			request.Name,
 			request.Address,
 			request.Description,
 			request.AvgCost,
+			userId,
 			request.ParticipantIds
 		);
 
@@ -144,7 +147,8 @@ public class TripsController : ControllerBase
 		var command = new UpdateEventCommand(
 			tripId,
 			itemId,
-			request.Date,
+			request.StartAt,
+			request.EndAt,
 			request.Name,
 			request.Address,
 			request.Description,

@@ -18,8 +18,8 @@ public class EventRepository : IEventRepository
 	}
 
 	private const string InsertSql = @"
-		INSERT INTO events (id, trip_id, date, name, address, description, avg_cost, created_at, updated_at)
-		VALUES (@id, @trip_id, @date, @name, @address, @description, @avg_cost, @created_at, @updated_at)
+		INSERT INTO events (id, trip_id, start_at, end_at, name, address, description, created_by, location_details, created_at, updated_at)
+		VALUES (@id, @trip_id, @start_at, @end_at, @name, @address, @description, @created_by, @location_details::jsonb, @created_at, @updated_at)
 	";
 
 	public async Task Insert(Event ev)
@@ -34,10 +34,10 @@ public class EventRepository : IEventRepository
 		if (daos.Count == 0) return;
 
 		var values = string.Join(", ", daos.Select((_, i) =>
-			$"(@id{i}, @trip_id{i}, @date{i}, @name{i}, @address{i}, @description{i}, @avg_cost{i}, @created_at{i}, @updated_at{i})"));
+			$"(@id{i}, @trip_id{i}, @start_at{i}, @end_at{i}, @name{i}, @address{i}, @description{i}, @created_by{i}, @location_details{i}::jsonb, @created_at{i}, @updated_at{i})"));
 
 		var sql = $@"
-			INSERT INTO events (id, trip_id, date, name, address, description, avg_cost, created_at, updated_at)
+			INSERT INTO events (id, trip_id, start_at, end_at, name, address, description, created_by, location_details, created_at, updated_at)
 			VALUES {values}";
 
 		var parameters = new DynamicParameters();
@@ -45,11 +45,13 @@ public class EventRepository : IEventRepository
 		{
 			parameters.Add($"id{i}", daos[i].id);
 			parameters.Add($"trip_id{i}", daos[i].trip_id);
-			parameters.Add($"date{i}", daos[i].date);
+			parameters.Add($"start_at{i}", daos[i].start_at);
+			parameters.Add($"end_at{i}", daos[i].end_at);
 			parameters.Add($"name{i}", daos[i].name);
 			parameters.Add($"address{i}", daos[i].address);
 			parameters.Add($"description{i}", daos[i].description);
-			parameters.Add($"avg_cost{i}", daos[i].avg_cost);
+			parameters.Add($"created_by{i}", daos[i].created_by);
+			parameters.Add($"location_details{i}", daos[i].location_details);
 			parameters.Add($"created_at{i}", daos[i].created_at);
 			parameters.Add($"updated_at{i}", daos[i].updated_at);
 		}
@@ -69,7 +71,7 @@ public class EventRepository : IEventRepository
 		var sql = @"
 			SELECT * FROM events
 			WHERE trip_id = @tripId
-			ORDER BY date
+			ORDER BY start_at
 		";
 		var result = await connection.QueryAsync<EventDao>(sql, param: new { tripId }, transaction).ConfigureAwait(false);
 		return result.Select(dao => dao.Export());
@@ -77,8 +79,8 @@ public class EventRepository : IEventRepository
 
 	private const string UpdateSql = @"
 		UPDATE events
-		SET date = @date, name = @name, address = @address,
-			description = @description, avg_cost = @avg_cost, updated_at = @updated_at
+		SET start_at = @start_at, end_at = @end_at, name = @name, address = @address,
+			description = @description, location_details = @location_details::jsonb, updated_at = @updated_at
 		WHERE id = @id
 	";
 
@@ -107,11 +109,13 @@ public class EventDao
 	[ExplicitKey]
 	public Guid id { get; set; }
 	public Guid trip_id { get; set; }
-	public DateTime date { get; set; }
+	public DateTime start_at { get; set; }
+	public DateTime? end_at { get; set; }
 	public string name { get; set; }
 	public string? address { get; set; }
 	public string? description { get; set; }
-	public string? avg_cost { get; set; }
+	public Guid? created_by { get; set; }
+	public string? location_details { get; set; }
 	public DateTime created_at { get; set; }
 	public DateTime updated_at { get; set; }
 
@@ -121,11 +125,13 @@ public class EventDao
 	{
 		id = entity.Id,
 		trip_id = entity.TripId,
-		date = entity.Date,
+		start_at = entity.StartAt,
+		end_at = entity.EndAt,
 		name = entity.Name,
 		address = entity.Address,
 		description = entity.Description,
-		avg_cost = entity.AvgCost,
+		created_by = entity.CreatedBy,
+		location_details = entity.LocationDetails,
 		created_at = entity.CreatedAt,
 		updated_at = entity.UpdatedAt,
 	};
@@ -133,11 +139,13 @@ public class EventDao
 	public Event Export() => new(
 		id,
 		trip_id,
-		date,
+		start_at,
+		end_at,
 		name,
 		address,
 		description,
-		avg_cost,
+		created_by,
+		location_details,
 		created_at,
 		updated_at
 	);

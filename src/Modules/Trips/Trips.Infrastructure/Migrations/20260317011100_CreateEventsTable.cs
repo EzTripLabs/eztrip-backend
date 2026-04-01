@@ -8,11 +8,13 @@ public class CreateEventsTable : Migration
 		Create.Table("events")
 			.WithColumn("id").AsGuid().PrimaryKey()
 			.WithColumn("trip_id").AsGuid().NotNullable()
-			.WithColumn("date").AsDateTime().NotNullable()
+			.WithColumn("start_at").AsDateTime().NotNullable()
+			.WithColumn("end_at").AsDateTime().Nullable()
 			.WithColumn("name").AsString().NotNullable()
 			.WithColumn("address").AsString().Nullable()
 			.WithColumn("description").AsCustom("TEXT").Nullable()
-			.WithColumn("avg_cost").AsString().Nullable()
+			.WithColumn("created_by").AsGuid().Nullable()
+			.WithColumn("location_details").AsCustom("JSONB").Nullable()
 			.WithColumn("created_at").AsDateTime().NotNullable()
 			.WithColumn("updated_at").AsDateTime().NotNullable();
 

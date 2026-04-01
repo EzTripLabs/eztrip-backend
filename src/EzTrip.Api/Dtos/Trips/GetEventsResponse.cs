@@ -15,21 +15,25 @@ public class GetEventsResponse
 public class EventItemResponse
 {
 	public Guid Id { get; }
-	public DateTime Date { get; }
+	public DateTime StartAt { get; }
+	public DateTime? EndAt { get; }
 	public string Name { get; }
 	public string? Address { get; }
 	public string? Description { get; }
-	public string? AvgCost { get; }
+	public Guid? CreatedBy { get; }
+	public string? LocationDetails { get; }
 	public IEnumerable<Guid> ParticipantIds { get; }
 
 	public EventItemResponse(EventWithParticipants ewp)
 	{
 		Id = ewp.Event.Id;
-		Date = ewp.Event.Date;
+		StartAt = ewp.Event.StartAt;
+		EndAt = ewp.Event.EndAt;
 		Name = ewp.Event.Name;
 		Address = ewp.Event.Address;
 		Description = ewp.Event.Description;
-		AvgCost = ewp.Event.AvgCost;
+		CreatedBy = ewp.Event.CreatedBy;
+		LocationDetails = ewp.Event.LocationDetails;
 		ParticipantIds = ewp.ParticipantIds;
 	}
 }

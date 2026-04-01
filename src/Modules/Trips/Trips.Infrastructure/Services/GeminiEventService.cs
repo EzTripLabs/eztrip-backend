@@ -1,5 +1,5 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Nodes;
 using Mscc.GenerativeAI;
 using Mscc.GenerativeAI.Types;
 using Trips.Domain.Services.Trip.Event;
@@ -24,7 +24,6 @@ public class GeminiEventService : IAiEventService
 		EventPromptContext context,
 		CancellationToken cancellationToken)
 	{
-
 		var prompt = $$"""
 			Você é um Agente de recomendação de lugares para turistas que vão para *{{context.Destination}}*,
 			os participantes dessa viagem tem as seguintes preferências: *aventura e vida noturna*.
@@ -60,6 +59,8 @@ public class GeminiEventService : IAiEventService
 		}
 	}
 
+	private static readonly HashSet<string> CoreFields = ["name", "expected_time", "address", "description"];
+
 	private static List<AiEventSuggestion> ParseResponse(string json)
 	{
 		var response = JsonSerializer.Deserialize<GeminiEventResponse>(json, JsonOptions)
@@ -71,10 +72,27 @@ public class GeminiEventService : IAiEventService
 		{
 			var date = DateTime.Parse(dayEntry.Date);
 
-			foreach (var place in dayEntry.Places)
+			foreach (var placeNode in dayEntry.Places)
 			{
-				var dateTime = date.Date.Add(TimeSpan.ParseExact(place.ExpectedTime, "hh\\:mm", null));
-				suggestions.Add(new AiEventSuggestion(dateTime, place.Name, place.Address, place.Description, place.AvgCost));
+				var name = placeNode["name"]?.GetValue<string>()
+					?? throw new JsonException("Missing 'name' in AI response");
+				var expectedTime = placeNode["expected_time"]?.GetValue<string>()
+					?? throw new JsonException("Missing 'expected_time' in AI response");
+				var address = placeNode["address"]?.GetValue<string>();
+				var description = placeNode["description"]?.GetValue<string>();
+
+				var dateTime = date.Date.Add(TimeSpan.ParseExact(expectedTime, "hh\\:mm", null));
+
+				var extras = new JsonObject();
+				foreach (var prop in placeNode.AsObject())
+				{
+					if (!CoreFields.Contains(prop.Key))
+						extras[prop.Key] = prop.Value?.DeepClone();
+				}
+
+				var locationDetails = extras.Count > 0 ? extras.ToJsonString() : null;
+
+				suggestions.Add(new AiEventSuggestion(dateTime, name, address, description, locationDetails));
 			}
 		}
 
@@ -84,11 +102,4 @@ public class GeminiEventService : IAiEventService
 
 internal record GeminiEventResponse(List<GeminiDayEntry> Data);
 
-internal record GeminiDayEntry(string Date, List<GeminiPlaceEntry> Places);
-
-internal record GeminiPlaceEntry(
-	string Name,
-	string ExpectedTime,
-	string? Address,
-	string? Description,
-	string? AvgCost);
+internal record GeminiDayEntry(string Date, List<JsonNode> Places);

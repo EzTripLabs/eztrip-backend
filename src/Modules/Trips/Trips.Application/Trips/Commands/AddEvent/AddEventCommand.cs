@@ -4,10 +4,12 @@ namespace Trips.Application.Trips.Commands.AddEvent;
 
 public record AddEventCommand(
 	Guid TripId,
-	DateTime Date,
+	DateTime StartAt,
+	DateTime? EndAt,
 	string Name,
 	string? Address,
 	string? Description,
 	string? AvgCost,
+	Guid? CreatedBy,
 	List<Guid>? ParticipantIds
 ) : ICommand<Result<Guid>>;

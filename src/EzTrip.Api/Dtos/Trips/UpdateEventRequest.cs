@@ -1,7 +1,8 @@
 namespace EzTrip.Api.Dtos.Trips;
 
 public record UpdateEventRequest(
-	DateTime Date,
+	DateTime StartAt,
+	DateTime? EndAt,
 	string Name,
 	string? Address,
 	string? Description,
