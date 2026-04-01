@@ -1,4 +1,5 @@
-﻿using MediatR;
+﻿using System.Collections.Generic;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip;
@@ -55,6 +56,10 @@ public class CreateTripCommandHandler : CommandHandler<CreateTripCommand, Guid>
 				return Result.Failure(new Error("Failed to create a trip"));
 			}
 		}
+
+		DomainEvents.AddRange(admin.GetDomainEvents());
+
+		await DispatchDomainEventsAsync(cancellationToken);
 
 		return Result<Guid>.Success(trip.Id);
 	}
