@@ -14,6 +14,7 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
 	protected readonly FakeEmailSender FakeEmailSender;
 	protected readonly FakeGoogleOAuthService FakeGoogleOAuthService;
 	protected readonly FakeGoogleOAuthStateStore FakeGoogleOAuthStateStore;
+	protected readonly FakeOAuthAvatarSyncService FakeOAuthAvatarSyncService;
 
 	protected BaseIntegrationTest(IntegrationTestWebAppFactory factory)
 	{
@@ -25,6 +26,7 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
 		FakeEmailSender = _scope.ServiceProvider.GetRequiredService<FakeEmailSender>();
 		FakeGoogleOAuthService = _scope.ServiceProvider.GetRequiredService<FakeGoogleOAuthService>();
 		FakeGoogleOAuthStateStore = _scope.ServiceProvider.GetRequiredService<FakeGoogleOAuthStateStore>();
+		FakeOAuthAvatarSyncService = _scope.ServiceProvider.GetRequiredService<FakeOAuthAvatarSyncService>();
 	}
 	public virtual async Task InitializeAsync()
 	{
@@ -33,6 +35,7 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
 		FakeEmailSender.Clear();
 		FakeGoogleOAuthService.Reset();
 		FakeGoogleOAuthStateStore.Reset();
+		FakeOAuthAvatarSyncService.Reset();
 	}
 
 	public Task DisposeAsync()

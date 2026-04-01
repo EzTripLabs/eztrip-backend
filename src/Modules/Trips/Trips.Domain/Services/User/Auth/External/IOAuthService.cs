@@ -15,5 +15,6 @@ public interface IOAuthService
 public sealed record OAuthUserInfo(
 	string Subject,
 	string Email,
-	string Name
+	string Name,
+	string? PictureUrl
 );

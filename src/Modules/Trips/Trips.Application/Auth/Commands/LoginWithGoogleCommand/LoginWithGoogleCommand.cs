@@ -8,7 +8,8 @@ public sealed record LoginWithGoogleCommand(
 	string Subject,
 	string Email,
 	string Name,
-	string? Language
+	string? Language,
+	string? PictureUrl
 ) : ICommand<Result<LoginWithGoogleCommandResponse>>;
 
 public sealed record LoginWithGoogleCommandResponse(

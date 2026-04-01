@@ -6,7 +6,12 @@ namespace Tests.Integration.Fakers;
 public class FakeGoogleOAuthService : IOAuthService
 {
 	public Result<OAuthUserInfo> ExchangeResult { get; set; }
-		= Result<OAuthUserInfo>.Success(new OAuthUserInfo("google-subject", "google@example.com", "Google User"));
+		= Result<OAuthUserInfo>.Success(new OAuthUserInfo(
+			"google-subject",
+			"google@example.com",
+			"Google User",
+			"https://lh3.googleusercontent.com/avatar"
+		));
 
 	public List<(string Code, OAuthStatePayload State)> ExchangeRequests { get; } = [];
 
@@ -26,7 +31,12 @@ public class FakeGoogleOAuthService : IOAuthService
 	public void Reset()
 	{
 		ExchangeResult = Result<OAuthUserInfo>.Success(
-			new OAuthUserInfo("google-subject", "google@example.com", "Google User")
+			new OAuthUserInfo(
+				"google-subject",
+				"google@example.com",
+				"Google User",
+				"https://lh3.googleusercontent.com/avatar"
+			)
 		);
 		ExchangeRequests.Clear();
 	}

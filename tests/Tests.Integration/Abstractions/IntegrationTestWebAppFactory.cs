@@ -67,6 +67,10 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			services.AddSingleton<FakeGoogleOAuthStateStore>();
 			services.AddSingleton<IOAuthStateStore>(sp => sp.GetRequiredService<FakeGoogleOAuthStateStore>());
 
+			services.RemoveAll<IOAuthAvatarSyncService>();
+			services.AddSingleton<FakeOAuthAvatarSyncService>();
+			services.AddSingleton<IOAuthAvatarSyncService>(sp => sp.GetRequiredService<FakeOAuthAvatarSyncService>());
+
 			// Necessário para a Migration rodar sem erros
 			services.Configure<SelectingProcessorAccessorOptions>(options =>
 			{

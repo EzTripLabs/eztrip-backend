@@ -96,7 +96,8 @@ public class AuthGoogleController : ControllerBase
 				googleResult.Data.Subject,
 				googleResult.Data.Email,
 				googleResult.Data.Name,
-				language
+				language,
+				googleResult.Data.PictureUrl
 			),
 			cancellationToken
 		);

@@ -7,6 +7,7 @@ using Trips.Domain.Entities.User.Account;
 using Trips.Domain.Entities.User.ExternalIdentity;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.User.Auth;
+using Trips.Domain.Services.User.Auth.External;
 
 namespace Trips.Application.Auth.Commands.LoginWithGoogleCommand;
 
@@ -14,17 +15,20 @@ public sealed class LoginWithGoogleCommandHandler : CommandHandler<LoginWithGoog
 {
 	private readonly TokenService tokenService;
 	private readonly AccountSessionService accountSessionService;
+	private readonly IOAuthAvatarSyncService oAuthAvatarSyncService;
 
 	public LoginWithGoogleCommandHandler(
 		ILogger logger,
 		IUnitOfWork unitOfWork,
 		IMediator mediator,
 		TokenService tokenService,
-		AccountSessionService accountSessionService
+		AccountSessionService accountSessionService,
+		IOAuthAvatarSyncService oAuthAvatarSyncService
 	) : base(logger, unitOfWork, mediator)
 	{
 		this.tokenService = tokenService;
 		this.accountSessionService = accountSessionService;
+		this.oAuthAvatarSyncService = oAuthAvatarSyncService;
 	}
 
 	public override async Task<Result<LoginWithGoogleCommandResponse>> Handle(LoginWithGoogleCommand request, CancellationToken cancellationToken)
@@ -77,6 +81,15 @@ public sealed class LoginWithGoogleCommandHandler : CommandHandler<LoginWithGoog
 
 			DomainEvents.AddRange(user.GetDomainEvents());
 			await DispatchDomainEventsAsync(cancellationToken);
+		}
+
+		try
+		{
+			await oAuthAvatarSyncService.SyncAsync(user, request.PictureUrl, cancellationToken);
+		}
+		catch (Exception ex)
+		{
+			Logger.LogWarning(ex, "Failed to synchronize Google avatar for user {UserId}", user.Id);
 		}
 
 		var accessToken = tokenService.GenerateAccessToken(user, account);

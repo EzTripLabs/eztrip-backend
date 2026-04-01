@@ -1,5 +1,4 @@
-using System.IdentityModel.Tokens.Jwt;
-using System.Net.Http.Headers;
+﻿using System.Net.Http.Headers;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
@@ -123,16 +122,15 @@ public class GoogleOAuthService : IOAuthService
 		if (string.Equals(tokenInfo.email_verified, "true", StringComparison.OrdinalIgnoreCase) == false)
 			return "Google account email is not verified.";
 
-		var jwt = new JwtSecurityTokenHandler().ReadJwtToken(idToken);
-
-		var name = jwt.Claims.FirstOrDefault(c => c.Type == JwtRegisteredClaimNames.Name)?.Value
-			?? tokenInfo.email
-			?? "Google User";
-
 		if (string.IsNullOrWhiteSpace(tokenInfo.sub) || string.IsNullOrWhiteSpace(tokenInfo.email))
 			return "Unable to authenticate with Google.";
 
-		return Result<OAuthUserInfo>.Success(new OAuthUserInfo(tokenInfo.sub, tokenInfo.email, name));
+		return Result<OAuthUserInfo>.Success(new OAuthUserInfo(
+			tokenInfo.sub,
+			tokenInfo.email,
+			tokenInfo.name,
+			tokenInfo.picture
+		));
 	}
 
 	private static async Task<T?> ReadJsonAsync<T>(HttpResponseMessage response, CancellationToken cancellationToken)
@@ -160,10 +158,17 @@ public class GoogleTokenResponse
 
 public class GoogleTokenInfoResponse
 {
+	public string? iss { get; set; }
+	public string? azp { get; set; }
 	public string? aud { get; set; }
 	public string? sub { get; set; }
 	public string? email { get; set; }
 	public string? email_verified { get; set; }
+	public string? at_hash { get; set; }
 	public string? nonce { get; set; }
-	public string? hd { get; set; }
+	public string? name { get; set; }
+	public string? picture { get; set; }
+	public string? given_name { get; set; }
+	public string? iat { get; set; }
+	public string? exp { get; set; }
 }

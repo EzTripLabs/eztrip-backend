@@ -161,7 +161,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	public async Task LoginCommand_ShouldFail_WhenAccountUsesGoogleSignIn()
 	{
 		var googleLoginResult = await Mediator.Send(
-			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS")
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john")
 		);
 
 		var result = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
@@ -174,7 +174,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	[Fact]
 	public async Task LoginWithGoogleCommand_ShouldCreateVerifiedAccount_AndSession()
 	{
-		var command = new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS");
+		var command = new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john");
 
 		var result = await Mediator.Send(command);
 
@@ -191,17 +191,21 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		Assert.False(account.HasLocalPassword());
 		Assert.NotNull(externalIdentity);
 		Assert.True(session.IsSuccess);
+		Assert.Contains(
+			FakeOAuthAvatarSyncService.Invocations,
+			invocation => invocation.UserId == result.Data.User.Id && invocation.PictureUrl == command.PictureUrl
+		);
 	}
 
 	[Fact]
 	public async Task LoginWithGoogleCommand_ShouldAuthenticateExistingLinkedUser()
 	{
 		var firstLogin = await Mediator.Send(
-			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS")
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john")
 		);
 
 		var secondLogin = await Mediator.Send(
-			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John Updated", "ptBR")
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John Updated", "ptBR", "https://lh3.googleusercontent.com/john-2")
 		);
 
 		Assert.True(firstLogin.IsSuccess);
@@ -227,7 +231,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		));
 
 		var result = await Mediator.Send(
-			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS")
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john")
 		);
 
 		Assert.False(result.IsSuccess);
@@ -334,7 +338,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			RedirectTo = "/invitation/token-123",
 		});
 		FakeGoogleOAuthService.ExchangeResult = Result<OAuthUserInfo>.Success(
-			new OAuthUserInfo("google-subject", "john@gmail.com", "John")
+			new OAuthUserInfo("google-subject", "john@gmail.com", "John", "https://lh3.googleusercontent.com/john")
 		);
 
 		var client = Factory.CreateClient(new()
@@ -358,6 +362,10 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		Assert.NotNull(account);
 		Assert.NotNull(externalIdentity);
 		Assert.True(account.IsEmailVerified());
+		Assert.Contains(
+			FakeOAuthAvatarSyncService.Invocations,
+			invocation => invocation.UserId == account.UserId && invocation.PictureUrl == "https://lh3.googleusercontent.com/john"
+		);
 	}
 
 	[Fact]

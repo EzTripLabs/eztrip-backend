@@ -233,6 +233,7 @@ public static class ServiceCollectionExtensions
 		services.AddScoped<IEmailSender, MailKitEmailSender>();
 		services.AddScoped<IOAuthStateStore, GoogleOAuthStateStore>();
 		services.AddHttpClient<IOAuthService, GoogleOAuthService>();
+		services.AddHttpClient<IOAuthAvatarSyncService, GoogleOAuthAvatarSyncService>();
 
 		services.Configure<StorageConfig>(config.GetSection("Storage"));
 
