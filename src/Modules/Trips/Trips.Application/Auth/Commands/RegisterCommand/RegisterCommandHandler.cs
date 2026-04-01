@@ -1,29 +1,46 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
+using Shared.Kernel.Contracts.Email;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User;
 using Trips.Domain.Entities.User.Account;
 using Trips.Domain.Repositories;
+using Trips.Domain.Services.User.Auth;
 
 namespace Trips.Application.Auth.Commands.RegisterCommand;
 
-public class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
+public sealed class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
 {
-	public RegisterCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator)
-		: base(logger, unitOfWork, mediator) { }
+	private readonly AccountActionTokenService accountActionTokenService;
+	private readonly AuthEmailMessageFactory authEmailMessageFactory;
+	private readonly IEmailSender emailSender;
+
+	public RegisterCommandHandler(
+		ILogger logger,
+		IUnitOfWork unitOfWork,
+		IMediator mediator,
+		AccountActionTokenService accountActionTokenService,
+		AuthEmailMessageFactory authEmailMessageFactory,
+		IEmailSender emailSender
+	) : base(logger, unitOfWork, mediator)
+	{
+		this.accountActionTokenService = accountActionTokenService;
+		this.authEmailMessageFactory = authEmailMessageFactory;
+		this.emailSender = emailSender;
+	}
 
 	public override async Task<Result<Guid>> Handle(RegisterCommand request, CancellationToken cancellationToken)
 	{
-		var accountWithSameEmail = await UnitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
+		var accountWithSameEmail = await UnitOfWork.AccountRepository.FindUniqueByEmail(request.Email);
 
 		if (accountWithSameEmail is not null)
-			return "An account with that email already exists";
+			return "An account with that email already exists.";
 
 		var user = User.Create(request.Name, request.Language);
-
-		var passwordhash = BCrypt.Net.BCrypt.HashPassword(request.Password);
-
+		var passwordhash = PasswordHasher.Hash(request.Password);
 		var account = Account.Create(user.Id, request.Email, passwordhash);
+
+		string verificationToken = null;
 
 		using (var transaction = UnitOfWork.StartTransaction())
 		{
@@ -33,6 +50,11 @@ public class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
 
 				await unitOfWorkTx.UserRepository.Insert(user);
 				await unitOfWorkTx.AccountRepository.Insert(account);
+
+				verificationToken = await accountActionTokenService.IssueEmailVerificationToken(
+					account.Id,
+					transaction
+				);
 
 				transaction.Commit();
 			}
@@ -46,7 +68,20 @@ public class RegisterCommandHandler : CommandHandler<RegisterCommand, Guid>
 
 		DomainEvents.AddRange(user.GetDomainEvents());
 
-		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
+		await DispatchDomainEventsAsync(cancellationToken);
+
+		var message = authEmailMessageFactory.CreateEmailVerificationMessage(
+			account.Email,
+			verificationToken,
+			request.AfterVerifyEmailRedirectToPath
+		);
+
+		await emailSender.SendAsync(message, cancellationToken);
+
+		Logger.LogInformation(
+			message: "User registered with unverified email for account {AccountId}",
+			account.Id
+		);
 
 		return Result<Guid>.Success(user.Id);
 	}

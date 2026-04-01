@@ -9,6 +9,7 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
 	private readonly IServiceScope _scope;
 	protected readonly IMediator Mediator;
 	protected readonly IUnitOfWork UnitOfWork;
+	protected readonly FakeEmailSender FakeEmailSender;
 
 	protected BaseIntegrationTest(IntegrationTestWebAppFactory factory)
 	{
@@ -16,11 +17,13 @@ public abstract class BaseIntegrationTest : IClassFixture<IntegrationTestWebAppF
 
 		Mediator = _scope.ServiceProvider.GetRequiredService<IMediator>();
 		UnitOfWork = _scope.ServiceProvider.GetRequiredService<IUnitOfWork>();
+		FakeEmailSender = _scope.ServiceProvider.GetRequiredService<FakeEmailSender>();
 	}
 	public virtual async Task InitializeAsync()
 	{
 		// Este método roda ANTES de cada [Fact]
 		await DatabaseCleaner.ClearDatabaseAsync(UnitOfWork.GetConnection());
+		FakeEmailSender.Clear();
 	}
 
 	public Task DisposeAsync()

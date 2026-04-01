@@ -2,9 +2,10 @@
 
 namespace Trips.Application.Auth.Commands.RegisterCommand;
 
-public record RegisterCommand(
+public sealed record RegisterCommand(
 	string Name,
 	string Email,
 	string Password,
+	string AfterVerifyEmailRedirectToPath,
 	string Language
 ) : ICommand<Result<Guid>>;

@@ -1,43 +1,54 @@
-﻿using MediatR;
+using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
-using Trips.Application.Auth.Services;
 using Trips.Domain.Repositories;
+using Trips.Domain.Services.User.Auth;
 
 namespace Trips.Application.Auth.Commands.LoginCommand;
 
-public class LoginCommandHandler : CommandHandler<LoginCommand, LoginCommandResponse>
+public sealed class LoginCommandHandler : CommandHandler<LoginCommand, LoginCommandResponse>
 {
 	private readonly TokenService tokenService;
+	private readonly AccountSessionService accountSessionService;
 
-	public LoginCommandHandler(ILogger logger, IUnitOfWork unitOfWork, IMediator mediator, TokenService tokenService)
-		: base(logger, unitOfWork, mediator)
+	public LoginCommandHandler(
+		ILogger logger,
+		IUnitOfWork unitOfWork,
+		IMediator mediator,
+		TokenService tokenService,
+		AccountSessionService accountSessionService
+	) : base(logger, unitOfWork, mediator)
 	{
 		this.tokenService = tokenService;
+		this.accountSessionService = accountSessionService;
 	}
 
 	public override async Task<Result<LoginCommandResponse>> Handle(LoginCommand request, CancellationToken cancellationToken)
 	{
-		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail(request.Email).ConfigureAwait(false);
+		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail(request.Email);
 
 		if (account is null || !account.Active)
-			return "Invalid credentials";
+			return "Invalid credentials.";
 
-		var user = await UnitOfWork.UserRepository.FindByAccountId(account.Id).ConfigureAwait(false);
+		var user = await UnitOfWork.UserRepository.FindByAccountId(account.Id);
 
 		if (user is null || !user.Active)
-			return "Invalid credentials";
+			return "Invalid credentials.";
 
-		if (BCrypt.Net.BCrypt.Verify(request.Password, account.PasswordHash) == false)
-			return "Invalid credentials";
+		if (!account.IsEmailVerified())
+			return "Email not verified.";
+
+		var isValid = PasswordHasher.Verify(request.Password, account.PasswordHash);
+
+		if (!isValid)
+			return "Invalid credentials.";
 
 		var accessToken = tokenService.GenerateAccessToken(user, account);
-		var refreshToken = tokenService.GenerateRefreshToken();
 
-		account.UpdateRefreshToken(refreshToken.token, refreshToken.expiresAt);
+		var refreshToken = await accountSessionService.CreateSession(account.Id);
 
-		await UnitOfWork.AccountRepository.Update(account).ConfigureAwait(false);
+		Logger.LogInformation("User logged in for account {AccountId}", account.Id);
 
-		return Result<LoginCommandResponse>.Success(new LoginCommandResponse(accessToken, refreshToken.token, user));
+		return Result<LoginCommandResponse>.Success(new LoginCommandResponse(accessToken, refreshToken, user));
 	}
 }

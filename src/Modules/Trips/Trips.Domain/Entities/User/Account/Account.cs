@@ -8,8 +8,8 @@ public class Account : Entity
 	public Guid UserId { get; private set; }
 	public string Email { get; private set; }
 	public string PasswordHash { get; private set; }
-	public string RefreshToken { get; private set; }
-	public DateTime? RefreshTokenExpiresAt { get; private set; }
+	public DateTime? EmailVerifiedAt { get; private set; }
+	public DateTime? PasswordChangedAt { get; private set; }
 	public bool Active { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
@@ -21,8 +21,8 @@ public class Account : Entity
 		Guid userId,
 		string email,
 		string passwordHash,
-		string refreshToken,
-		DateTime? refreshTokenExpiresAt,
+		DateTime? emailVerifiedAt,
+		DateTime? passwordChangedAt,
 		bool active,
 		DateTime createdAt,
 		DateTime updatedAt
@@ -32,14 +32,14 @@ public class Account : Entity
 		UserId = userId;
 		Email = email;
 		PasswordHash = passwordHash;
-		RefreshToken = refreshToken;
-		RefreshTokenExpiresAt = refreshTokenExpiresAt;
+		EmailVerifiedAt = emailVerifiedAt;
+		PasswordChangedAt = passwordChangedAt;
 		Active = active;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
 	}
 
-	public static Account Create(Guid userId, string email, string passwordHash)
+	public static Account Create(Guid userId, string email, string passwordHash, bool isEmailVerified = false)
 	{
 		var account = new Account()
 		{
@@ -47,8 +47,8 @@ public class Account : Entity
 			UserId = userId,
 			Email = email,
 			PasswordHash = passwordHash,
-			RefreshToken = null,
-			RefreshTokenExpiresAt = null,
+			EmailVerifiedAt = isEmailVerified ? DateTime.UtcNow : null,
+			PasswordChangedAt = null,
 			Active = true,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
@@ -57,15 +57,21 @@ public class Account : Entity
 		return account;
 	}
 
-	public void UpdateRefreshToken(string refreshToken, DateTime refreshTokenExpiresAt)
+	public bool IsEmailVerified() => EmailVerifiedAt is not null;
+
+	public void MarkEmailAsVerified()
 	{
-		RefreshToken = refreshToken;
-		RefreshTokenExpiresAt = refreshTokenExpiresAt;
+		if (EmailVerifiedAt is null)
+		{
+			EmailVerifiedAt = DateTime.UtcNow;
+			UpdatedAt = DateTime.UtcNow;
+		}
 	}
 
-	public void ClearRefreshToken()
+	public void UpdatePassword(string passwordHash)
 	{
-		RefreshToken = null;
-		RefreshTokenExpiresAt = null;
+		PasswordHash = passwordHash;
+		PasswordChangedAt = DateTime.UtcNow;
+		UpdatedAt = DateTime.UtcNow;
 	}
 }

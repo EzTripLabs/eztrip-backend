@@ -16,7 +16,6 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using StackExchange.Redis;
-using Trips.Application.Auth.Services;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Media;
@@ -26,6 +25,10 @@ using Trips.Infrastructure.Storage;
 using Mscc.GenerativeAI;
 using Trips.Domain.Services.Trip.Event;
 using Trips.Infrastructure.Services;
+using Trips.Domain.Services.User.Auth;
+using Shared.Kernel.Settings;
+using Trips.Infrastructure.Email;
+using Shared.Kernel.Contracts.Email;
 
 namespace EzTrip.Api.Extensions;
 
@@ -210,9 +213,20 @@ public static class ServiceCollectionExtensions
 
 		services.AddScoped<ParticipantContextMiddleware>();
 
-		services.Configure<JwtSettings>(config.GetSection("JwtSettings"));
+		services.AddSingleton(_ =>
+			new AppSettings()
+			{
+				JwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings(),
+				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
+				SmtpSettings = config.GetSection("SmtpSettings").Get<SmtpSettings>() ?? new SmtpSettings(),
+			}
+		);
 
 		services.AddScoped<TokenService>();
+		services.AddScoped<AccountActionTokenService>();
+		services.AddScoped<AccountSessionService>();
+		services.AddScoped<AuthEmailMessageFactory>();
+		services.AddScoped<IEmailSender, MailKitEmailSender>();
 
 		services.Configure<StorageConfig>(config.GetSection("Storage"));
 
