@@ -40,7 +40,11 @@ public class GeminiEventService : IAiEventService
 
 		try
 		{
-			var response = await chatClient.GenerateContent(prompt);
+			var response = await chatClient.GenerateContent(
+				prompt,
+				cancellationToken: cancellationToken
+			);
+
 			var text = response.Text ?? string.Empty;
 
 			if (text.StartsWith("```"))

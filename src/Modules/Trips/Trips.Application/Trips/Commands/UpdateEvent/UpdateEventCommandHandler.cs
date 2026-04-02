@@ -18,11 +18,13 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 		CancellationToken cancellationToken)
 	{
 		var trip = await UnitOfWork.TripRepository.FindById(request.TripId);
+
 		if (trip is null)
 			return "Trip not found";
 
-		var ev = await UnitOfWork.EventRepository.FindById(request.ItemId);
-		if (ev is null)
+		var tripEvent = await UnitOfWork.EventRepository.FindById(request.ItemId);
+
+		if (tripEvent is null)
 			return "Event not found";
 
 		if (request.StartAt.Date < trip.StartAt.Date || request.StartAt.Date > trip.EndAt.Date)
@@ -31,21 +33,22 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 		if (request.EndAt.HasValue && request.EndAt.Value < request.StartAt)
 			return "The event end time must be after the start time";
 
-		var locationDetails = request.AvgCost is not null
-			? JsonSerializer.Serialize(new { avg_cost = request.AvgCost })
-			: null;
+		var metadata = new Dictionary<string, string>()
+		{
+			["avgCost"] = request.AvgCost ?? string.Empty
+		};
 
-		ev.Update(
-			request.StartAt,
+		tripEvent.Update(
 			request.Name,
-			request.Address,
 			request.Description,
+			request.Address,
+			request.StartAt,
 			request.EndAt,
-			locationDetails
+			metadata
 		);
 
-		await UnitOfWork.EventRepository.Update(ev);
+		await UnitOfWork.EventRepository.Update(tripEvent);
 
-		return Result<Guid>.Success(ev.Id);
+		return Result<Guid>.Success(tripEvent.Id);
 	}
 }

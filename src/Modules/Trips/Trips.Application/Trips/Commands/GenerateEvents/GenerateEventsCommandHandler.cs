@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
@@ -50,13 +51,15 @@ public class GenerateEventsCommandHandler : CommandHandler<GenerateEventsCommand
 					await unitOfWorkTx.EventRepository.DeleteByTripId(request.TripId);
 
 					var events = suggestions.Select(s => Event.Create(
-						request.TripId,
-						s.Date,
-						s.Name,
-						s.Address,
-						s.Description,
+						tripId: request.TripId,
+						name: s.Name,
+						description: s.Description,
+						address: s.Address,
+						startAt: s.Date,
+						endAt: null,
 						createdBy: request.RequestedBy,
-						locationDetails: s.LocationDetails
+						metadata: new Dictionary<string, string>()
+					//locationDetails: s.LocationDetails
 					));
 
 					await unitOfWorkTx.EventRepository.BulkInsert(events);

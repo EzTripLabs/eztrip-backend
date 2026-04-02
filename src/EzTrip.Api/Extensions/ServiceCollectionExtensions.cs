@@ -29,6 +29,7 @@ using Trips.Domain.Services.User.Auth;
 using Shared.Kernel.Settings;
 using Trips.Infrastructure.Email;
 using Shared.Kernel.Contracts.Email;
+using Mscc.GenerativeAI.Types;
 
 namespace EzTrip.Api.Extensions;
 
@@ -246,7 +247,7 @@ public static class ServiceCollectionExtensions
 		services.AddSingleton<GenerativeModel>(_ =>
 		{
 			var googleAI = new GoogleAI(config["Gemini:SecretKey"]);
-			return googleAI.GenerativeModel(model: "gemini-2.5-flash");
+			return googleAI.GenerativeModel(model: Model.Gemini25Flash);
 		});
 
 		services.AddScoped<IAiEventService, GeminiEventService>();

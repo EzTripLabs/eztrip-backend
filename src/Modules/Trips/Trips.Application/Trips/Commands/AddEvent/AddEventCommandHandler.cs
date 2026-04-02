@@ -38,19 +38,20 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 			}
 		}
 
-		var locationDetails = request.AvgCost is not null
-			? JsonSerializer.Serialize(new { avg_cost = request.AvgCost })
-			: null;
+		var metadata = new Dictionary<string, string>()
+		{
+			["avgCost"] = request.AvgCost ?? string.Empty
+		};
 
 		var ev = Event.Create(
 			request.TripId,
-			request.StartAt,
 			request.Name,
-			request.Address,
 			request.Description,
+			request.Address,
+			request.StartAt,
 			request.EndAt,
-			request.CreatedBy,
-			locationDetails
+			metadata,
+			request.CreatedBy
 		);
 
 		await UnitOfWork.EventRepository.Insert(ev);
