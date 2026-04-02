@@ -1,6 +1,7 @@
 name: Publish API Image
 
 on:
+  workflow_dispatch:
   push:
     branches: ["main"]
 
@@ -35,8 +36,10 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}/api
           tags: |
-            type=raw,value=latest
             type=sha
+            type=ref,event=branch
+            type=raw,value={{date 'YYYY-MM-DDTHH-mm-ss[Z]'}}
+            type=raw,value=latest
 
       # Build + Push
       - name: Build and push Docker image
