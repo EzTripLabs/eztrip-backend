@@ -21,4 +21,7 @@ public interface IUnitOfWork
 	public IPackingListRepository PackingListRepository { get; }
 
 	public IStorageRepository StorageRepository { get; }
+
+	public IEventRepository EventRepository { get; }
+	public IEventParticipantRepository EventParticipantRepository { get; }
 }

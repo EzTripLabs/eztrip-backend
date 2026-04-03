@@ -1,6 +1,6 @@
 ﻿using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Dtos;
-using EzTrip.Api.Dtos.Trips;
+using EzTrip.Api.Dtos.Participants;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;

@@ -364,4 +364,6 @@ FodyWeavers.xsd
 
 # Configs
 **/appsettings.*.json
+
+.idea/
 src/EzTrip.Api/appsettings.Development.json
