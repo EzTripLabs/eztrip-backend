@@ -16,6 +16,7 @@ public class GetEventsByTripIdQueryHandler : IQueryHandler<GetEventsByTripIdQuer
 	public async Task<IEnumerable<EventSummary>> Handle(GetEventsByTripIdQuery request, CancellationToken cancellationToken)
 	{
 		var events = await unitOfWork.EventRepository.FindByTripId(request.TripId);
+
 		var result = new List<EventSummary>();
 
 		foreach (var tripEvent in events)

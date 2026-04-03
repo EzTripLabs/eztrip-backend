@@ -1,0 +1,191 @@
+﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Dtos;
+using EzTrip.Api.Dtos.Events;
+using EzTrip.Api.Extensions;
+using MediatR;
+using Microsoft.AspNetCore.Mvc;
+using Trips.Application.Trips.Commands.AddEvent;
+using Trips.Application.Trips.Commands.AddEventParticipants;
+using Trips.Application.Trips.Commands.DeleteEvent;
+using Trips.Application.Trips.Commands.GenerateEvents;
+using Trips.Application.Trips.Commands.RemoveEventParticipant;
+using Trips.Application.Trips.Commands.UpdateEvent;
+using Trips.Application.Trips.Queries.GetEventsByTripId;
+using Trips.Domain.ValueObjects;
+
+namespace EzTrip.Api.Controllers;
+
+[ApiController]
+[Route("trips/{tripId:guid}/events")]
+public class EventsController : ControllerBase
+{
+	private readonly IMediator mediator;
+
+	public EventsController(IMediator mediator)
+	{
+		this.mediator = mediator;
+	}
+
+	[HttpGet]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetEventsResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> GetEvents([FromRoute] Guid tripId)
+	{
+		var query = new GetEventsByTripIdQuery(tripId);
+
+		var result = await mediator.Send(query);
+
+		return Ok(new GetEventsResponse(result));
+	}
+
+	[HttpPost("generate")]
+	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GenerateEventsResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> GenerateEvents([FromRoute] Guid tripId)
+	{
+		var userId = User.GetId();
+
+		var command = new GenerateEventsCommand(tripId, userId);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok(new GenerateEventsResponse(result.Data));
+	}
+
+	[HttpPost]
+	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddEventResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> AddEvent(
+		[FromRoute] Guid tripId,
+		[FromBody] AddEventRequest request
+	)
+	{
+		var userId = User.GetId();
+
+		var command = new AddEventCommand(
+			tripId,
+			request.StartAt,
+			request.EndAt,
+			request.Name,
+			request.Address,
+			request.Description,
+			request.AvgCost,
+			userId,
+			request.ParticipantIds
+		);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok(new AddEventResponse(result.Data));
+	}
+
+	[HttpPut("{eventId:guid}")]
+	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UpdateEventResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> UpdateEvent(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId,
+		[FromBody] UpdateEventRequest request
+	)
+	{
+		var command = new UpdateEventCommand(
+			tripId,
+			eventId,
+			request.StartAt,
+			request.EndAt,
+			request.Name,
+			request.Address,
+			request.Description,
+			request.AvgCost
+		);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok(new AddEventResponse(result.Data));
+	}
+
+	[HttpDelete("{eventId:guid}")]
+	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> DeleteEvent(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId
+	)
+	{
+		var command = new DeleteEventCommand(tripId, eventId);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpPost("{eventId:guid}/participants")]
+	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> AddEventParticipants(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId,
+		[FromBody] AddEventParticipantsRequest request
+	)
+	{
+		var command = new AddEventParticipantsCommand(tripId, eventId, request.UserIds);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpDelete("{eventId:guid}/participants/{userId:guid}")]
+	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> RemoveEventParticipant(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId,
+		[FromRoute] Guid userId
+	)
+	{
+		var command = new RemoveEventParticipantCommand(tripId, eventId, userId);
+
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+}

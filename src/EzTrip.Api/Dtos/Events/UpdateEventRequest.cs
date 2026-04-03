@@ -1,6 +1,6 @@
-namespace EzTrip.Api.Dtos.Trips;
+namespace EzTrip.Api.Dtos.Events;
 
-public record UpdateEventRequest(
+public sealed record UpdateEventRequest(
 	DateTime StartAt,
 	DateTime? EndAt,
 	string Name,
