@@ -1,8 +1,11 @@
 namespace Trips.Domain.Services.Trip.Event;
 
-public interface IAiEventService
+public interface IAiEventsGenerationService
 {
-	Task<IEnumerable<AiEventSuggestion>> GenerateEventsAsync(EventPromptContext context, CancellationToken cancellationToken);
+	public Task<IEnumerable<AiEventSuggestion>> GenerateEventsAsync(
+		EventPromptContext context,
+		CancellationToken cancellationToken
+	);
 }
 
 public record EventPromptContext(
@@ -13,9 +16,10 @@ public record EventPromptContext(
 );
 
 public record AiEventSuggestion(
-	DateTime Date,
+	DateTime StartAt,
+	DateTime? EndAt,
 	string Name,
 	string? Address,
 	string? Description,
-	string? LocationDetails
+	Dictionary<string, string> Metadata
 );

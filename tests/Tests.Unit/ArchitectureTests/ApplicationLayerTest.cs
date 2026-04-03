@@ -1,5 +1,4 @@
 ﻿using System.Reflection;
-using Microsoft.AspNetCore.Mvc;
 using NetArchTest.Rules;
 using Trips.Application.Abstractions;
 

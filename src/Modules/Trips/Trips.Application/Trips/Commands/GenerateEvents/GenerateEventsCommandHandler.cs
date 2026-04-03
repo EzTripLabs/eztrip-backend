@@ -1,4 +1,3 @@
-using System.Xml.Linq;
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Trips.Application.Abstractions;
@@ -10,20 +9,23 @@ namespace Trips.Application.Trips.Commands.GenerateEvents;
 
 public class GenerateEventsCommandHandler : CommandHandler<GenerateEventsCommand, Guid>
 {
-	private readonly IAiEventService aiEventService;
+	private readonly IAiEventsGenerationService aiEventService;
 
 	public GenerateEventsCommandHandler(
 		ILogger logger,
 		IUnitOfWork unitOfWork,
 		IMediator mediator,
-		IAiEventService aiEventService) : base(logger, unitOfWork, mediator)
+		IAiEventsGenerationService aiEventService
+	)
+		: base(logger, unitOfWork, mediator)
 	{
 		this.aiEventService = aiEventService;
 	}
 
 	public override async Task<Result<Guid>> Handle(
 		GenerateEventsCommand request,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken
+	)
 	{
 		var trip = await UnitOfWork.TripRepository.FindById(request.TripId);
 		if (trip is null)
@@ -55,11 +57,10 @@ public class GenerateEventsCommandHandler : CommandHandler<GenerateEventsCommand
 						name: s.Name,
 						description: s.Description,
 						address: s.Address,
-						startAt: s.Date,
-						endAt: null,
+						startAt: s.StartAt,
+						endAt: s.EndAt,
 						createdBy: request.RequestedBy,
-						metadata: new Dictionary<string, string>()
-					//locationDetails: s.LocationDetails
+						metadata: s.Metadata
 					));
 
 					await unitOfWorkTx.EventRepository.BulkInsert(events);
