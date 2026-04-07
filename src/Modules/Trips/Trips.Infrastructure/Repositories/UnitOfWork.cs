@@ -66,5 +66,7 @@ public class UnitOfWork : IUnitOfWork
 	public IExpenseRepository ExpenseRepository => new ExpenseRepository(connection, transaction);
 	public IStorageRepository StorageRepository => new StorageRepository(s3Client, storageConfig);
 
+	public IEventRepository EventRepository => new EventRepository(connection, transaction);
+	public IEventParticipantRepository EventParticipantRepository => new EventParticipantRepository(connection, transaction);
 	public IPackingListRepository PackingListRepository => new PackingListRepository(connection, transaction);
 }

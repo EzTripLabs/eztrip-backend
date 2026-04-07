@@ -11,6 +11,8 @@ using Microsoft.AspNetCore.OpenApi;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi;
+using Mscc.GenerativeAI;
+using Mscc.GenerativeAI.Types;
 using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
@@ -21,12 +23,14 @@ using StackExchange.Redis;
 using Trips.Application.Behaviors;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Media;
+using Trips.Domain.Services.Trip.Event;
 using Trips.Domain.Services.Trip.Invitations;
 using Trips.Domain.Services.User.Auth;
 using Trips.Domain.Services.User.Auth.External;
 using Trips.Infrastructure.Email;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Services.OAuth.Google;
+using Trips.Infrastructure.Services.Trip.Event;
 using Trips.Infrastructure.Storage;
 
 namespace EzTrip.Api.Extensions;
@@ -250,8 +254,18 @@ public static class ServiceCollectionExtensions
 
 		services.AddScoped<MediaService>();
 
+		services.AddSingleton<GenerativeModel>(_ =>
+		{
+			var googleAI = new GoogleAI(config["Gemini:SecretKey"]);
+			return googleAI.GenerativeModel(model: Model.Gemini25Flash);
+		});
+
+		services.AddScoped<IAiEventsGenerationService, GeminiEventsGenerationService>();
+
 		return services;
 	}
+
+
 }
 
 internal sealed class BearerSecuritySchemeTransformer(IAuthenticationSchemeProvider authenticationSchemeProvider) : IOpenApiDocumentTransformer

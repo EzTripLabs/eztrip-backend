@@ -1,4 +1,4 @@
-﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Dtos;
 using EzTrip.Api.Dtos.Trips;
 using EzTrip.Api.Extensions;
