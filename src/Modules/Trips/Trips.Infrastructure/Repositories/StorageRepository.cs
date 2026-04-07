@@ -21,6 +21,25 @@ public class StorageRepository : IStorageRepository
 		bucket = storageConfig.Bucket;
 	}
 
+	public Task UploadAsync(
+		string key,
+		Stream content,
+		string contentType,
+		CancellationToken cancellationToken = default
+	)
+	{
+		var request = new PutObjectRequest
+		{
+			BucketName = bucket,
+			Key = key,
+			InputStream = content,
+			ContentType = contentType,
+			AutoCloseStream = false
+		};
+
+		return client.PutObjectAsync(request, cancellationToken);
+	}
+
 	public async Task<string> GeneratePresignedGetAsync(
 		string key,
 		TimeSpan? expiresIn = null,

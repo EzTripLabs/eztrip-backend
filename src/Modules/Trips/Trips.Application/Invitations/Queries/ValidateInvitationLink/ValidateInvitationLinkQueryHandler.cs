@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.Invitation;
 using Trips.Domain.Repositories;

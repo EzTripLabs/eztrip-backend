@@ -61,4 +61,10 @@ public class User : Entity
 	public static string BuildAvatarUrl(Guid userId) => $"media/users/{userId}/avatar";
 
 	public void ChangeLanguage(string language) => Language = language;
+
+	public void UpdateAvatarPath(string avatarPath)
+	{
+		AvatarPath = avatarPath;
+		UpdatedAt = DateTime.UtcNow;
+	}
 }

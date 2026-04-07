@@ -1,4 +1,5 @@
-﻿using Trips.Application.Abstractions;
+﻿using Shared.Kernel.Abstractions;
+using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User;
 
 namespace Trips.Application.Auth.Commands.RefreshCommand;

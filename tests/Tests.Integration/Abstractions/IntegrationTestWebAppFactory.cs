@@ -10,6 +10,8 @@ using Testcontainers.PostgreSql;
 using EzTrip.Api.Extensions;
 using FluentMigrator.Runner.Processors;
 using Shared.Kernel.Contracts.Email;
+using Trips.Domain.Services.User.Auth.External;
+using Tests.Integration.Fakers;
 
 namespace Tests.Integration.Abstractions;
 
@@ -24,6 +26,10 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			var testConfig = new Dictionary<string, string?>
 			{
 				["ConnectionStrings:PostgreSql"] = dbContainer.GetConnectionString(),
+				["GoogleOAuth:FrontendCallbackUrl"] = "http://localhost/auth/callback",
+				["GoogleOAuth:CallbackUrl"] = "http://localhost/auth/google/callback",
+				["GoogleOAuth:ClientId"] = "test-client-id",
+				["GoogleOAuth:ClientSecret"] = "test-client-secret",
 			};
 
 			configBuilder.AddInMemoryCollection(testConfig);
@@ -52,6 +58,18 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			services.RemoveAll<IEmailSender>();
 			services.AddSingleton<FakeEmailSender>();
 			services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
+
+			services.RemoveAll<IOAuthService>();
+			services.AddSingleton<FakeGoogleOAuthService>();
+			services.AddSingleton<IOAuthService>(sp => sp.GetRequiredService<FakeGoogleOAuthService>());
+
+			services.RemoveAll<IOAuthStateStore>();
+			services.AddSingleton<FakeGoogleOAuthStateStore>();
+			services.AddSingleton<IOAuthStateStore>(sp => sp.GetRequiredService<FakeGoogleOAuthStateStore>());
+
+			services.RemoveAll<IOAuthAvatarSyncService>();
+			services.AddSingleton<FakeOAuthAvatarSyncService>();
+			services.AddSingleton<IOAuthAvatarSyncService>(sp => sp.GetRequiredService<FakeOAuthAvatarSyncService>());
 
 			// Necessário para a Migration rodar sem erros
 			services.Configure<SelectingProcessorAccessorOptions>(options =>

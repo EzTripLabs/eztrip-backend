@@ -1,13 +1,17 @@
 using System.Text.RegularExpressions;
+using System.Net;
 using Tests.Integration.Abstractions;
 using Trips.Application.Auth.Commands.ConfirmEmailCommand;
 using Trips.Application.Auth.Commands.ForgotPasswordCommand;
 using Trips.Application.Auth.Commands.LoginCommand;
+using Trips.Application.Auth.Commands.LoginWithGoogleCommand;
 using Trips.Application.Auth.Commands.LogoutCommand;
 using Trips.Application.Auth.Commands.RefreshCommand;
 using Trips.Application.Auth.Commands.RegisterCommand;
 using Trips.Application.Auth.Commands.ResendVerificationEmailCommand;
 using Trips.Application.Auth.Commands.ResetPasswordCommand;
+using Shared.Kernel.Abstractions;
+using Trips.Domain.Services.User.Auth.External;
 
 namespace Tests.Integration.ApplicationLayerTests.Auth;
 
@@ -154,6 +158,87 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 	}
 
 	[Fact]
+	public async Task LoginCommand_ShouldFail_WhenAccountUsesGoogleSignIn()
+	{
+		var googleLoginResult = await Mediator.Send(
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john")
+		);
+
+		var result = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
+
+		Assert.True(googleLoginResult.IsSuccess);
+		Assert.False(result.IsSuccess);
+		Assert.Equal("This account uses Google sign-in. Please continue with Google.", result.Errors?.FirstOrDefault()?.Message);
+	}
+
+	[Fact]
+	public async Task LoginWithGoogleCommand_ShouldCreateVerifiedAccount_AndSession()
+	{
+		var command = new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john");
+
+		var result = await Mediator.Send(command);
+
+		Assert.True(result.IsSuccess);
+		Assert.NotNull(result.Data?.AccessToken);
+		Assert.NotNull(result.Data?.RefreshToken);
+
+		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail(command.Email);
+		var externalIdentity = await UnitOfWork.ExternalIdentityRepository.FindByProviderAndSubject("google", command.Subject);
+		var session = await Mediator.Send(new RefreshCommand(result.Data!.RefreshToken));
+
+		Assert.NotNull(account);
+		Assert.True(account.IsEmailVerified());
+		Assert.False(account.HasLocalPassword());
+		Assert.NotNull(externalIdentity);
+		Assert.True(session.IsSuccess);
+		Assert.Contains(
+			FakeOAuthAvatarSyncService.Invocations,
+			invocation => invocation.UserId == result.Data.User.Id && invocation.PictureUrl == command.PictureUrl
+		);
+	}
+
+	[Fact]
+	public async Task LoginWithGoogleCommand_ShouldAuthenticateExistingLinkedUser()
+	{
+		var firstLogin = await Mediator.Send(
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john")
+		);
+
+		var secondLogin = await Mediator.Send(
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John Updated", "ptBR", "https://lh3.googleusercontent.com/john-2")
+		);
+
+		Assert.True(firstLogin.IsSuccess);
+		Assert.True(secondLogin.IsSuccess);
+
+		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail("john@gmail.com");
+		var externalIdentity = await UnitOfWork.ExternalIdentityRepository.FindByProviderAndSubject("google", "google-subject");
+
+		Assert.NotNull(account);
+		Assert.NotNull(externalIdentity);
+		Assert.Equal(account.UserId, externalIdentity.UserId);
+	}
+
+	[Fact]
+	public async Task LoginWithGoogleCommand_ShouldFail_WhenLocalAccountWithSameEmailExists()
+	{
+		await Mediator.Send(new RegisterCommand(
+			Name: "Dev",
+			Email: "john@gmail.com",
+			Password: "12345678",
+			AfterVerifyEmailRedirectToPath: string.Empty,
+			Language: "enUS"
+		));
+
+		var result = await Mediator.Send(
+			new LoginWithGoogleCommand("google-subject", "john@gmail.com", "John", "enUS", "https://lh3.googleusercontent.com/john")
+		);
+
+		Assert.False(result.IsSuccess);
+		Assert.Equal("An account with this email already exists. Please sign in with your password first.", result.Errors?.FirstOrDefault()?.Message);
+	}
+
+	[Fact]
 	public async Task RefreshCommand_ShouldSuccesfully_WhenRefreshTokenIsValid()
 	{
 		await Mediator.Send(new RegisterCommand(
@@ -193,6 +278,94 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		Assert.True(logoutResult.IsSuccess);
 		Assert.False(refreshResult.IsSuccess);
 		Assert.Equal("Invalid refresh token.", refreshResult.Errors?.FirstOrDefault()?.Message);
+	}
+
+	[Fact]
+	public async Task GoogleCallback_ShouldRedirectWithError_WhenStateIsInvalid()
+	{
+		var client = Factory.CreateClient(new()
+		{
+			AllowAutoRedirect = false,
+		});
+
+		var response = await client.GetAsync("/auth/google/callback?code=test-code&state=missing-state");
+
+		Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+		AssertGoogleCallbackRedirect(
+			response,
+			"/trips",
+			"Google authentication session expired. Please try again."
+		);
+	}
+
+	[Fact]
+	public async Task GoogleCallback_ShouldRedirectWithError_WhenGoogleAuthenticationFails()
+	{
+		const string state = "google-state";
+
+		FakeGoogleOAuthStateStore.Seed(state, new OAuthStatePayload
+		{
+			Nonce = "nonce",
+			CodeVerifier = "verifier",
+			RedirectTo = "/invitation/token-123",
+		});
+		FakeGoogleOAuthService.ExchangeResult = "Google account email is not verified.";
+
+		var client = Factory.CreateClient(new()
+		{
+			AllowAutoRedirect = false,
+		});
+
+		var response = await client.GetAsync($"/auth/google/callback?code=test-code&state={state}");
+
+		Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+		AssertGoogleCallbackRedirect(
+			response,
+			"/invitation/token-123",
+			"Google account email is not verified."
+		);
+	}
+
+	[Fact]
+	public async Task GoogleCallback_ShouldCreateSession_AndRedirectToFrontendCallback()
+	{
+		const string state = "google-state";
+
+		FakeGoogleOAuthStateStore.Seed(state, new OAuthStatePayload
+		{
+			Nonce = "nonce",
+			CodeVerifier = "verifier",
+			RedirectTo = "/invitation/token-123",
+		});
+		FakeGoogleOAuthService.ExchangeResult = Result<OAuthUserInfo>.Success(
+			new OAuthUserInfo("google-subject", "john@gmail.com", "John", "https://lh3.googleusercontent.com/john")
+		);
+
+		var client = Factory.CreateClient(new()
+		{
+			AllowAutoRedirect = false,
+		});
+
+		var response = await client.GetAsync($"/auth/google/callback?code=test-code&state={state}");
+
+		Assert.Equal(HttpStatusCode.Found, response.StatusCode);
+		AssertGoogleCallbackRedirect(response, "/invitation/token-123");
+
+		var refreshToken = ExtractRefreshToken(response);
+		Assert.False(string.IsNullOrWhiteSpace(refreshToken));
+
+		var refreshResult = await Mediator.Send(new RefreshCommand(refreshToken));
+		var account = await UnitOfWork.AccountRepository.FindUniqueByEmail("john@gmail.com");
+		var externalIdentity = await UnitOfWork.ExternalIdentityRepository.FindByProviderAndSubject("google", "google-subject");
+
+		Assert.True(refreshResult.IsSuccess);
+		Assert.NotNull(account);
+		Assert.NotNull(externalIdentity);
+		Assert.True(account.IsEmailVerified());
+		Assert.Contains(
+			FakeOAuthAvatarSyncService.Invocations,
+			invocation => invocation.UserId == account.UserId && invocation.PictureUrl == "https://lh3.googleusercontent.com/john"
+		);
 	}
 
 	[Fact]
@@ -265,6 +438,47 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 		var match = TokenRegex().Match(body);
 		Assert.True(match.Success, "Expected token query string in email body.");
 		return Uri.UnescapeDataString(match.Groups[1].Value);
+	}
+
+	private static string ExtractRefreshToken(HttpResponseMessage response)
+	{
+		var setCookie = response.Headers.TryGetValues("Set-Cookie", out var values)
+			? values.FirstOrDefault(value => value.StartsWith("refreshToken=", StringComparison.Ordinal))
+			: null;
+
+		Assert.False(string.IsNullOrWhiteSpace(setCookie));
+
+		var refreshToken = setCookie!
+			.Split(';', StringSplitOptions.RemoveEmptyEntries)[0]
+			["refreshToken=".Length..];
+
+		return Uri.UnescapeDataString(refreshToken);
+	}
+
+	private static void AssertGoogleCallbackRedirect(
+		HttpResponseMessage response,
+		string redirectTo,
+		string? error = null
+	)
+	{
+		Assert.NotNull(response.Headers.Location);
+
+		var location = response.Headers.Location!;
+		var queryValues = location.Query.TrimStart('?')
+			.Split('&', StringSplitOptions.RemoveEmptyEntries)
+			.Select(part => part.Split('=', 2))
+			.ToDictionary(
+				part => Uri.UnescapeDataString(part[0]),
+				part => part.Length > 1 ? Uri.UnescapeDataString(part[1]) : string.Empty
+			);
+
+		Assert.Equal("http://localhost/auth/callback", location.GetLeftPart(UriPartial.Path));
+		Assert.Equal(redirectTo, queryValues["redirectTo"]);
+
+		if (error is null)
+			Assert.False(queryValues.ContainsKey("error"));
+		else
+			Assert.Equal(error, queryValues["error"]);
 	}
 
 	[GeneratedRegex(@"token=([^&\s]+)")]

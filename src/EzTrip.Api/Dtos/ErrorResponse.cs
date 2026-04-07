@@ -1,4 +1,4 @@
-﻿using Trips.Application.Abstractions;
+﻿using Shared.Kernel.Abstractions;
 
 namespace EzTrip.Api.Dtos;
 

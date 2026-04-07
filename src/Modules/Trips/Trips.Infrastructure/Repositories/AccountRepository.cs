@@ -20,16 +20,7 @@ public class AccountRepository : IAccountRepository
 	public async Task<Account> FindById(Guid id)
 	{
 		var sql = @"
-			SELECT
-				a.id,
-				a.user_id,
-				a.email,
-				a.password_hash,
-				a.email_verified_at,
-				a.password_changed_at,
-				a.active,
-				a.created_at,
-				a.updated_at
+			SELECT *
 			FROM accounts a
 			WHERE a.id = @id
 		";
@@ -42,19 +33,26 @@ public class AccountRepository : IAccountRepository
 		return dao.Export();
 	}
 
+	public async Task<Account> FindByUserId(Guid userId)
+	{
+		var sql = @"
+			SELECT *
+			FROM accounts a
+			WHERE a.user_id = @userId
+		";
+
+		var dao = await connection.QueryFirstOrDefaultAsync<AccountDao>(sql, new { userId }, transaction).ConfigureAwait(false);
+
+		if (dao is null)
+			return null;
+
+		return dao.Export();
+	}
+
 	public async Task<Account> FindUniqueByEmail(string email)
 	{
 		var sql = @"
-			SELECT
-				a.id,
-				a.user_id,
-				a.email,
-				a.password_hash,
-				a.email_verified_at,
-				a.password_changed_at,
-				a.active,
-				a.created_at,
-				a.updated_at
+			SELECT *
 			FROM accounts a
 			WHERE a.email = @email
 		";
@@ -89,7 +87,7 @@ public class AccountDao
 	public Guid id { get; set; }
 	public Guid user_id { get; set; }
 	public string email { get; set; }
-	public string password_hash { get; set; }
+	public string? password_hash { get; set; }
 	public DateTime? email_verified_at { get; set; }
 	public DateTime? password_changed_at { get; set; }
 	public bool active { get; set; }

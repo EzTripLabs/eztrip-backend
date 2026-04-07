@@ -7,7 +7,7 @@ public class Account : Entity
 	public Guid Id { get; private set; }
 	public Guid UserId { get; private set; }
 	public string Email { get; private set; }
-	public string PasswordHash { get; private set; }
+	public string? PasswordHash { get; private set; }
 	public DateTime? EmailVerifiedAt { get; private set; }
 	public DateTime? PasswordChangedAt { get; private set; }
 	public bool Active { get; private set; }
@@ -20,7 +20,7 @@ public class Account : Entity
 		Guid id,
 		Guid userId,
 		string email,
-		string passwordHash,
+		string? passwordHash,
 		DateTime? emailVerifiedAt,
 		DateTime? passwordChangedAt,
 		bool active,
@@ -39,7 +39,7 @@ public class Account : Entity
 		UpdatedAt = updatedAt;
 	}
 
-	public static Account Create(Guid userId, string email, string passwordHash, bool isEmailVerified = false)
+	public static Account Create(Guid userId, string email, string? passwordHash, bool isEmailVerified = false)
 	{
 		var account = new Account()
 		{
@@ -67,6 +67,8 @@ public class Account : Entity
 			UpdatedAt = DateTime.UtcNow;
 		}
 	}
+
+	public bool HasLocalPassword() => string.IsNullOrWhiteSpace(PasswordHash) == false;
 
 	public void UpdatePassword(string passwordHash)
 	{
