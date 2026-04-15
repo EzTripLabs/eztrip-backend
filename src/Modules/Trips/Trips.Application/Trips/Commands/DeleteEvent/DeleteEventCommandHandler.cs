@@ -11,22 +11,35 @@ public class DeleteEventCommandHandler : CommandHandler<DeleteEventCommand, Guid
 	public DeleteEventCommandHandler(
 		ILogger logger,
 		IUnitOfWork unitOfWork,
-		IMediator mediator) : base(logger, unitOfWork, mediator) { }
+		IMediator mediator
+	) : base(logger, unitOfWork, mediator) { }
 
 	public override async Task<Result<Guid>> Handle(
 		DeleteEventCommand request,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken
+	)
 	{
 		var trip = await UnitOfWork.TripRepository.FindById(request.TripId);
 		if (trip is null)
 			return "Trip not found";
 
-		var ev = await UnitOfWork.EventRepository.FindById(request.ItemId);
-		if (ev is null)
+		var tripEvent = await UnitOfWork.EventRepository.FindById(request.EventId);
+		if (tripEvent is null)
 			return "Event not found";
 
-		await UnitOfWork.EventRepository.Delete(request.ItemId);
+		var requester = await UnitOfWork.ParticipantRepository
+			.FindByTripIdAndUserId(request.TripId, request.RequesterUserId);
 
-		return Result<Guid>.Success(request.ItemId);
+		if (requester is null || requester.Active is false)
+			return "Participant not found";
+
+		var canDelete = requester.IsAdmin || tripEvent.CreatedBy == request.RequesterUserId;
+
+		if (!canDelete)
+			return "Only the owner or an admin can delete this event";
+
+		await UnitOfWork.EventRepository.Delete(request.EventId);
+
+		return Result<Guid>.Success(request.EventId);
 	}
 }

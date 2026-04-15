@@ -1,11 +1,13 @@
-﻿using EzTrip.Api.Attributes.ParticipantPermission;
+using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Dtos;
 using EzTrip.Api.Dtos.Participants;
+using EzTrip.Api.Dtos.Permissions;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Participants.Commands.RemoveParticipant;
-using Trips.Domain.Repositories;
+using Trips.Application.Participants.Commands.UpdatePermissions;
+using Trips.Application.Participants.Queries.FindParticipantPermissions;
 
 namespace EzTrip.Api.Controllers;
 
@@ -20,20 +22,29 @@ public class ParticipantsController : ControllerBase
 	[HttpGet("{participantId:guid}/permissions")]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetParticipantPermissionsResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GetPermissions(
 		[FromRoute] Guid tripId,
 		[FromRoute] Guid participantId
 	)
 	{
-		var participantContext = HttpContext.GetParticipantContext();
+		var requesterContext = HttpContext.GetParticipantContext();
 
-		var permissionsDictionary = new Dictionary<string, string>(
-			participantContext.Permissions.Select(p => new KeyValuePair<string, string>(p.Module, p.Value))
-		);
+		if (requesterContext.IsAdmin is false && requesterContext.UserId != participantId)
+			return Forbid("Only admin can inspect another participant permissions.");
+
+		var query = new FindParticipantPermissionsQuery(tripId, participantId);
+
+		var result = await mediator.Send(query);
+
+		if (result is null)
+			return NotFound("Participant not found.");
 
 		var response = new GetParticipantPermissionsResponse(
-			participantContext.IsAdmin,
-			permissionsDictionary
+			result.IsAdmin,
+			result.Permissions
 		);
 
 		return Ok(response);
@@ -44,6 +55,7 @@ public class ParticipantsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> RemoveParticipant(
 		[FromRoute] Guid tripId,
 		[FromRoute] Guid participantId
@@ -60,7 +72,34 @@ public class ParticipantsController : ControllerBase
 			participantId
 		);
 
-		var result = await mediator.Send(command).ConfigureAwait(false);
+		var result = await mediator.Send(command);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpPut("{participantId:guid}/permissions")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> UpdatePermissions(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid participantId,
+		[FromBody] UpdateParticipantPermissionsRequest request
+	)
+	{
+		var requesterContext = HttpContext.GetParticipantContext();
+
+		if (requesterContext.IsAdmin is false)
+			return Forbid("Only admin can change participant permissions.");
+
+		var command = new UpdatePermissionsCommand(tripId, participantId, request.Permissions);
+
+		var result = await mediator.Send(command);
 
 		if (!result.IsSuccess)
 			return BadRequest(ErrorResponse.FromResult(result));

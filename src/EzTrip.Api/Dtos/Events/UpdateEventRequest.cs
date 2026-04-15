@@ -1,10 +1,10 @@
 namespace EzTrip.Api.Dtos.Events;
 
 public sealed record UpdateEventRequest(
+	string Name,
+	string Description,
+	string Address,
 	DateTime StartAt,
 	DateTime? EndAt,
-	string Name,
-	string? Address,
-	string? Description,
 	string? AvgCost
 );

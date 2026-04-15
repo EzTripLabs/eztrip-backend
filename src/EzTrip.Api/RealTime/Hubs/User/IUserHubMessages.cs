@@ -1,6 +1,7 @@
-﻿using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
+using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 
 namespace EzTrip.Api.RealTime.Hubs.User;
 
@@ -13,6 +14,10 @@ public interface IUserHubMessages
 	#region Participant
 	public Task ParticipantJoined(ParticipantJoinedMessage message);
 	public Task ParticipantRemoved(ParticipantRemovedMessage message);
+	#endregion
+
+	#region Permission
+	public Task PermissionsUpdated(PermissionsUpdatedMessage message);
 	#endregion
 
 	#region AccessRequest

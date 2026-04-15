@@ -1,3 +1,8 @@
-﻿namespace EzTrip.Api.Dtos.Participants;
+﻿using Trips.Domain.ValueObjects;
 
-public sealed record GetParticipantPermissionsResponse(bool IsAdmin, Dictionary<string, string> Permissions);
+namespace EzTrip.Api.Dtos.Participants;
+
+public sealed record GetParticipantPermissionsResponse(
+	bool IsAdmin,
+	IEnumerable<Permission> Permissions
+);

@@ -105,9 +105,12 @@ public class EventsController : ControllerBase
 		[FromBody] UpdateEventRequest request
 	)
 	{
+		var userId = User.GetId();
+
 		var command = new UpdateEventCommand(
 			tripId,
 			eventId,
+			userId,
 			request.StartAt,
 			request.EndAt,
 			request.Name,
@@ -135,7 +138,9 @@ public class EventsController : ControllerBase
 		[FromRoute] Guid eventId
 	)
 	{
-		var command = new DeleteEventCommand(tripId, eventId);
+		var userId = User.GetId();
+
+		var command = new DeleteEventCommand(tripId, eventId, userId);
 
 		var result = await mediator.Send(command);
 

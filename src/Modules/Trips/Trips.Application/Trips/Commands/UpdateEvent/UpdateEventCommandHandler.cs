@@ -11,21 +11,34 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 	public UpdateEventCommandHandler(
 		ILogger logger,
 		IUnitOfWork unitOfWork,
-		IMediator mediator) : base(logger, unitOfWork, mediator) { }
+		IMediator mediator
+	) : base(logger, unitOfWork, mediator) { }
 
 	public override async Task<Result<Guid>> Handle(
 		UpdateEventCommand request,
-		CancellationToken cancellationToken)
+		CancellationToken cancellationToken
+	)
 	{
 		var trip = await UnitOfWork.TripRepository.FindById(request.TripId);
 
 		if (trip is null)
 			return "Trip not found";
 
-		var tripEvent = await UnitOfWork.EventRepository.FindById(request.ItemId);
+		var tripEvent = await UnitOfWork.EventRepository.FindById(request.EventId);
 
 		if (tripEvent is null)
 			return "Event not found";
+
+		var requester = await UnitOfWork.ParticipantRepository
+			.FindByTripIdAndUserId(request.TripId, request.RequesterUserId);
+
+		if (requester is null || requester.Active is false)
+			return "Participant not found";
+
+		var canEdit = requester.IsAdmin || tripEvent.CreatedBy == request.RequesterUserId;
+
+		if (!canEdit)
+			return "Only the owner or an admin can edit this event";
 
 		if (request.StartAt.Date < trip.StartAt.Date || request.StartAt.Date > trip.EndAt.Date)
 			return "The event date must be between the trip start and end dates";

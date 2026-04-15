@@ -5,5 +5,6 @@ namespace Trips.Application.Trips.Commands.DeleteEvent;
 
 public record DeleteEventCommand(
 	Guid TripId,
-	Guid ItemId
+	Guid EventId,
+	Guid RequesterUserId
 ) : ICommand<Result<Guid>>;

@@ -6,6 +6,7 @@ namespace Trips.Application.Expenses.Commands.UpdateExpense;
 public record UpdateExpenseCommand(
 	Guid TripId,
 	Guid ExpenseId,
+	Guid RequesterUserId,
 	string Title,
 	string? Description,
 	string Category,

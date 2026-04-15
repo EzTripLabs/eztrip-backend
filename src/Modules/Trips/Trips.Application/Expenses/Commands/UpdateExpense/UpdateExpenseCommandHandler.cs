@@ -19,13 +19,24 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 		if (request.Description?.Length > 200)
 			return "Description must not exceed 200 characters";
 
-		var expense = await UnitOfWork.ExpenseRepository.FindById(request.ExpenseId).ConfigureAwait(false);
+		var expense = await UnitOfWork.ExpenseRepository.FindById(request.ExpenseId);
 
 		if (expense is null)
 			return "Expense not found";
 
 		if (expense.TripId != request.TripId)
 			return "Expense does not belong to this trip";
+
+		var requester = await UnitOfWork.ParticipantRepository
+			.FindByTripIdAndUserId(request.TripId, request.RequesterUserId);
+
+		if (requester is null || requester.Active is false)
+			return "Participant not found";
+
+		var canEdit = requester.IsAdmin || expense.PaidByUserId == request.RequesterUserId;
+
+		if (!canEdit)
+			return "Only the owner or an admin can edit this expense";
 
 		expense.Update(
 			request.Title,
@@ -43,7 +54,7 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			{
 				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
 
-				await unitOfWorkTx.ExpenseRepository.Update(expense).ConfigureAwait(false);
+				await unitOfWorkTx.ExpenseRepository.Update(expense);
 
 				transaction.Commit();
 			}
@@ -62,7 +73,7 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			}
 		}
 
-		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
+		await DispatchDomainEventsAsync(cancellationToken);
 
 		return Result.Success();
 	}

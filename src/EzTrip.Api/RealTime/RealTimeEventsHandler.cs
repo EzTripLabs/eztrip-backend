@@ -2,6 +2,7 @@
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
 using Trips.Domain.Aggregates.Trip.Invitation;
@@ -21,6 +22,7 @@ public class RealTimeEventsHandler :
 	// Participant
 	IDomainEventHandler<ParticipantJoinedDomainEvent>,
 	IDomainEventHandler<ParticipantRemovedDomainEvent>,
+	IDomainEventHandler<ParticipantPermissionsUpdatedDomainEvent>,
 
 	// AccessRequest
 	IDomainEventHandler<AccessRequestedDomainEvent>,
@@ -95,6 +97,19 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.ParticipantRemoved(participantRemovedMessage);
+	}
+
+	public async Task Handle(ParticipantPermissionsUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var permissionsUpdatedMessage = new PermissionsUpdatedMessage(
+			domainEvent.TripId,
+			domainEvent.UserId,
+			domainEvent.Permissions
+		);
+
+		await hubContext.Clients
+			.User(domainEvent.UserId.ToString())
+			.PermissionsUpdated(permissionsUpdatedMessage);
 	}
 
 	#endregion
