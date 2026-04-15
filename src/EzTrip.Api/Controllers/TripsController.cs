@@ -99,7 +99,7 @@ public class TripsController : ControllerBase
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> UpdateTripPermissions(
 		[FromRoute] Guid tripId,
@@ -109,7 +109,12 @@ public class TripsController : ControllerBase
 		var requesterContext = HttpContext.GetParticipantContext();
 
 		if (requesterContext.IsAdmin is false)
-			return Forbid("Only admin can change trip default permissions.");
+		{
+			return StatusCode(
+				StatusCodes.Status403Forbidden,
+				new ErrorResponse("Only admin can change trip default permissions.")
+			);
+		}
 
 		var command = new UpdateTripPermissionsCommand(
 			tripId,

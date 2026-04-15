@@ -22,7 +22,7 @@ public class ParticipantsController : ControllerBase
 	[HttpGet("{participantId:guid}/permissions")]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetParticipantPermissionsResponse))]
-	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status404NotFound)]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GetPermissions(
@@ -33,7 +33,12 @@ public class ParticipantsController : ControllerBase
 		var requesterContext = HttpContext.GetParticipantContext();
 
 		if (requesterContext.IsAdmin is false && requesterContext.UserId != participantId)
-			return Forbid("Only admin can inspect another participant permissions.");
+		{
+			return StatusCode(
+				StatusCodes.Status403Forbidden,
+				new ErrorResponse("Only admin can inspect another participant permissions.")
+			);
+		}
 
 		var query = new FindParticipantPermissionsQuery(tripId, participantId);
 
@@ -54,7 +59,7 @@ public class ParticipantsController : ControllerBase
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> RemoveParticipant(
 		[FromRoute] Guid tripId,
@@ -64,7 +69,12 @@ public class ParticipantsController : ControllerBase
 		var requesterContext = HttpContext.GetParticipantContext();
 
 		if (requesterContext.IsAdmin is false)
-			return Forbid("Only admin can remove a participant.");
+		{
+			return StatusCode(
+				StatusCodes.Status403Forbidden,
+				new ErrorResponse("Only admin can remove a participant.")
+			);
+		}
 
 		var command = new RemoveParticipantCommand(
 			requesterContext.TripId,
@@ -84,7 +94,7 @@ public class ParticipantsController : ControllerBase
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> UpdatePermissions(
 		[FromRoute] Guid tripId,
@@ -95,7 +105,12 @@ public class ParticipantsController : ControllerBase
 		var requesterContext = HttpContext.GetParticipantContext();
 
 		if (requesterContext.IsAdmin is false)
-			return Forbid("Only admin can change participant permissions.");
+		{
+			return StatusCode(
+				StatusCodes.Status403Forbidden,
+				new ErrorResponse("Only admin can change participant permissions.")
+			);
+		}
 
 		var command = new UpdatePermissionsCommand(tripId, participantId, request.Permissions);
 
