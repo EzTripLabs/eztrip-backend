@@ -32,7 +32,7 @@ public sealed class FindParticipantPermissionsQueryHandler : IQueryHandler<FindP
 
 		return new FindParticipantPermissionsQueryResponse(
 			IsAdmin: targetParticipant.IsAdmin,
-			Permissions: permissions
+			Permissions: permissions.FillWithDefaults()
 		);
 	}
 }
