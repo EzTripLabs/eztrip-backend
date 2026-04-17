@@ -94,7 +94,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpPut("{eventId:guid}")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UpdateEventResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -128,7 +128,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpDelete("{eventId:guid}")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -151,7 +151,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpPost("{eventId:guid}/participants")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -173,7 +173,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpDelete("{eventId:guid}/participants/{userId:guid}")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]

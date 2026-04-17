@@ -84,7 +84,7 @@ public class ExpensesController : ControllerBase
 	}
 
 	[HttpDelete("{expenseId:guid}")]
-	[ParticipantPermission(PermissionModule.Expenses.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
@@ -108,7 +108,7 @@ public class ExpensesController : ControllerBase
 	}
 
 	[HttpPut("{expenseId:guid}")]
-	[ParticipantPermission(PermissionModule.Expenses.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
