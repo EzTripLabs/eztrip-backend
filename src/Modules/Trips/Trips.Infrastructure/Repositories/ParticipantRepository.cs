@@ -87,6 +87,7 @@ public class ParticipantRepository : IParticipantRepository
 			FROM participants p
 			INNER JOIN users u ON p.user_id = u.id
 			WHERE p.trip_id = ANY(@tripsIds) AND p.active IS TRUE
+			ORDER BY u.name ASC, p.user_id ASC
 		";
 
 		var result = await connection.QueryAsync<ParticipantSummary>(
