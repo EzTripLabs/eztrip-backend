@@ -6,6 +6,7 @@ WORKDIR /src
 COPY EzTrip.slnx ./
 
 COPY src/EzTrip.Api/EzTrip.Api.csproj EzTrip.Api/
+COPY src/Shared.Kernel/Shared.Kernel.csproj Shared.Kernel/
 
 COPY src/Modules/Trips/Trips.Domain/Trips.Domain.csproj Modules/Trips/Trips.Domain/
 COPY src/Modules/Trips/Trips.Application/Trips.Application.csproj Modules/Trips/Trips.Application/

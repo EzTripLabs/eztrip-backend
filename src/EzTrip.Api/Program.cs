@@ -60,6 +60,13 @@ app.UseSerilogRequestLogging(options =>
 	};
 });
 
+var apiBasePath = builder.Configuration.GetValue<string>("ApiBasePath");
+
+if (!string.IsNullOrWhiteSpace(apiBasePath))
+{
+	app.UsePathBase(apiBasePath);
+}
+
 app.RunMigrations();
 app.ConfigureSqlMappers();
 app.EnsureBucketExistsAsync();
