@@ -43,7 +43,7 @@ public sealed class UpdateTripPermissionsCommandHandler : CommandHandler<UpdateT
 					if (participant is null || participant.IsAdmin)
 						continue;
 
-					await UnitOfWork.ParticipantRepository.UpsertPermissions(
+					await unitOfWorkTx.ParticipantRepository.UpsertPermissions(
 						ParticipantPermissions.Create(
 							request.TripId,
 							participantId,
