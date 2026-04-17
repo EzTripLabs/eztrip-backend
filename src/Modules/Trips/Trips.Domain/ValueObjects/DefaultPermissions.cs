@@ -7,9 +7,6 @@ public static class DefaultPermissions
 		new Permission(PermissionModule.Invitations.InviteOtherParticipants, PermissionValue.True),
 		new Permission(PermissionModule.Events.Add, PermissionValue.True),
 		new Permission(PermissionModule.Expenses.Add, PermissionValue.True),
-		new Permission(PermissionModule.Tasks.Add, PermissionValue.True),
-		new Permission(PermissionModule.Memories.Add, PermissionValue.True),
-		new Permission(PermissionModule.Polls.Add, PermissionValue.True),
 	];
 
 	public static IEnumerable<Permission> ForCommonParticipant() => [
@@ -17,8 +14,5 @@ public static class DefaultPermissions
 		new Permission(PermissionModule.Invitations.InviteOtherParticipants, PermissionValue.False),
 		new Permission(PermissionModule.Events.Add, PermissionValue.True),
 		new Permission(PermissionModule.Expenses.Add, PermissionValue.True),
-		new Permission(PermissionModule.Tasks.Add, PermissionValue.True),
-		new Permission(PermissionModule.Memories.Add, PermissionValue.True),
-		new Permission(PermissionModule.Polls.Add, PermissionValue.True),
 	];
 }

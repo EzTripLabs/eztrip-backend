@@ -94,7 +94,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpPut("{eventId:guid}")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UpdateEventResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -105,9 +105,12 @@ public class EventsController : ControllerBase
 		[FromBody] UpdateEventRequest request
 	)
 	{
+		var userId = User.GetId();
+
 		var command = new UpdateEventCommand(
 			tripId,
 			eventId,
+			userId,
 			request.StartAt,
 			request.EndAt,
 			request.Name,
@@ -125,7 +128,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpDelete("{eventId:guid}")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -135,7 +138,9 @@ public class EventsController : ControllerBase
 		[FromRoute] Guid eventId
 	)
 	{
-		var command = new DeleteEventCommand(tripId, eventId);
+		var userId = User.GetId();
+
+		var command = new DeleteEventCommand(tripId, eventId, userId);
 
 		var result = await mediator.Send(command);
 
@@ -146,7 +151,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpPost("{eventId:guid}/participants")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
@@ -168,7 +173,7 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpDelete("{eventId:guid}/participants/{userId:guid}")]
-	[ParticipantPermission(PermissionModule.Events.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]

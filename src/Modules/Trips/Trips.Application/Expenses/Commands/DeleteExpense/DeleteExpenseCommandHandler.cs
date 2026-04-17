@@ -21,6 +21,17 @@ public class DeleteExpenseCommandHandler : CommandHandler<DeleteExpenseCommand>
 		if (expense.TripId != request.TripId)
 			return "Expense does not belong to this trip";
 
+		var requester = await UnitOfWork.ParticipantRepository
+			.FindByTripIdAndUserId(request.TripId, request.RequesterUserId);
+
+		if (requester is null || requester.Active is false)
+			return "Participant not found";
+
+		var canDelete = requester.IsAdmin || expense.PaidByUserId == request.RequesterUserId;
+
+		if (!canDelete)
+			return "Only the owner or an admin can delete this expense";
+
 		await UnitOfWork.ExpenseRepository.Delete(request.ExpenseId).ConfigureAwait(false);
 
 		return Result.Success();

@@ -10,6 +10,7 @@ using Trips.Application.Expenses.Commands.AddExpense;
 using Trips.Application.Expenses.Commands.DeleteExpense;
 using Trips.Application.Expenses.Commands.UpdateExpense;
 using Trips.Domain.ValueObjects;
+using EzTrip.Api.Dtos;
 
 namespace EzTrip.Api.Controllers;
 
@@ -24,7 +25,9 @@ public class ExpensesController : ControllerBase
 	[HttpPost]
 	[ParticipantPermission(PermissionModule.Expenses.Add)]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddExpenseResponse))]
-	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Dtos.ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> Add([FromRoute] Guid tripId, [FromBody] AddExpenseRequest request)
 	{
 		var userId = User.GetId();
@@ -43,7 +46,7 @@ public class ExpensesController : ControllerBase
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
-			return BadRequest(Dtos.ErrorResponse.FromResult(result));
+			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok(new AddExpenseResponse(result.Data));
 	}
@@ -51,6 +54,8 @@ public class ExpensesController : ControllerBase
 	[HttpGet]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(IEnumerable<ExpenseDto>))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> Get([FromRoute] Guid tripId)
 	{
 		var query = new GetExpensesQuery(TripId: tripId);
@@ -63,7 +68,9 @@ public class ExpensesController : ControllerBase
 	[HttpGet("{expenseId:guid}")]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ExpenseDto))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
 	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GetById([FromRoute] Guid tripId, [FromRoute] Guid expenseId)
 	{
 		var query = new GetExpenseByIdQuery(TripId: tripId, ExpenseId: expenseId);
@@ -77,30 +84,43 @@ public class ExpensesController : ControllerBase
 	}
 
 	[HttpDelete("{expenseId:guid}")]
-	[ParticipantPermission(PermissionModule.Expenses.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
-	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Dtos.ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> Delete([FromRoute] Guid tripId, [FromRoute] Guid expenseId)
 	{
-		var command = new DeleteExpenseCommand(TripId: tripId, ExpenseId: expenseId);
+		var userId = User.GetId();
+
+		var command = new DeleteExpenseCommand(
+			TripId: tripId,
+			ExpenseId: expenseId,
+			RequesterUserId: userId
+		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
-			return BadRequest(Dtos.ErrorResponse.FromResult(result));
+			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok();
 	}
 
 	[HttpPut("{expenseId:guid}")]
-	[ParticipantPermission(PermissionModule.Expenses.Add)]
+	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]
-	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(Dtos.ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> Update([FromRoute] Guid tripId, [FromRoute] Guid expenseId, [FromBody] UpdateExpenseRequest request)
 	{
+		var userId = User.GetId();
+
 		var command = new UpdateExpenseCommand(
 			TripId: tripId,
 			ExpenseId: expenseId,
+			RequesterUserId: userId,
 			Title: request.Title,
 			Description: request.Description,
 			Category: request.Category,
@@ -112,7 +132,7 @@ public class ExpensesController : ControllerBase
 		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
-			return BadRequest(Dtos.ErrorResponse.FromResult(result));
+			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok();
 	}
