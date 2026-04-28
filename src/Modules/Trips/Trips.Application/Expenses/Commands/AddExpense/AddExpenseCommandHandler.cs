@@ -35,7 +35,8 @@ public class AddExpenseCommandHandler : CommandHandler<AddExpenseCommand, Guid>
 			request.TotalAmount,
 			request.Currency,
 			request.PaidByUserId,
-			request.ParticipantIds
+			request.ParticipantIds,
+			request.EventId
 		);
 
 		using (var transaction = UnitOfWork.StartTransaction())

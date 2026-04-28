@@ -7,6 +7,7 @@ using Trips.Application.Expenses.Queries.GetExpenseById;
 using Trips.Application.Expenses.Queries.GetExpenses;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Expenses.Commands.AddExpense;
+using Trips.Application.Expenses.Commands.AddExpenseFromEvent;
 using Trips.Application.Expenses.Commands.DeleteExpense;
 using Trips.Application.Expenses.Commands.UpdateExpense;
 using Trips.Domain.ValueObjects;
@@ -41,6 +42,35 @@ public class ExpensesController : ControllerBase
 			Currency: request.Currency,
 			PaidByUserId: userId,
 			ParticipantIds: request.ParticipantIds?.ToList() ?? []
+		);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok(new AddExpenseResponse(result.Data));
+	}
+
+	[HttpPost("from-event")]
+	[ParticipantPermission(PermissionModule.Expenses.Add)]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AddExpenseResponse))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> AddFromEvent([FromRoute] Guid tripId, [FromBody] AddExpenseFromEventRequest request)
+	{
+		var userId = User.GetId();
+
+		var command = new AddExpenseFromEventCommand(
+			TripId: tripId,
+			EventId: request.EventId,
+			Title: request.Title,
+			Description: request.Description,
+			Category: request.Category,
+			TotalAmount: request.TotalAmount,
+			Currency: request.Currency,
+			PaidByUserId: userId
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);

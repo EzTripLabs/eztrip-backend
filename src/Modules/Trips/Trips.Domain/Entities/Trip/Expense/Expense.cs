@@ -7,6 +7,7 @@ public class Expense : Entity
 {
 	public Guid Id { get; private set; }
 	public Guid TripId { get; private set; }
+	public Guid? EventId { get; private set; }
 	public string Title { get; private set; }
 	public string Description { get; private set; }
 	public string Category { get; private set; }
@@ -23,6 +24,7 @@ public class Expense : Entity
 	public Expense(
 		Guid id,
 		Guid tripId,
+		Guid? eventId,
 		string title,
 		string description,
 		string category,
@@ -35,6 +37,7 @@ public class Expense : Entity
 	{
 		Id = id;
 		TripId = tripId;
+		EventId = eventId;
 		Title = title;
 		Description = description;
 		Category = category;
@@ -53,13 +56,15 @@ public class Expense : Entity
 		decimal totalAmount,
 		string currency,
 		Guid paidByUserId,
-		List<Guid> participantIds
+		List<Guid> participantIds,
+		Guid? eventId = null
 	)
 	{
 		var expense = new Expense
 		{
 			Id = Guid.CreateVersion7(),
 			TripId = tripId,
+			EventId = eventId,
 			Title = title,
 			Description = description ?? string.Empty,
 			Category = category,

@@ -5,6 +5,7 @@ namespace EzTrip.Api.Dtos.Expenses;
 public record ExpenseDto(
 	Guid Id,
 	Guid TripId,
+	Guid? EventId,
 	string Title,
 	string Description,
 	string Category,
@@ -26,6 +27,7 @@ public record ExpenseDto(
 		return new ExpenseDto(
 			entity.Id,
 			entity.TripId,
+			entity.EventId,
 			entity.Title,
 			entity.Description,
 			entity.Category,

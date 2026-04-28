@@ -116,6 +116,7 @@ public class ExpenseDao
 	[ExplicitKey]
 	public Guid id { get; set; }
 	public Guid trip_id { get; set; }
+	public Guid? event_id { get; set; }
 	public string title { get; set; }
 	public string description { get; set; }
 	public string category { get; set; }
@@ -131,6 +132,7 @@ public class ExpenseDao
 	{
 		id = entity.Id,
 		trip_id = entity.TripId,
+		event_id = entity.EventId,
 		title = entity.Title,
 		description = entity.Description,
 		category = entity.Category,
@@ -144,6 +146,7 @@ public class ExpenseDao
 	public Expense Export() => new(
 		id,
 		trip_id,
+		event_id,
 		title,
 		description,
 		category,
