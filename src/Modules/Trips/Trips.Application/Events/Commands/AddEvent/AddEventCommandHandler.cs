@@ -54,10 +54,28 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 			request.CreatedBy
 		);
 
-		await UnitOfWork.EventRepository.Insert(ev);
+		using (var transaction = UnitOfWork.StartTransaction())
+		{
+			try
+			{
+				var unitOfWorkTx = UnitOfWork.WithTransaction(transaction);
 
-		if (request.ParticipantIds is { Count: > 0 })
-			await UnitOfWork.EventParticipantRepository.BulkInsert(ev.Id, request.ParticipantIds);
+				await unitOfWorkTx.EventRepository.Insert(ev);
+
+				if (request.ParticipantIds is { Count: > 0 })
+					await UnitOfWork.EventParticipantRepository.BulkInsert(ev.Id, request.ParticipantIds);
+
+				transaction.Commit();
+			}
+			catch (Exception ex)
+			{
+				transaction.Rollback();
+
+				Logger.LogError(ex, "Failed to save event and participants. TripId: {TripId}", request.TripId);
+
+				throw;
+			}
+		}
 
 		return Result<Guid>.Success(ev.Id);
 	}
