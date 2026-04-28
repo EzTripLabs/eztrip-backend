@@ -1,16 +1,16 @@
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 
-namespace Trips.Application.Trips.Commands.AddEvent;
+namespace Trips.Application.Events.Commands.UpdateEvent;
 
-public record AddEventCommand(
+public record UpdateEventCommand(
 	Guid TripId,
+	Guid EventId,
+	Guid RequesterUserId,
 	DateTime StartAt,
 	DateTime? EndAt,
 	string Name,
 	string? Address,
 	string? Description,
-	string? AvgCost,
-	Guid? CreatedBy,
-	List<Guid>? ParticipantIds
+	string? AvgCost
 ) : ICommand<Result<Guid>>;

@@ -6,7 +6,7 @@ using Trips.Domain.Entities.Trip.Event;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Trip.Event;
 
-namespace Trips.Application.Trips.Commands.GenerateEvents;
+namespace Trips.Application.Events.Commands.GenerateEvents;
 
 public class GenerateEventsCommandHandler : CommandHandler<GenerateEventsCommand, Guid>
 {

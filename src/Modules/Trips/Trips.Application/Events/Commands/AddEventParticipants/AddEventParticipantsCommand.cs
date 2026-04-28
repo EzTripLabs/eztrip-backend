@@ -1,7 +1,7 @@
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 
-namespace Trips.Application.Trips.Commands.AddEventParticipants;
+namespace Trips.Application.Events.Commands.AddEventParticipants;
 
 public record AddEventParticipantsCommand(
 	Guid TripId,

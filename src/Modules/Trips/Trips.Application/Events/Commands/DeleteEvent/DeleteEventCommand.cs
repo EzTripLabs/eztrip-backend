@@ -1,10 +1,10 @@
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 
-namespace Trips.Application.Trips.Commands.RemoveEventParticipant;
+namespace Trips.Application.Events.Commands.DeleteEvent;
 
-public record RemoveEventParticipantCommand(
+public record DeleteEventCommand(
 	Guid TripId,
 	Guid EventId,
-	Guid UserId
+	Guid RequesterUserId
 ) : ICommand<Result<Guid>>;

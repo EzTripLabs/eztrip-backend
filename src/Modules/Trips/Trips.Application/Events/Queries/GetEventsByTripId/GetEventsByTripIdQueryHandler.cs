@@ -2,7 +2,7 @@ using Trips.Application.Abstractions;
 using Trips.Domain.Aggregates.Trip.Event;
 using Trips.Domain.Repositories;
 
-namespace Trips.Application.Trips.Queries.GetEventsByTripId;
+namespace Trips.Application.Events.Queries.GetEventsByTripId;
 
 public class GetEventsByTripIdQueryHandler : IQueryHandler<GetEventsByTripIdQuery, IEnumerable<EventSummary>>
 {

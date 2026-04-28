@@ -5,7 +5,7 @@ using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.Event;
 using Trips.Domain.Repositories;
 
-namespace Trips.Application.Trips.Commands.AddEvent;
+namespace Trips.Application.Events.Commands.AddEvent;
 
 public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 {
