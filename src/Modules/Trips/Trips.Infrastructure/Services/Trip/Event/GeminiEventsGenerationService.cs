@@ -31,6 +31,8 @@ public class GeminiEventsGenerationService : IAiEventsGenerationService
 				cancellationToken: cancellationToken
 			);
 
+			Console.WriteLine("++++++++++++Retorno da IA: "+response.Text);
+
 			return ParseResponse(response.Text ?? string.Empty);
 		}
 		catch (GeminiApiException ex) when (ex.Message.Contains("429") || ex.Message.Contains("RESOURCE_EXHAUSTED"))
@@ -161,7 +163,7 @@ internal static class PromptSpecification
 		ResponseJsonSchema = OutputSchema,
 		CandidateCount = 1,
 		Temperature = 1,
-		MaxOutputTokens = 2048,
+		MaxOutputTokens = 10000,
 		ThinkingConfig = new ThinkingConfig
 		{
 			ThinkingBudget = 0

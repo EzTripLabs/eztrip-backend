@@ -12,5 +12,5 @@ public record AddExpenseCommand(
 	string Currency,
 	Guid PaidByUserId,
 	List<Guid> ParticipantIds,
-	Guid? EventId = null
+	Guid? EventId
 ) : ICommand<Result<Guid>>;
