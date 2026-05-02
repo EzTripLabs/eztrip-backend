@@ -35,10 +35,10 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 		if (requester is null || requester.Active is false)
 			return "Participant not found";
 
-		var canEdit = requester.IsAdmin || tripEvent.CreatedBy == request.RequesterUserId;
+		var canEdit = requester.IsAdmin || tripEvent.CreatedBy == request.RequesterUserId || request.RequesterCanManage;
 
 		if (!canEdit)
-			return "Only the owner or an admin can edit this event";
+			return "Only the event creator or a participant with event management permission can edit this event";
 
 		if (request.StartAt.Date < trip.StartAt.Date || request.StartAt.Date > trip.EndAt.Date)
 			return "The event date must be between the trip start and end dates";

@@ -21,6 +21,11 @@ public class RemoveEventParticipantCommandHandler : CommandHandler<RemoveEventPa
 		if (ev is null)
 			return "Event not found";
 
+		var canManage = request.RequesterCanManage || ev.CreatedBy == request.RequesterUserId;
+
+		if (!canManage && request.UserId != request.RequesterUserId)
+			return "You can only remove yourself from this event";
+
 		await UnitOfWork.EventParticipantRepository.Delete(request.EventId, request.UserId);
 
 		return Result<Guid>.Success(request.EventId);
