@@ -4,7 +4,7 @@ using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Repositories;
 
-namespace Trips.Application.Trips.Commands.RemoveEventParticipant;
+namespace Trips.Application.Events.Commands.RemoveEventParticipant;
 
 public class RemoveEventParticipantCommandHandler : CommandHandler<RemoveEventParticipantCommand, Guid>
 {

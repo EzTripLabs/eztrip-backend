@@ -127,7 +127,8 @@ public class ExpensesController : ControllerBase
 			Category: request.Category,
 			TotalAmount: request.TotalAmount,
 			Currency: request.Currency,
-			ParticipantIds: request.ParticipantIds?.ToList() ?? []
+			ParticipantIds: request.ParticipantIds?.ToList() ?? [],
+			EventId: request.EventId
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
