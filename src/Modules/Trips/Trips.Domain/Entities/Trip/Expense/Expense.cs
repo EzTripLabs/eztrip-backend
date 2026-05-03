@@ -1,3 +1,4 @@
+using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Primitives;
 using System.Linq;
 
@@ -77,6 +78,8 @@ public class Expense : Entity
 
 		expense.Assignments.AddRange(CalculateAssignments(expense.Id, totalAmount, paidByUserId, participantIds));
 
+		expense.RaiseDomainEvent(new ExpenseCreatedDomainEvent(expense.Id, expense.TripId));
+
 		return expense;
 	}
 
@@ -100,6 +103,8 @@ public class Expense : Entity
 
 		Assignments.Clear();
 		Assignments.AddRange(CalculateAssignments(Id, totalAmount, paidByUserId, participantIds));
+
+		RaiseDomainEvent(new ExpenseUpdatedDomainEvent(Id, TripId));
 	}
 
 	private static List<ExpenseAssignment> CalculateAssignments(Guid expenseId, decimal totalAmount, Guid paidByUserId, List<Guid> participantIds)

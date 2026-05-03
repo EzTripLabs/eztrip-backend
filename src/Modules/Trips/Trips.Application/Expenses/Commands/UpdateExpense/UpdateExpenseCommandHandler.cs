@@ -73,6 +73,7 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			}
 		}
 
+		DomainEvents.AddRange(expense.GetDomainEvents());
 		await DispatchDomainEventsAsync(cancellationToken);
 
 		return Result.Success();

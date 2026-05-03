@@ -64,6 +64,7 @@ public class AddExpenseCommandHandler : CommandHandler<AddExpenseCommand, Guid>
 			}
 		}
 
+		DomainEvents.AddRange(expense.GetDomainEvents());
 		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
 
 		return Result<Guid>.Success(expense.Id);

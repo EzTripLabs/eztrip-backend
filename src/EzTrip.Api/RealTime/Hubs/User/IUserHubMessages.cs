@@ -1,4 +1,5 @@
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
@@ -24,5 +25,11 @@ public interface IUserHubMessages
 	public Task AccessRequested(AccessRequestedMessage message);
 	public Task AccessRequestAccepted(AccessRequestAcceptedMessage message);
 	public Task AccessRequestRejected(AccessRequestRejectedMessage message);
+	#endregion
+
+	#region Expense
+	public Task ExpenseCreated(ExpenseCreatedMessage message);
+	public Task ExpenseUpdated(ExpenseUpdatedMessage message);
+	public Task ExpenseDeleted(ExpenseDeletedMessage message);
 	#endregion
 }
