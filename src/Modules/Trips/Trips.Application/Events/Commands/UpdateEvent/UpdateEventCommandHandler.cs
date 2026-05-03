@@ -4,7 +4,7 @@ using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Repositories;
 
-namespace Trips.Application.Trips.Commands.UpdateEvent;
+namespace Trips.Application.Events.Commands.UpdateEvent;
 
 public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid>
 {
