@@ -45,7 +45,8 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			request.TotalAmount,
 			request.Currency,
 			expense.PaidByUserId,
-			request.ParticipantIds
+			request.ParticipantIds,
+			request.EventId
 		);
 
 		using (var transaction = UnitOfWork.StartTransaction())

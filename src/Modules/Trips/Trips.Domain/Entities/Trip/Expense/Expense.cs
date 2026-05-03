@@ -87,7 +87,8 @@ public class Expense : Entity
 		decimal totalAmount,
 		string currency,
 		Guid paidByUserId,
-		List<Guid> participantIds
+		List<Guid> participantIds,
+		Guid? eventId = null
 	)
 	{
 		Title = title;
@@ -96,6 +97,7 @@ public class Expense : Entity
 		TotalAmount = totalAmount;
 		Currency = currency;
 		PaidByUserId = paidByUserId;
+		EventId = eventId;
 		UpdatedAt = DateTime.UtcNow;
 
 		Assignments.Clear();
