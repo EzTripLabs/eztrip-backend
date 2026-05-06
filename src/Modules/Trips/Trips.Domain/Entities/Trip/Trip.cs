@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Primitives;
+﻿using Trips.Domain.Events.Trip;
+using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.Trip;
 
@@ -53,5 +54,17 @@ public class Trip : Entity
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
 		};
+	}
+
+	public void Update(string name, string destination, DateTime startAt, DateTime endAt)
+	{
+		Name = name;
+		Destination = destination;
+		StartAt = startAt;
+		EndAt = endAt;
+
+		UpdatedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new TripUpdatedDomainEvent(Id));
 	}
 }
