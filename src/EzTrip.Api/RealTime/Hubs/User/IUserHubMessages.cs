@@ -10,6 +10,7 @@ public interface IUserHubMessages
 {
 	#region Trip
 	public Task TripUpdated(TripUpdatedMessage message);
+	public Task TripDeleted(TripDeletedMessage message);
 	#endregion
 
 	#region Notification

@@ -1,4 +1,5 @@
-﻿using Trips.Application.Abstractions;
+﻿using Shared.Kernel.Abstractions;
+using Trips.Application.Abstractions;
 using Trips.Domain.Aggregates.Trip;
 using Trips.Domain.Repositories;
 
@@ -16,6 +17,11 @@ public class GetTripByIdQueryHandler : IQueryHandler<GetTripByIdQuery, TripSumma
 	public async Task<TripSummary> Handle(GetTripByIdQuery request, CancellationToken cancellationToken)
 	{
 		var trip = await unitOfWork.TripRepository.FindById(request.TripId);
+
+		if (trip is null)
+		{
+			return null;
+		}
 
 		var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([request.TripId]);
 

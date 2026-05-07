@@ -6,7 +6,6 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
-using Trips.Domain.Aggregates.Trip.Invitation;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
@@ -20,6 +19,7 @@ namespace EzTrip.Api.RealTime;
 public class RealTimeEventsHandler :
 	// Trip
 	IDomainEventHandler<TripUpdatedDomainEvent>,
+	IDomainEventHandler<TripDeletedDomainEvent>,
 
 	// Notification
 	IDomainEventHandler<NotificationCreatedDomainEvent>,
@@ -62,6 +62,28 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.TripUpdated(tripUpdatedMessage);
+	}
+
+	public async Task Handle(TripDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var participantUserIds = await unitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(domainEvent.TripId);
+
+		var tripDeletedMessage = new TripDeletedMessage(
+			domainEvent.TripId,
+			domainEvent.TripName,
+			domainEvent.DeletedByUserId
+		);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.TripDeleted(tripDeletedMessage);
+
+		if (participantUserIds.Any())
+		{
+			await hubContext.Clients
+				.Users(participantUserIds.Select(id => id.ToString()))
+				.TripDeleted(tripDeletedMessage);
+		}
 	}
 
 	#endregion

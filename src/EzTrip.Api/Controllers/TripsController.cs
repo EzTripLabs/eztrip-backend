@@ -7,6 +7,7 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Trips.Commands.CreateTrip;
+using Trips.Application.Trips.Commands.DeleteTrip;
 using Trips.Application.Trips.Commands.UpdateTrip;
 using Trips.Application.Trips.Commands.UpdateTripPermissions;
 using Trips.Application.Trips.Queries.FindTripPermissions;
@@ -97,6 +98,29 @@ public class TripsController : ControllerBase
 			request.Destination,
 			request.StartAt,
 			request.EndAt
+		);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpDelete("{tripId:guid}")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> DeleteTrip([FromRoute] Guid tripId)
+	{
+		var userId = User.GetId();
+
+		var command = new DeleteTripCommand(
+			TripId: tripId,
+			RequesterUserId: userId
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);
