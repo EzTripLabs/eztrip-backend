@@ -18,7 +18,8 @@ public class TripTests
 			false,
 			Guid.NewGuid(),
 			DateTime.UtcNow,
-			DateTime.UtcNow
+			DateTime.UtcNow,
+			null
 		);
 
 		trip.Update(
