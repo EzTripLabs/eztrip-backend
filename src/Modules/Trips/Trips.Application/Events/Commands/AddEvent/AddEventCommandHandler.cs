@@ -26,7 +26,7 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 			return "The event date must be between the trip start and end dates";
 
 		if (request.EndAt.HasValue && request.EndAt.Value < request.StartAt)
-			request = request with { EndAt = request.EndAt.Value.AddDays(1) };
+			return "The event end time must be after the start time";
 
 		if (request.ParticipantIds is { Count: > 0 })
 		{
