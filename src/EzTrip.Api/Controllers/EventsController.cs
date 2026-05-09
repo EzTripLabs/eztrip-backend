@@ -106,14 +106,11 @@ public class EventsController : ControllerBase
 	)
 	{
 		var userId = User.GetId();
-		var participantContext = HttpContext.GetParticipantContext();
-		var canManage = participantContext.HasPermission([new Permission(PermissionModule.Events.Add, PermissionValue.True)]);
 
 		var command = new UpdateEventCommand(
 			tripId,
 			eventId,
 			userId,
-			canManage,
 			request.StartAt,
 			request.EndAt,
 			request.Name,

@@ -7,7 +7,6 @@ public record UpdateEventCommand(
 	Guid TripId,
 	Guid EventId,
 	Guid RequesterUserId,
-	bool RequesterCanManage,
 	DateTime StartAt,
 	DateTime? EndAt,
 	string Name,
