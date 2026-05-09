@@ -1,4 +1,5 @@
-﻿using EzTrip.Api.RealTime.Hubs.User;
+﻿using EzTrip.Api.Dtos.Expenses;
+using EzTrip.Api.RealTime.Hubs.User;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
@@ -183,7 +184,12 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(ExpenseCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var message = new ExpenseCreatedMessage(domainEvent.TripId, domainEvent.ExpenseId);
+		var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
+
+		if (expense is null)
+			return;
+
+		var message = new ExpenseCreatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
 
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
@@ -192,7 +198,12 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(ExpenseUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var message = new ExpenseUpdatedMessage(domainEvent.TripId, domainEvent.ExpenseId);
+		var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
+
+		if (expense is null)
+			return;
+
+		var message = new ExpenseUpdatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
 
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
