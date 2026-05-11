@@ -2,11 +2,17 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
 
 namespace EzTrip.Api.RealTime.Hubs.User;
 
 public interface IUserHubMessages
 {
+	#region Trip
+	public Task TripUpdated(TripUpdatedMessage message);
+	public Task TripDeleted(TripDeletedMessage message);
+	#endregion
+
 	#region Notification
 	public Task NotificationCreated(NotificationCreatedMessage message);
 	#endregion

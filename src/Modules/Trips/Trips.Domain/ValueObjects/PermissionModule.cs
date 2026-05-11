@@ -2,6 +2,11 @@
 
 public static class PermissionModule
 {
+	public static class Trip
+	{
+		public const string Edit = "Trip.Edit";
+	}
+
 	public static class Invitations
 	{
 		public const string InviteOtherParticipants = "Invitations.InviteOtherParticipants";

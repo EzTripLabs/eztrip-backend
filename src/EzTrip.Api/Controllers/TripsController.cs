@@ -7,11 +7,14 @@ using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Trips.Commands.CreateTrip;
+using Trips.Application.Trips.Commands.DeleteTrip;
+using Trips.Application.Trips.Commands.UpdateTrip;
 using Trips.Application.Trips.Commands.UpdateTripPermissions;
 using Trips.Application.Trips.Queries.FindTripPermissions;
 using Trips.Application.Trips.Queries.GetTripById;
 using Trips.Application.Trips.Queries.GetTrips;
 using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.ValueObjects;
 
 namespace EzTrip.Api.Controllers;
 
@@ -79,6 +82,53 @@ public class TripsController : ControllerBase
 			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok(new CreateTripResponse(result.Data));
+	}
+
+	[HttpPut("{tripId:guid}")]
+	[ParticipantPermission(PermissionModule.Trip.Edit)]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> UpdateTrip([FromRoute] Guid tripId, [FromBody] UpdateTripRequest request)
+	{
+		var command = new UpdateTripCommand(
+			tripId,
+			request.Name,
+			request.Destination,
+			request.StartAt,
+			request.EndAt
+		);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
+	}
+
+	[HttpDelete("{tripId:guid}")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> DeleteTrip([FromRoute] Guid tripId)
+	{
+		var userId = User.GetId();
+
+		var command = new DeleteTripCommand(
+			TripId: tripId,
+			RequesterUserId: userId
+		);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok();
 	}
 
 	[HttpGet("{tripId:guid}/permissions")]
