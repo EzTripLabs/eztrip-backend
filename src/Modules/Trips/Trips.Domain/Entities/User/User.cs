@@ -46,7 +46,7 @@ public class User : Entity
 			Id = Guid.CreateVersion7(),
 			Name = name,
 			AvatarPath = string.Empty,
-			AvatarColor = ((int)Avatar.GetRandomColor()).ToString(),
+			AvatarColor = Trips.Domain.Aggregates.User.Avatar.GetRandomColorHex(),
 			Active = true,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
@@ -61,6 +61,13 @@ public class User : Entity
 	public static string BuildAvatarUrl(Guid userId) => $"media/users/{userId}/avatar";
 
 	public void ChangeLanguage(string language) => Language = language;
+
+	public void UpdateProfile(string name, string avatarColor)
+	{
+		Name = name;
+		AvatarColor = avatarColor;
+		UpdatedAt = DateTime.UtcNow;
+	}
 
 	public void UpdateAvatarPath(string avatarPath)
 	{

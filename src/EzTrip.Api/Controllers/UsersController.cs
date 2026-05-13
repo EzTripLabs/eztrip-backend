@@ -2,12 +2,16 @@
 using EzTrip.Api.Dtos.User;
 using EzTrip.Api.Extensions;
 using MediatR;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Users.Commands.ChangeLanguage;
+using Trips.Application.Users.Commands.UpdateProfile;
+using Trips.Domain.Aggregates.User;
 
 namespace EzTrip.Api.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("users")]
 public class UsersController : ControllerBase
 {
@@ -18,7 +22,8 @@ public class UsersController : ControllerBase
 	[HttpPost("change-language")]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	public async Task<IActionResult> Register([FromBody] ChangeLanguageRequest request)
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> ChangeLanguage([FromBody] ChangeLanguageRequest request)
 	{
 		var userId = User.GetId();
 
@@ -30,5 +35,28 @@ public class UsersController : ControllerBase
 			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok();
+	}
+
+	[HttpPut("profile")]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(UserSummary))]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> UpdateProfile([FromBody] UpdateUserProfileRequest request)
+	{
+		var userId = User.GetId();
+
+		var command = new UpdateUserProfileCommand(
+			userId,
+			request.Name,
+			request.Avatar.ImageTempPath,
+			request.Avatar.Color
+		);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
+
+		if (!result.IsSuccess)
+			return BadRequest(ErrorResponse.FromResult(result));
+
+		return Ok(result.Data);
 	}
 }
