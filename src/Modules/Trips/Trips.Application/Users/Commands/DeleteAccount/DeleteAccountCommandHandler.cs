@@ -3,9 +3,11 @@ using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.Participant;
+using Trips.Domain.Entities.Trip.Permissions;
 using Trips.Domain.Events.User;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.User.Auth;
+using Trips.Domain.ValueObjects;
 
 namespace Trips.Application.Users.Commands.DeleteAccount;
 
@@ -108,7 +110,14 @@ public sealed class DeleteAccountCommandHandler : CommandHandler<DeleteAccountCo
 
 				foreach (var participantToGiveAdmin in participantsToGiveAdmin)
 				{
+					var adminPermissions = ParticipantPermissions.Create(
+						participantToGiveAdmin.TripId,
+						participantToGiveAdmin.UserId,
+						DefaultPermissions.ForAdmin()
+					);
+
 					await UnitOfWork.ParticipantRepository.Update(participantToGiveAdmin);
+					await UnitOfWork.ParticipantRepository.UpsertPermissions(adminPermissions);
 				}
 
 				foreach (var ownParticipantToRemoveFromTheTrip in ownParticipantsToRemoveFromTheTrip)
