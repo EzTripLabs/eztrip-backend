@@ -10,12 +10,14 @@ public class Avatar
 	public string Url { get; private set; }
 	public string Initials { get; private set; }
 	public string Color { get; private set; }
+	public DateTime UpdatedAt { get; private set; }
 
-	public Avatar(string url, string name, string color)
+	public Avatar(string url, string name, string color, DateTime? updatedAt = null)
 	{
 		Url = url;
 		Initials = GetInitialsFromName(name);
 		Color = color.StartsWith('#') ? color : AvatarColorMapper.GetHex((AvatarColor)int.Parse(color));
+		UpdatedAt = updatedAt ?? DateTime.MinValue;
 	}
 
 	public static AvatarColor GetRandomColor()

@@ -75,6 +75,12 @@ public class User : Entity
 		UpdatedAt = DateTime.UtcNow;
 	}
 
+	public void ClearAvatarPath()
+	{
+		AvatarPath = string.Empty;
+		UpdatedAt = DateTime.UtcNow;
+	}
+
 	public void MarkAsDeleted()
 	{
 		Active = false;
