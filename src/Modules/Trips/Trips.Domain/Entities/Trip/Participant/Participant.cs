@@ -84,6 +84,26 @@ public class Participant : Entity
 		));
 	}
 
+	public void TransferAdminTo(Participant newAdmin)
+	{
+		IsAdmin = false;
+		UpdatedAt = DateTime.UtcNow;
+
+		newAdmin.MakeAdmin();
+
+		RaiseDomainEvent(new ParticipantAdminTransferredDomainEvent(
+			TripId,
+			UserId,
+			newAdmin.UserId
+		));
+	}
+
+	public void MakeAdmin()
+	{
+		IsAdmin = true;
+		UpdatedAt = DateTime.UtcNow;
+	}
+
 	public void ReactivateOnTheTrip()
 	{
 		Active = true;

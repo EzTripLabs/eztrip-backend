@@ -74,4 +74,10 @@ public class User : Entity
 		AvatarPath = avatarPath;
 		UpdatedAt = DateTime.UtcNow;
 	}
+
+	public void MarkAsDeleted()
+	{
+		Active = false;
+		UpdatedAt = DateTime.UtcNow;
+	}
 }

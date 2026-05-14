@@ -28,6 +28,7 @@ public class RealTimeEventsHandler :
 	IDomainEventHandler<ParticipantJoinedDomainEvent>,
 	IDomainEventHandler<ParticipantRemovedDomainEvent>,
 	IDomainEventHandler<ParticipantPermissionsUpdatedDomainEvent>,
+	IDomainEventHandler<ParticipantAdminTransferredDomainEvent>,
 
 	// AccessRequest
 	IDomainEventHandler<AccessRequestedDomainEvent>,
@@ -154,6 +155,19 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.User(domainEvent.UserId.ToString())
 			.PermissionsUpdated(permissionsUpdatedMessage);
+	}
+
+	public async Task Handle(ParticipantAdminTransferredDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var adminTransferredMessage = new AdminTransferredMessage(
+			domainEvent.TripId,
+			domainEvent.PreviousAdminId,
+			domainEvent.NewAdminId
+		);
+
+		await hubContext.Clients
+			.User(domainEvent.NewAdminId.ToString())
+			.AdminTransferred(adminTransferredMessage);
 	}
 
 	#endregion
