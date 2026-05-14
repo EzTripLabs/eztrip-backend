@@ -49,7 +49,8 @@ public class UsersController : ControllerBase
 			userId,
 			request.Name,
 			request.Avatar.ImageTempPath,
-			request.Avatar.Color
+			request.Avatar.Color,
+			request.Avatar.DeleteImage
 		);
 
 		var result = await mediator.Send(command).ConfigureAwait(false);

@@ -33,6 +33,12 @@ public sealed class UpdateUserProfileCommandHandler : CommandHandler<UpdateUserP
 
 			user.UpdateAvatarPath(newAvatarPath);
 		}
+		else if (request.AvatarDeleteImage)
+		{
+			oldAvatarPath = user.AvatarPath;
+
+			user.ClearAvatarPath();
+		}
 
 		user.UpdateProfile(request.Name, request.AvatarColor);
 

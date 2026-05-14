@@ -8,5 +8,6 @@ public sealed record UpdateUserProfileCommand(
 	Guid UserId,
 	string Name,
 	string? AvatarImageTempPath,
-	string AvatarColor
+	string AvatarColor,
+	bool AvatarDeleteImage
 ) : ICommand<Result<UserSummary>>;
