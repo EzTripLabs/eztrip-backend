@@ -3,6 +3,7 @@ using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.Trip.Participant;
+using Trips.Domain.Events.User;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.User.Auth;
 
@@ -93,6 +94,8 @@ public sealed class DeleteAccountCommandHandler : CommandHandler<DeleteAccountCo
 
 		user.MarkAsDeleted();
 		account.MarkAsDeleted();
+
+		DomainEvents.Add(new AccountDeletedDomainEvent(request.UserId));
 
 		using (var transaction = UnitOfWork.StartTransaction())
 		{
