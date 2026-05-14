@@ -68,15 +68,13 @@ public sealed class DeleteAccountCommandHandler : CommandHandler<DeleteAccountCo
 						participant.TransferAdminTo(newAdminParticipant);
 
 						participantsToGiveAdmin.Add(newAdminParticipant);
-
-						DomainEvents.AddRange(participant.GetDomainEvents());
 					}
 				}
 				else
 				{
 					var trip = await UnitOfWork.TripRepository.FindById(tripId);
 
-					if (trip is not null)
+					if (trip is not null and { DeletedAt: null })
 					{
 						trip.MarkAsDeleted(request.UserId);
 
@@ -87,7 +85,7 @@ public sealed class DeleteAccountCommandHandler : CommandHandler<DeleteAccountCo
 				}
 			}
 
-			participant.RemoveFromTheTrip(request.UserId);
+			participant.RemoveFromTheTrip();
 
 			DomainEvents.AddRange(participant.GetDomainEvents());
 
