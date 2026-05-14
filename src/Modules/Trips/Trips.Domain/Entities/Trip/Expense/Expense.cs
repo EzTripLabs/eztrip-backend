@@ -9,6 +9,7 @@ public class Expense : Entity
 	public Guid Id { get; private set; }
 	public Guid TripId { get; private set; }
 	public Guid? EventId { get; private set; }
+	public string? EventName { get; private set; }
 	public string Title { get; private set; }
 	public string Description { get; private set; }
 	public string Category { get; private set; }
@@ -33,12 +34,14 @@ public class Expense : Entity
 		string currency,
 		Guid paidByUserId,
 		DateTime createdAt,
-		DateTime updatedAt
+		DateTime updatedAt,
+		string? eventName = null
 	)
 	{
 		Id = id;
 		TripId = tripId;
 		EventId = eventId;
+		EventName = eventName;
 		Title = title;
 		Description = description;
 		Category = category;

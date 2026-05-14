@@ -6,6 +6,7 @@ public record ExpenseDto(
 	Guid Id,
 	Guid TripId,
 	Guid? EventId,
+	RelatedEventDto? RelatedEvent,
 	string Title,
 	string Description,
 	string Category,
@@ -24,10 +25,15 @@ public record ExpenseDto(
 			.Select(a => new ExpenseAssignmentDto(a.UserId, a.OwedAmount))
 			.ToList();
 
+		var relatedEvent = entity.EventId.HasValue && entity.EventName is not null
+			? new RelatedEventDto(entity.EventId.Value, entity.EventName)
+			: null;
+
 		return new ExpenseDto(
 			entity.Id,
 			entity.TripId,
 			entity.EventId,
+			relatedEvent,
 			entity.Title,
 			entity.Description,
 			entity.Category,
