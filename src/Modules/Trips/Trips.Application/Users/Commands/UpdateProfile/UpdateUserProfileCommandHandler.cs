@@ -40,7 +40,7 @@ public sealed class UpdateUserProfileCommandHandler : CommandHandler<UpdateUserP
 			user.ClearAvatarPath();
 		}
 
-		user.UpdateProfile(request.Name, request.AvatarColor);
+		user.UpdateProfile(request.Name);
 
 		using (var transaction = UnitOfWork.StartTransaction())
 		{
