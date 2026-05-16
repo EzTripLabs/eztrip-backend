@@ -9,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Testcontainers.PostgreSql;
 using EzTrip.Api.Extensions;
 using FluentMigrator.Runner.Processors;
-using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Email.Contracts;
 using Trips.Domain.Services.User.Auth.External;
 using Tests.Integration.Fakers;
 
@@ -58,6 +58,9 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			services.RemoveAll<IEmailSender>();
 			services.AddSingleton<FakeEmailSender>();
 			services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
+
+			services.RemoveAll<IEmailQueue>();
+			services.AddSingleton<IEmailQueue, FakeEmailQueue>();
 
 			services.RemoveAll<IOAuthService>();
 			services.AddSingleton<FakeGoogleOAuthService>();

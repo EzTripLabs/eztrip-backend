@@ -17,7 +17,6 @@ using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
-using Shared.Kernel.Contracts.Email;
 using Shared.Kernel.Settings;
 using StackExchange.Redis;
 using Trips.Application.Behaviors;
@@ -234,7 +233,6 @@ public static class ServiceCollectionExtensions
 		services.AddScoped<AccountActionTokenService>();
 		services.AddScoped<AccountSessionService>();
 		services.AddScoped<AuthEmailMessageFactory>();
-		services.AddScoped<IEmailSender, MailKitEmailSender>();
 		services.AddScoped<IOAuthStateStore, GoogleOAuthStateStore>();
 		services.AddHttpClient<IOAuthService, GoogleOAuthService>();
 		services.AddHttpClient<IOAuthAvatarSyncService, GoogleOAuthAvatarSyncService>();

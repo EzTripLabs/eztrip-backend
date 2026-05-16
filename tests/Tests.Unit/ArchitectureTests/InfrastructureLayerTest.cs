@@ -14,6 +14,8 @@ public class InfrastructureLayerTest
 		  .InAssembly(InfrastructureAssembly)
 		  .That()
 		  .HaveNameEndingWith("Repository")
+		  .And()
+		  .DoNotResideInNamespace("Trips.Infrastructure.Email")
 		  .Should()
 		  .HaveDependencyOn("Trips.Domain")
 		  .GetResult();

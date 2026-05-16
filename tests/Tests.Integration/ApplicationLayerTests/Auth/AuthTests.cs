@@ -39,7 +39,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 
 		Assert.Single(FakeEmailSender.SentMessages);
 		Assert.Equal(command.Email, FakeEmailSender.SentMessages[0].To);
-		Assert.Contains("token=", FakeEmailSender.SentMessages[0].Body);
+		Assert.Contains("token=", FakeEmailSender.SentMessages[0].BodyPlain);
 	}
 
 	[Fact]
@@ -102,7 +102,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			Language: "enUS"
 		));
 
-		var token = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var token = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 		var confirmResult = await Mediator.Send(new ConfirmEmailCommand(token));
 		var loginResult = await Mediator.Send(new LoginCommand(email, password));
 
@@ -125,13 +125,13 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			Language: "enUS"
 		));
 
-		var firstToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var firstToken = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 
 		await Mediator.Send(new ResendVerificationEmailCommand(email, string.Empty));
 
 		Assert.Equal(2, FakeEmailSender.SentMessages.Count);
 
-		var secondToken = ExtractToken(FakeEmailSender.SentMessages.Last().Body);
+		var secondToken = ExtractToken(FakeEmailSender.SentMessages.Last().BodyPlain);
 
 		Assert.NotEqual(firstToken, secondToken);
 	}
@@ -148,7 +148,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			Language: "enUS"
 		));
 
-		var token = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var token = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 		await Mediator.Send(new ConfirmEmailCommand(token));
 
 		var result = await Mediator.Send(loginCommand);
@@ -248,7 +248,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			AfterVerifyEmailRedirectToPath: string.Empty,
 			Language: "enUS"
 		));
-		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
 		var loginResult = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
@@ -268,7 +268,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			AfterVerifyEmailRedirectToPath: string.Empty,
 			Language: "enUS"
 		));
-		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
 		var loginResult = await Mediator.Send(new LoginCommand("john@gmail.com", "12345678"));
@@ -382,7 +382,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			AfterVerifyEmailRedirectToPath: string.Empty,
 			Language: "enUS"
 		));
-		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
 		var loginResult = await Mediator.Send(new LoginCommand(email, oldPassword));
@@ -391,7 +391,7 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 
 		Assert.Equal(2, FakeEmailSender.SentMessages.Count);
 
-		var resetToken = ExtractToken(FakeEmailSender.SentMessages.Last().Body);
+		var resetToken = ExtractToken(FakeEmailSender.SentMessages.Last().BodyPlain);
 		var resetResult = await Mediator.Send(new ResetPasswordCommand(resetToken, newPassword));
 		var refreshAfterReset = await Mediator.Send(new RefreshCommand(loginResult.Data?.RefreshToken));
 		var oldPasswordLogin = await Mediator.Send(new LoginCommand(email, oldPassword));
@@ -419,11 +419,11 @@ public partial class AuthTests(IntegrationTestWebAppFactory factory) : BaseInteg
 			AfterVerifyEmailRedirectToPath: string.Empty,
 			Language: "enUS"
 		));
-		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().Body);
+		var verificationToken = ExtractToken(FakeEmailSender.SentMessages.Single().BodyPlain);
 		await Mediator.Send(new ConfirmEmailCommand(verificationToken));
 
 		await Mediator.Send(new ForgotPasswordCommand(email));
-		var resetToken = ExtractToken(FakeEmailSender.SentMessages.Last().Body);
+		var resetToken = ExtractToken(FakeEmailSender.SentMessages.Last().BodyPlain);
 
 		var firstReset = await Mediator.Send(new ResetPasswordCommand(resetToken, "new-password-123"));
 		var secondReset = await Mediator.Send(new ResetPasswordCommand(resetToken, "another-password-123"));

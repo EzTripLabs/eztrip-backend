@@ -12,6 +12,7 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/EzTrip.Api/EzTrip.Api.csproj" />
+    <Project Path="src/Shared.Kernel.Email/Shared.Kernel.Email.csproj" />
     <Project Path="src/Shared.Kernel/Shared.Kernel.csproj" Id="7bdd0fb2-f2bf-414f-9a5c-0be23192711e" />
   </Folder>
   <Folder Name="/src/Modules/" />

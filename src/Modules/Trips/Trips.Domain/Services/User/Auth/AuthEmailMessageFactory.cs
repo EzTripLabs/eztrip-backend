@@ -1,75 +1,153 @@
 using System.Text;
-using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Email.Contracts;
+using Shared.Kernel.Email.Localization;
+using Shared.Kernel.Email.Models;
 using Shared.Kernel.Settings;
 
 namespace Trips.Domain.Services.User.Auth;
 
 public class AuthEmailMessageFactory
 {
-	private readonly AuthFlowSettings authFlowSettings;
+    private readonly AuthFlowSettings authFlowSettings;
+    private readonly IEmailLocalizer localizer;
+    private readonly ITemplateRenderer templateRenderer;
 
-	public AuthEmailMessageFactory(AppSettings appSettings)
-	{
-		authFlowSettings = appSettings.AuthFlowSettings;
-	}
+    public AuthEmailMessageFactory(
+        AppSettings appSettings,
+        IEmailLocalizer localizer,
+        ITemplateRenderer templateRenderer)
+    {
+        authFlowSettings = appSettings.AuthFlowSettings;
+        this.localizer = localizer;
+        this.templateRenderer = templateRenderer;
+    }
 
-	public EmailMessage CreateEmailVerificationMessage(string email, string token, string redirectTo)
-	{
-		var confirmationUrl = BuildUrl(
-			authFlowSettings.VerifyEmailPath,
-			queryParamsDictionary: new()
-			{
-				["email"] = email,
-				["token"] = token,
-				["redirectTo"] = redirectTo,
-			}
-		);
+    public async Task<EmailMessage> CreateEmailVerificationMessageAsync(
+        string email, string token, string redirectTo, string userName, string language = "ptBR")
+    {
+        var confirmationUrl = BuildUrl(
+            authFlowSettings.VerifyEmailPath,
+            queryParamsDictionary: new()
+            {
+                ["email"] = email,
+                ["token"] = token,
+                ["redirectTo"] = redirectTo,
+            }
+        );
 
-		return new EmailMessage(
-			To: email,
-			Subject: "[EzTrip] Confirme seu e-mail",
-			Body: $"Use este link para confirmar seu e-mail: {confirmationUrl}"
-		);
-	}
+        var helloText = localizer.TranslateWithParams(
+            EmailTranslationKeys.VerificationHello, language, userName);
 
-	public EmailMessage CreatePasswordResetMessage(string email, string token)
-	{
-		var resetUrl = BuildUrl(
-			authFlowSettings.ResetPasswordPath,
-			queryParamsDictionary: new()
-			{
-				["token"] = token,
-			}
-		);
+        var subject = localizer.Translate(EmailTranslationKeys.VerificationSubject, language);
+        var html = await templateRenderer.RenderAsync("EmailVerification", language, new
+        {
+            confirmationUrl,
+            unsubscribeUrl = "#",
+            year = DateTime.UtcNow.Year,
+            helloText
+        });
 
-		return new EmailMessage(
-			To: email,
-			Subject: "[EzTrip] Redefinição de senha",
-			Body: $"Use este link para redefinir sua senha: {resetUrl}"
-		);
-	}
+        var plainBody = $"{helloText}\n\n{localizer.Translate(EmailTranslationKeys.VerificationBody, language)}\n\n{confirmationUrl}";
 
-	private string BuildUrl(string path, Dictionary<string, string> queryParamsDictionary)
-	{
-		// TODO: Dar um jeito de enviar o e-mail aqui
-		var baseUrl = authFlowSettings.FrontendBaseUrl.TrimEnd('/');
-		var normalizedPath = path.StartsWith('/') ? path : $"/{path}";
+        return new EmailMessage(EmailType.EmailVerification, email, subject)
+        {
+            BodyHtml = html,
+            BodyPlain = plainBody,
+            Language = language
+        };
+    }
 
-		var queryParams = new StringBuilder();
+    public async Task<EmailMessage> CreateEmailVerificationResendMessageAsync(
+        string email, string token, string redirectTo, string userName, string language = "ptBR")
+    {
+        var confirmationUrl = BuildUrl(
+            authFlowSettings.VerifyEmailPath,
+            queryParamsDictionary: new()
+            {
+                ["email"] = email,
+                ["token"] = token,
+                ["redirectTo"] = redirectTo,
+            }
+        );
 
-		foreach (var queryParam in queryParamsDictionary)
-		{
-			if (string.IsNullOrWhiteSpace(queryParam.Value))
-				continue;
+		var helloText = localizer.TranslateWithParams(
+			EmailTranslationKeys.VerificationHello, language, userName);
 
-			if (queryParams.Length == 0)
-				queryParams.Append('?');
-			else
-				queryParams.Append('&');
+		var subject = localizer.Translate(EmailTranslationKeys.VerificationResendSubject, language);
+        var html = await templateRenderer.RenderAsync("EmailVerificationResend", language, new
+        {
+            confirmationUrl,
+            unsubscribeUrl = "#",
+            year = DateTime.UtcNow.Year,
+			helloText
+		});
 
-			queryParams.Append($"{queryParam.Key}={Uri.EscapeDataString(queryParam.Value)}");
-		}
+        var plainBody = $"{localizer.Translate(EmailTranslationKeys.VerificationResendBody, language)}\n\n{confirmationUrl}";
 
-		return $"{baseUrl}{normalizedPath}{queryParams}";
-	}
+        return new EmailMessage(EmailType.EmailVerificationResend, email, subject)
+        {
+            BodyHtml = html,
+            BodyPlain = plainBody,
+            Language = language
+        };
+    }
+
+    public async Task<EmailMessage> CreatePasswordResetMessageAsync(
+        string email, string token, string? userName, string language = "ptBR")
+    {
+        var resetUrl = BuildUrl(
+            authFlowSettings.ResetPasswordPath,
+            queryParamsDictionary: new()
+            {
+                ["token"] = token,
+            }
+        );
+
+        var helloText = !string.IsNullOrWhiteSpace(userName)
+            ? localizer.TranslateWithParams(EmailTranslationKeys.ResetHello, language, userName)
+            : null;
+
+        var subject = localizer.Translate(EmailTranslationKeys.ResetSubject, language);
+        var html = await templateRenderer.RenderAsync("PasswordReset", language, new
+        {
+            resetUrl,
+            unsubscribeUrl = "#",
+            year = DateTime.UtcNow.Year,
+            helloText
+        });
+
+        var plainBody = helloText is not null
+            ? $"{helloText}\n\n{localizer.Translate(EmailTranslationKeys.ResetBody, language)}\n\n{resetUrl}"
+            : $"{localizer.Translate(EmailTranslationKeys.ResetBody, language)}\n\n{resetUrl}";
+
+        return new EmailMessage(EmailType.PasswordReset, email, subject)
+        {
+            BodyHtml = html,
+            BodyPlain = plainBody,
+            Language = language
+        };
+    }
+
+    private string BuildUrl(string path, Dictionary<string, string> queryParamsDictionary)
+    {
+        var baseUrl = authFlowSettings.FrontendBaseUrl.TrimEnd('/');
+        var normalizedPath = path.StartsWith('/') ? path : $"/{path}";
+
+        var queryParams = new StringBuilder();
+
+        foreach (var queryParam in queryParamsDictionary)
+        {
+            if (string.IsNullOrWhiteSpace(queryParam.Value))
+                continue;
+
+            if (queryParams.Length == 0)
+                queryParams.Append('?');
+            else
+                queryParams.Append('&');
+
+            queryParams.Append($"{queryParam.Key}={Uri.EscapeDataString(queryParam.Value)}");
+        }
+
+        return $"{baseUrl}{normalizedPath}{queryParams}";
+    }
 }

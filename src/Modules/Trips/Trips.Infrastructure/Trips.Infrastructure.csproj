@@ -2,6 +2,13 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Trips.Domain\Trips.Domain.csproj" />
+		<ProjectReference Include="..\..\..\Shared.Kernel.Email\Shared.Kernel.Email.csproj" />
+	</ItemGroup>
+
+	<ItemGroup>
+		<Content Include="Email\Templates\Compiled\*.html">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
 	</ItemGroup>
 
 	<ItemGroup>
@@ -12,6 +19,8 @@
 		<PackageReference Include="Mscc.GenerativeAI" Version="3.0.2" />
 		<PackageReference Include="Npgsql" Version="10.0.2" />
 		<PackageReference Include="MailKit" Version="4.16.0" />
+		<PackageReference Include="Hangfire" Version="1.8.17" />
+		<PackageReference Include="Hangfire.PostgreSql" Version="1.20.12" />
 		<PackageReference Include="StackExchange.Redis" Version="2.12.14" />
 	</ItemGroup>
 
