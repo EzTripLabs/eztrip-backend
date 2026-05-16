@@ -12,6 +12,7 @@ public sealed class EmailMessage
     public string? FromName { get; init; }
     public string Language { get; init; } = "ptBR";
     public EmailPriority Priority { get; init; } = EmailPriority.Normal;
+    public bool BypassUnsubscribeCheck { get; init; }
     public IReadOnlyList<EmailAttachment>? Attachments { get; init; }
     public IReadOnlyDictionary<string, string>? Metadata { get; init; }
 

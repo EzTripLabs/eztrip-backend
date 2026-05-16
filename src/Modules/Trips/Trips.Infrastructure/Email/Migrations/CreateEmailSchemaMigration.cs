@@ -1,8 +1,9 @@
+using System.Data;
 using FluentMigrator;
 
 namespace Trips.Infrastructure.Email.Migrations;
 
-[Migration(202605161455)]
+[Migration(20260516145500)]
 public class CreateEmailSchemaMigration : Migration
 {
     public override void Up()
@@ -37,11 +38,19 @@ public class CreateEmailSchemaMigration : Migration
 
         Create.ForeignKey("fk_dead_letter_message")
             .FromTable("email_dead_letter").InSchema("email").ForeignColumn("message_id")
-            .ToTable("email_tracking").InSchema("email").PrimaryColumn("message_id");
+            .ToTable("email_tracking").InSchema("email").PrimaryColumn("message_id")
+            .OnDelete(Rule.Cascade);
+
+        Create.Table("email_unsubscribe").InSchema("email")
+            .WithColumn("id").AsGuid().PrimaryKey()
+            .WithColumn("email").AsString(255).NotNullable().Unique()
+            .WithColumn("reason").AsString(500).Nullable()
+            .WithColumn("unsubscribed_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
     }
 
     public override void Down()
     {
+        Delete.Table("email_unsubscribe").InSchema("email");
         Delete.Table("email_dead_letter").InSchema("email");
         Delete.Table("email_tracking").InSchema("email");
         Execute.Sql("DROP SCHEMA IF EXISTS email;");

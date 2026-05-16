@@ -75,19 +75,52 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 		}, commandTimeout: 5);
 	}
 
-	public async Task InsertDeadLetterAsync(Guid messageId, string finalError, CancellationToken ct = default)
+	public async Task DeadLetterAsync(Guid messageId, string finalError, int retryCount, CancellationToken ct = default)
 	{
-		const string sql = """
-            INSERT INTO email.email_dead_letter (id, message_id, final_error)
-            VALUES (@Id, @MessageId, @FinalError)
-            """;
+		connection.Open();
 
-		await connection.ExecuteAsync(sql, new
+		using (var tx = connection.BeginTransaction())
 		{
-			Id = Guid.CreateVersion7(),
-			MessageId = messageId,
-			FinalError = finalError
-		}, commandTimeout: 5);
+			try
+			{
+				const string updateSql = """
+                UPDATE email.email_tracking
+                SET status = 'DeadLettered', failed_at = NOW(),
+                    last_error = @Error, retry_count = @RetryCount
+                WHERE message_id = @MessageId
+                """;
+
+				await connection.ExecuteAsync(updateSql, new
+				{
+					MessageId = messageId,
+					Error = finalError,
+					RetryCount = retryCount
+				}, tx, commandTimeout: 5);
+
+				const string insertSql = """
+                INSERT INTO email.email_dead_letter (id, message_id, final_error)
+                VALUES (@Id, @MessageId, @FinalError)
+                """;
+
+				await connection.ExecuteAsync(insertSql, new
+				{
+					Id = Guid.CreateVersion7(),
+					MessageId = messageId,
+					FinalError = finalError
+				}, tx, commandTimeout: 5);
+
+				tx.Commit();
+			}
+			catch
+			{
+				tx.Rollback();
+				throw;
+			}
+			finally
+			{
+				connection.Close();
+			}
+		}
 	}
 
 	public async Task<bool> ExistsAsync(Guid messageId, CancellationToken ct = default)

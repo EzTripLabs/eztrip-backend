@@ -81,11 +81,55 @@ services:
       Storage__ForcePathStyle: true
       Storage__Secure: false
 
-      Smtp__Host: mailpit
-      Smtp__Port: 1025
-      Smtp__UseSsl: false
-      Smtp__FromEmail: no-reply@eztrip.local
-      Smtp__FromName: EzTrip
+      SmtpSettings__Host: mailpit
+      SmtpSettings__Port: 1025
+      SmtpSettings__UseSsl: false
+      SmtpSettings__UseStartTls: false
+      SmtpSettings__Username: ""
+      SmtpSettings__Password: ""
+      SmtpSettings__FromEmail: "no-reply@eztrip.local"
+      SmtpSettings__FromName: "EzTrip"
+      SmtpSettings__MaxConnectionPoolSize: 2
+      SmtpSettings__ConnectionLifetimeMinutes: 10
+      SmtpSettings__ThrottlePerSecond: 50
+      SmtpSettings__SmtpTimeoutSeconds: 30
+
+      JwtSettings__Issuer: "EzTripAPI"
+      JwtSettings__Audience: "EzTripClient"
+      JwtSettings__SecretKey: "SUPER_SECRET_KEY_OF_EZTRIP_APPLICATION_@_VERY_SECURITY"
+      JwtSettings__AccessTokenExpirationMinutes: 15
+      JwtSettings__RefreshTokenExpirationDays: 7
+
+      AuthFlowSettings__EmailVerificationExpirationHours: 24
+      AuthFlowSettings__PasswordResetExpirationMinutes: 30
+      AuthFlowSettings__FrontendBaseUrl: "http://localhost:5173"
+      AuthFlowSettings__VerifyEmailPath: "/verify-email"
+      AuthFlowSettings__ResetPasswordPath: "/reset-password"
+
+      GoogleOAuth__ClientId: "547082338803-nqojulg3oaku1cfk996up6016q2g3hbg.apps.googleusercontent.com"
+      GoogleOAuth__ClientSecret: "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"
+      GoogleOAuth__CallbackUrl: "http://localhost:5000/auth/google/callback"
+      GoogleOAuth__FrontendCallbackUrl: "http://localhost:5173/auth/callback"
+
+      EmailRetrySettings__MaxRetryAttempts: 5
+      EmailRetrySettings__RetryDelayBaseSeconds: 30
+      EmailRetrySettings__RetryDelayMultiplier: 2.0
+      EmailRetrySettings__MaxDelaySeconds: 3600
+      EmailRetrySettings__DeadLetterAfterMaxRetries: true
+
+      EmailTemplateSettings__TemplatesBasePath: "Email/Templates/Compiled"
+      EmailTemplateSettings__TemplatesExtension: ".html"
+
+      EmailUnsubscribeSettings__PublicApiUrl: "http://localhost:5000/api"
+      EmailUnsubscribeSettings__TokenSecret: ""
+      EmailUnsubscribeSettings__ConfirmationRedirectUrl: "http://localhost:5173"
+
+      AllowedOrigins__0: http://localhost:5173
+
+      InvitationLink__Secret: "SUPER_SECRET_KEY_OF_EZTRIP_APPLICATION_@_VERY_SECURITY"
+      InvitationLink__BaseUrl: "http://localhost:5173/invitation"
+
+      Gemini__SecretKey: "SUPER_SECRET_KEY_OF_EZTRIP_APPLICATION_@_VERY_SECURITY"
 
       OpenTelemetry__OtelExporterOtlpEndpoint: http://aspire-dashboard:18889
 

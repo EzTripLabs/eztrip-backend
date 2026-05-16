@@ -2,7 +2,6 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Trips.Domain\Trips.Domain.csproj" />
-		<ProjectReference Include="..\..\..\Shared.Kernel.Email\Shared.Kernel.Email.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

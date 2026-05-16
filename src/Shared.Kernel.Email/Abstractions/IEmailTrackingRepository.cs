@@ -4,8 +4,8 @@ namespace Shared.Kernel.Email.Abstractions;
 
 public interface IEmailTrackingRepository
 {
-    Task InsertAsync(EmailMessage message, CancellationToken cancellationToken = default);
-    Task UpdateStatusAsync(Guid messageId, EmailTrackingStatus status, string? error = null, int? retryCount = null, CancellationToken cancellationToken = default);
-    Task InsertDeadLetterAsync(Guid messageId, string finalError, CancellationToken cancellationToken = default);
-    Task<bool> ExistsAsync(Guid messageId, CancellationToken cancellationToken = default);
+    public Task InsertAsync(EmailMessage message, CancellationToken cancellationToken = default);
+    public Task UpdateStatusAsync(Guid messageId, EmailTrackingStatus status, string? error = null, int? retryCount = null, CancellationToken cancellationToken = default);
+    public Task DeadLetterAsync(Guid messageId, string finalError, int retryCount, CancellationToken cancellationToken = default);
+    public Task<bool> ExistsAsync(Guid messageId, CancellationToken cancellationToken = default);
 }

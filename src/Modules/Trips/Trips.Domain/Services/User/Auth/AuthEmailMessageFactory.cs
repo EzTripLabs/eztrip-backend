@@ -1,7 +1,9 @@
 using System.Text;
+using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Localization;
 using Shared.Kernel.Email.Models;
+using Shared.Kernel.Email.Security;
 using Shared.Kernel.Settings;
 
 namespace Trips.Domain.Services.User.Auth;
@@ -11,15 +13,30 @@ public class AuthEmailMessageFactory
     private readonly AuthFlowSettings authFlowSettings;
     private readonly IEmailLocalizer localizer;
     private readonly ITemplateRenderer templateRenderer;
+    private readonly EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator;
+    private readonly EmailUnsubscribeSettings unsubscribeSettings;
 
     public AuthEmailMessageFactory(
         AppSettings appSettings,
         IEmailLocalizer localizer,
-        ITemplateRenderer templateRenderer)
+        ITemplateRenderer templateRenderer,
+        EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator,
+        EmailUnsubscribeSettings unsubscribeSettings)
     {
         authFlowSettings = appSettings.AuthFlowSettings;
         this.localizer = localizer;
         this.templateRenderer = templateRenderer;
+        this.unsubscribeTokenGenerator = unsubscribeTokenGenerator;
+        this.unsubscribeSettings = unsubscribeSettings;
+    }
+
+    private string BuildUnsubscribeUrl(string email)
+    {
+        var token = unsubscribeTokenGenerator.GenerateToken(email);
+        var baseUrl = unsubscribeSettings.PublicApiUrl.TrimEnd('/');
+        var encodedEmail = Uri.EscapeDataString(email);
+        var encodedToken = Uri.EscapeDataString(token);
+        return $"{baseUrl}/email/unsubscribe?email={encodedEmail}&token={encodedToken}";
     }
 
     public async Task<EmailMessage> CreateEmailVerificationMessageAsync(
@@ -39,10 +56,12 @@ public class AuthEmailMessageFactory
             EmailTranslationKeys.VerificationHello, language, userName);
 
         var subject = localizer.Translate(EmailTranslationKeys.VerificationSubject, language);
+
+        var unsubscribeUrl = BuildUnsubscribeUrl(email);
         var html = await templateRenderer.RenderAsync("EmailVerification", language, new
         {
             confirmationUrl,
-            unsubscribeUrl = "#",
+            unsubscribeUrl,
             year = DateTime.UtcNow.Year,
             helloText
         });
@@ -53,7 +72,9 @@ public class AuthEmailMessageFactory
         {
             BodyHtml = html,
             BodyPlain = plainBody,
-            Language = language
+            Language = language,
+            BypassUnsubscribeCheck = true,
+            Metadata = new Dictionary<string, string> { ["unsubscribeUrl"] = unsubscribeUrl }
         };
     }
 
@@ -74,10 +95,12 @@ public class AuthEmailMessageFactory
 			EmailTranslationKeys.VerificationHello, language, userName);
 
 		var subject = localizer.Translate(EmailTranslationKeys.VerificationResendSubject, language);
+
+        var unsubscribeUrl = BuildUnsubscribeUrl(email);
         var html = await templateRenderer.RenderAsync("EmailVerificationResend", language, new
         {
             confirmationUrl,
-            unsubscribeUrl = "#",
+            unsubscribeUrl,
             year = DateTime.UtcNow.Year,
 			helloText
 		});
@@ -88,7 +111,9 @@ public class AuthEmailMessageFactory
         {
             BodyHtml = html,
             BodyPlain = plainBody,
-            Language = language
+            Language = language,
+            BypassUnsubscribeCheck = true,
+            Metadata = new Dictionary<string, string> { ["unsubscribeUrl"] = unsubscribeUrl }
         };
     }
 
@@ -108,10 +133,12 @@ public class AuthEmailMessageFactory
             : null;
 
         var subject = localizer.Translate(EmailTranslationKeys.ResetSubject, language);
+
+        var unsubscribeUrl = BuildUnsubscribeUrl(email);
         var html = await templateRenderer.RenderAsync("PasswordReset", language, new
         {
             resetUrl,
-            unsubscribeUrl = "#",
+            unsubscribeUrl,
             year = DateTime.UtcNow.Year,
             helloText
         });
@@ -124,7 +151,9 @@ public class AuthEmailMessageFactory
         {
             BodyHtml = html,
             BodyPlain = plainBody,
-            Language = language
+            Language = language,
+            BypassUnsubscribeCheck = true,
+            Metadata = new Dictionary<string, string> { ["unsubscribeUrl"] = unsubscribeUrl }
         };
     }
 

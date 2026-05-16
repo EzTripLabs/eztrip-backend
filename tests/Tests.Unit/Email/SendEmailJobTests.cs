@@ -2,6 +2,7 @@ using Hangfire;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Shared.Kernel.Email.Abstractions;
+using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Models;
 using Trips.Infrastructure.Email;
@@ -12,12 +13,22 @@ public class SendEmailJobTests
 {
     private readonly IEmailSender sender = Substitute.For<IEmailSender>();
     private readonly IEmailTrackingRepository tracking = Substitute.For<IEmailTrackingRepository>();
-    private readonly ILogger<SendEmailJob> logger = Substitute.For<ILogger<SendEmailJob>>();
+    private readonly IEmailUnsubscribeRepository unsubscribeRepo = Substitute.For<IEmailUnsubscribeRepository>();
+	private readonly ILogger<SendEmailJob> logger = Substitute.For<ILogger<SendEmailJob>>();
     private readonly SendEmailJob job;
 
     public SendEmailJobTests()
     {
-        job = new SendEmailJob(sender, tracking, logger);
+		var retrySettings = new EmailRetrySettings
+		{
+			MaxRetryAttempts = 5,
+			RetryDelayBaseSeconds = 30,
+			RetryDelayMultiplier = 2.0,
+			MaxDelaySeconds = 3600,
+			DeadLetterAfterMaxRetries = true
+		};
+
+		job = new SendEmailJob(sender, tracking, unsubscribeRepo, retrySettings, logger);
     }
 
     [Fact]
@@ -78,11 +89,7 @@ public class SendEmailJobTests
 
         await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
 
-        await tracking.Received(1).InsertAsync(message, default);
-        await tracking.Received(1).UpdateStatusAsync(
-            message.MessageId, EmailTrackingStatus.Failed,
-            "Invalid recipient", 0, default);
-        await tracking.Received(1).InsertDeadLetterAsync(
+        await tracking.Received(1).DeadLetterAsync(
             message.MessageId, "Invalid recipient", default);
     }
 
@@ -134,5 +141,54 @@ public class SendEmailJobTests
         await tracking.Received(1).UpdateStatusAsync(
             message.MessageId, EmailTrackingStatus.Failed,
             "Timeout", 0, default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldSkip_WhenRecipientIsUnsubscribed()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "unsubscribed@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        unsubscribeRepo.IsUnsubscribedAsync("unsubscribed@test.com", default).Returns(true);
+
+        await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+        await tracking.Received(1).InsertAsync(message, default);
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Skipped,
+            "Recipient is unsubscribed", null, default);
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldNotCheckUnsubscribe_WhenBypassIsTrue()
+    {
+        var message = new EmailMessage(EmailType.PasswordReset, "unsubscribed@test.com", "Subject")
+        {
+            BypassUnsubscribeCheck = true
+        };
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, default).Returns(EmailSendResult.Ok(message.MessageId));
+
+        await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+        await unsubscribeRepo.DidNotReceiveWithAnyArgs().IsUnsubscribedAsync(default);
+        await sender.Received(1).SendAsync(message, default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldSendNormally_WhenRecipientIsNotUnsubscribed()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "active@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, default).Returns(EmailSendResult.Ok(message.MessageId));
+
+        await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+        await sender.Received(1).SendAsync(message, default);
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Sent,
+            Arg.Is<string?>(s => s == null),
+            Arg.Is<int?>(i => i == null),
+            default);
     }
 }

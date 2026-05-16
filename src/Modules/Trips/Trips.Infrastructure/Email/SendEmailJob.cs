@@ -2,6 +2,7 @@ using Hangfire;
 using Hangfire.Server;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Email.Abstractions;
+using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Models;
 
@@ -12,15 +13,21 @@ public sealed class SendEmailJob
 {
     private readonly IEmailSender sender;
     private readonly IEmailTrackingRepository tracking;
+    private readonly IEmailUnsubscribeRepository unsubscribeRepo;
+    private readonly EmailRetrySettings retrySettings;
     private readonly ILogger<SendEmailJob> logger;
 
     public SendEmailJob(
         IEmailSender sender,
         IEmailTrackingRepository tracking,
+        IEmailUnsubscribeRepository unsubscribeRepo,
+        EmailRetrySettings retrySettings,
         ILogger<SendEmailJob> logger)
     {
         this.sender = sender;
         this.tracking = tracking;
+        this.unsubscribeRepo = unsubscribeRepo;
+        this.retrySettings = retrySettings;
         this.logger = logger;
     }
 
@@ -38,6 +45,23 @@ public sealed class SendEmailJob
 
         await tracking.InsertAsync(message, ct);
 
+        if (!message.BypassUnsubscribeCheck)
+        {
+            var isUnsubscribed = await unsubscribeRepo.IsUnsubscribedAsync(message.To, ct);
+            if (isUnsubscribed)
+            {
+                await tracking.UpdateStatusAsync(
+                    message.MessageId, EmailTrackingStatus.Skipped,
+                    "Recipient is unsubscribed", cancellationToken: ct);
+
+                logger.LogInformation(
+                    "Email {MessageId} skipped for {Email}: recipient is unsubscribed",
+                    message.MessageId, message.To);
+
+                return;
+            }
+        }
+
         var result = await sender.SendAsync(message, ct);
 
         if (result.Success)
@@ -49,18 +73,39 @@ public sealed class SendEmailJob
         {
             var retryCount = context?.GetJobParameter<int>("RetryCount") ?? 0;
 
-            await tracking.UpdateStatusAsync(
-                message.MessageId, EmailTrackingStatus.Failed,
-                result.Error, retryCount, ct);
-
-            if (!result.IsTransientError || retryCount >= 5)
+            if (!result.IsTransientError)
             {
-                await tracking.InsertDeadLetterAsync(message.MessageId,
-                    result.Error ?? "Unknown error", ct);
+                await tracking.DeadLetterAsync(message.MessageId,
+                    result.Error ?? "Unknown error", retryCount, ct);
 
                 logger.LogError(
                     "Email {MessageId} failed permanently after {Retry} attempts: {Error}",
                     message.MessageId, retryCount, result.Error);
+
+                return;
+            }
+
+            await tracking.UpdateStatusAsync(
+                message.MessageId, EmailTrackingStatus.Failed,
+                result.Error, retryCount, ct);
+
+            if (retryCount >= retrySettings.MaxRetryAttempts)
+            {
+                if (retrySettings.DeadLetterAfterMaxRetries)
+                {
+                    await tracking.DeadLetterAsync(message.MessageId,
+                        result.Error ?? "Max retries exceeded", retryCount, ct);
+
+                    logger.LogError(
+                        "Email {MessageId} reached max retries ({MaxRetry}) with error: {Error}",
+                        message.MessageId, retrySettings.MaxRetryAttempts, result.Error);
+                }
+                else
+                {
+                    logger.LogWarning(
+                        "Email {MessageId} reached max retries ({MaxRetry}), dead letter disabled: {Error}",
+                        message.MessageId, retrySettings.MaxRetryAttempts, result.Error);
+                }
 
                 return;
             }

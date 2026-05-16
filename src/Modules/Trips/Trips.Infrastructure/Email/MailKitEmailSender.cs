@@ -104,6 +104,12 @@ public sealed class MailKitEmailSender : IEmailSender
 
         mimeMessage.Body = bodyBuilder.ToMessageBody();
 
+        if (message.Metadata?.TryGetValue("unsubscribeUrl", out var unsubscribeUrl) == true)
+        {
+            mimeMessage.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
+            mimeMessage.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+        }
+
         return mimeMessage;
     }
 
