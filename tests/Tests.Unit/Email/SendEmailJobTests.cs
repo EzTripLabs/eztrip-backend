@@ -1,0 +1,138 @@
+using Hangfire;
+using Microsoft.Extensions.Logging;
+using NSubstitute;
+using Shared.Kernel.Email.Abstractions;
+using Shared.Kernel.Email.Contracts;
+using Shared.Kernel.Email.Models;
+using Trips.Infrastructure.Email;
+
+namespace Tests.Unit.Email;
+
+public class SendEmailJobTests
+{
+    private readonly IEmailSender sender = Substitute.For<IEmailSender>();
+    private readonly IEmailTrackingRepository tracking = Substitute.For<IEmailTrackingRepository>();
+    private readonly ILogger<SendEmailJob> logger = Substitute.For<ILogger<SendEmailJob>>();
+    private readonly SendEmailJob job;
+
+    public SendEmailJobTests()
+    {
+        job = new SendEmailJob(sender, tracking, logger);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldSkip_WhenMessageAlreadyExists()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(true);
+
+        await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+        await sender.DidNotReceiveWithAnyArgs().SendAsync(default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldSendAndTrack_WhenSuccess()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, default).Returns(EmailSendResult.Ok(message.MessageId));
+
+        await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+        await tracking.Received(1).InsertAsync(message, default);
+        await sender.Received(1).SendAsync(message, default);
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Sent,
+            Arg.Is<string?>(s => s == null),
+            Arg.Is<int?>(i => i == null),
+            default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldUpdateFailed_WhenTransientError()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, default)
+            .Returns(EmailSendResult.Fail(message.MessageId, "SMTP timeout", isTransient: true));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>()));
+
+        Assert.Contains("transient", exception.Message, StringComparison.OrdinalIgnoreCase);
+
+        await tracking.Received(1).InsertAsync(message, default);
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Failed,
+            "SMTP timeout", 0, default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldDeadLetter_WhenPermanentError()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, default)
+            .Returns(EmailSendResult.Fail(message.MessageId, "Invalid recipient", isTransient: false));
+
+        await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+        await tracking.Received(1).InsertAsync(message, default);
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Failed,
+            "Invalid recipient", 0, default);
+        await tracking.Received(1).InsertDeadLetterAsync(
+            message.MessageId, "Invalid recipient", default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldThrowTransient_WhenRetryCountIsDefault()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, default)
+            .Returns(EmailSendResult.Fail(message.MessageId, "SMTP timeout", isTransient: true));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>()));
+
+        Assert.Contains("transient", exception.Message, StringComparison.OrdinalIgnoreCase);
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Failed,
+            "SMTP timeout", 0, default);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldPropagateCancellationToken()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+        sender.SendAsync(message, Arg.Any<CancellationToken>()).Returns(EmailSendResult.Ok(message.MessageId));
+
+        var cts = new CancellationTokenSource();
+        var jobCancellationToken = Substitute.For<IJobCancellationToken>();
+        jobCancellationToken.ShutdownToken.Returns(cts.Token);
+
+        await job.ExecuteAsync(message, null, jobCancellationToken);
+
+        await sender.Received(1).SendAsync(message, cts.Token);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_ShouldPassDefaultRetryCount_WhenContextIsNull()
+    {
+        var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+        tracking.ExistsAsync(message.MessageId, default).Returns(false);
+
+        sender.SendAsync(message, default)
+            .Returns(EmailSendResult.Fail(message.MessageId, "Timeout", isTransient: true));
+
+        var exception = await Assert.ThrowsAsync<InvalidOperationException>(() =>
+            job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>()));
+
+        await tracking.Received(1).UpdateStatusAsync(
+            message.MessageId, EmailTrackingStatus.Failed,
+            "Timeout", 0, default);
+    }
+}

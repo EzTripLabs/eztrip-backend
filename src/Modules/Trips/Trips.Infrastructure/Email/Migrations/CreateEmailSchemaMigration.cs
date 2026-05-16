@@ -2,14 +2,14 @@ using FluentMigrator;
 
 namespace Trips.Infrastructure.Email.Migrations;
 
-[Migration(20260001)]
+[Migration(202605161455)]
 public class CreateEmailSchemaMigration : Migration
 {
     public override void Up()
     {
-        Execute.Sql("CREATE SCHEMA IF NOT EXISTS eztrip_email;");
+        Execute.Sql("CREATE SCHEMA IF NOT EXISTS email;");
 
-        Create.Table("email_tracking").InSchema("eztrip_email")
+        Create.Table("email_tracking").InSchema("email")
             .WithColumn("id").AsGuid().PrimaryKey()
             .WithColumn("message_id").AsGuid().Unique()
             .WithColumn("email_type").AsString(50).NotNullable()
@@ -26,7 +26,7 @@ public class CreateEmailSchemaMigration : Migration
             .WithColumn("failed_at").AsDateTime().Nullable()
             .WithColumn("next_retry_at").AsDateTime().Nullable();
 
-        Create.Table("email_dead_letter").InSchema("eztrip_email")
+        Create.Table("email_dead_letter").InSchema("email")
             .WithColumn("id").AsGuid().PrimaryKey()
             .WithColumn("message_id").AsGuid().NotNullable()
             .WithColumn("final_error").AsString(int.MaxValue).NotNullable()
@@ -36,14 +36,14 @@ public class CreateEmailSchemaMigration : Migration
             .WithColumn("resolved_by").AsString(100).Nullable();
 
         Create.ForeignKey("fk_dead_letter_message")
-            .FromTable("email_dead_letter").InSchema("eztrip_email").ForeignColumn("message_id")
-            .ToTable("email_tracking").InSchema("eztrip_email").PrimaryColumn("message_id");
+            .FromTable("email_dead_letter").InSchema("email").ForeignColumn("message_id")
+            .ToTable("email_tracking").InSchema("email").PrimaryColumn("message_id");
     }
 
     public override void Down()
     {
-        Delete.Table("email_dead_letter").InSchema("eztrip_email");
-        Delete.Table("email_tracking").InSchema("eztrip_email");
-        Execute.Sql("DROP SCHEMA IF EXISTS eztrip_email;");
+        Delete.Table("email_dead_letter").InSchema("email");
+        Delete.Table("email_tracking").InSchema("email");
+        Execute.Sql("DROP SCHEMA IF EXISTS email;");
     }
 }

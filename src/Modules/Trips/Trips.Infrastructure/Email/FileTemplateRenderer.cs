@@ -66,7 +66,7 @@ public sealed class FileTemplateRenderer : ITemplateRenderer
     {
         return Regex.Replace(
             html,
-            @"\{\{email\.\w+\.\w+\}\}",
+            @"\{\{email\.[\w.]+?\}\}",
             match =>
             {
                 var key = match.Value.Trim('{', '}');

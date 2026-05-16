@@ -18,7 +18,7 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 	public async Task InsertAsync(EmailMessage message, CancellationToken ct = default)
 	{
 		const string sql = """
-            INSERT INTO eztrip_email.email_tracking (
+            INSERT INTO email.email_tracking (
                 id, message_id, email_type, recipient_email, recipient_language,
                 status, subject, retry_count, max_retries
             ) VALUES (
@@ -49,18 +49,18 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 		var sql = status switch
 		{
 			EmailTrackingStatus.Sent => """
-                UPDATE eztrip_email.email_tracking
+                UPDATE email.email_tracking
                 SET status = 'Sent', sent_at = NOW()
                 WHERE message_id = @MessageId
                 """,
 			EmailTrackingStatus.Failed => """
-                UPDATE eztrip_email.email_tracking
+                UPDATE email.email_tracking
                 SET status = 'Failed', failed_at = NOW(),
                     last_error = @Error, retry_count = @RetryCount
                 WHERE message_id = @MessageId
                 """,
 			_ => """
-                UPDATE eztrip_email.email_tracking
+                UPDATE email.email_tracking
                 SET status = @Status
                 WHERE message_id = @MessageId
                 """
@@ -78,7 +78,7 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 	public async Task InsertDeadLetterAsync(Guid messageId, string finalError, CancellationToken ct = default)
 	{
 		const string sql = """
-            INSERT INTO eztrip_email.email_dead_letter (id, message_id, final_error)
+            INSERT INTO email.email_dead_letter (id, message_id, final_error)
             VALUES (@Id, @MessageId, @FinalError)
             """;
 
@@ -93,7 +93,7 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 	public async Task<bool> ExistsAsync(Guid messageId, CancellationToken ct = default)
 	{
 		const string sql = """
-            SELECT COUNT(1) FROM eztrip_email.email_tracking
+            SELECT COUNT(1) FROM email.email_tracking
             WHERE message_id = @MessageId
             """;
 

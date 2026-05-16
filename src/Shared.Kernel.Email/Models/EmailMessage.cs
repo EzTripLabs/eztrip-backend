@@ -2,7 +2,7 @@ namespace Shared.Kernel.Email.Models;
 
 public sealed class EmailMessage
 {
-    public Guid MessageId { get; init; } = Guid.NewGuid();
+    public Guid MessageId { get; init; } = Guid.CreateVersion7();
     public EmailType Type { get; init; }
     public string To { get; init; }
     public string Subject { get; init; }

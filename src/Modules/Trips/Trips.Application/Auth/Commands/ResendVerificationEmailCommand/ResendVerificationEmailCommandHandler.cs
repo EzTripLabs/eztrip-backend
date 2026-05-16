@@ -65,6 +65,7 @@ public sealed class ResendVerificationEmailCommandHandler : CommandHandler<Resen
 			account.Email,
 			verificationToken,
 			request.AfterVerifyEmailRedirectToPath,
+			user.Name,
 			user.Language
 		);
 
