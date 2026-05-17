@@ -159,6 +159,8 @@ public enum EmailType
 
 ### 3.4. Template MJML
 
+[Playground de MJML para ajustar o template de e-mail vendo o resultado em tempo real](https://mjml.io/try-it-live)
+
 **Criar arquivo:** `src/Modules/Trips/Trips.Infrastructure/Email/Templates/{Categoria}/{Nome}.mjml`
 
 Escolha uma categoria que agrupe e-mails por funcionalidade (ex: `Auth/`, `Trip/`, `Payment/`).
