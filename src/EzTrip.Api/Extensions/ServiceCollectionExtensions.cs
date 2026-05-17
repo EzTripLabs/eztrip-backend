@@ -26,7 +26,6 @@ using Trips.Domain.Services.Trip.Event;
 using Trips.Domain.Services.Trip.Invitations;
 using Trips.Domain.Services.User.Auth;
 using Trips.Domain.Services.User.Auth.External;
-using Trips.Infrastructure.Email;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Services.OAuth.Google;
 using Trips.Infrastructure.Services.Trip.Event;
@@ -225,7 +224,9 @@ public static class ServiceCollectionExtensions
 				JwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings(),
 				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
 				GoogleOAuthSettings = config.GetSection("GoogleOAuth").Get<GoogleOAuthSettings>() ?? new GoogleOAuthSettings(),
+				InvitationLinkSettings = config.GetSection("InvitationLink").Get<InvitationLinkSettings>() ?? new InvitationLinkSettings(),
 				SmtpSettings = config.GetSection("SmtpSettings").Get<SmtpSettings>() ?? new SmtpSettings(),
+				UrlSettings = config.GetSection("UrlSettings").Get<UrlSettings>() ?? new UrlSettings(),
 			}
 		);
 
@@ -246,9 +247,7 @@ public static class ServiceCollectionExtensions
 			return S3ClientFactory.Create(storageConfig);
 		});
 
-		services.AddSingleton<InvitationLinkGenerator>(sp =>
-			new InvitationLinkGenerator(config["InvitationLink:Secret"], config["InvitationLink:BaseUrl"])
-		);
+		services.AddSingleton<InvitationLinkGenerator>();
 
 		services.AddScoped<MediaService>();
 

@@ -94,6 +94,10 @@ services:
       SmtpSettings__ThrottlePerSecond: 50
       SmtpSettings__SmtpTimeoutSeconds: 30
 
+      UrlSettings__ApiBaseUrl: "http://localhost:5000"
+      UrlSettings__ApiBasePath: "/api"
+      UrlSettings__FrontendBaseUrl: "http://localhost:5173"
+
       JwtSettings__Issuer: "EzTripAPI"
       JwtSettings__Audience: "EzTripClient"
       JwtSettings__SecretKey: "SUPER_SECRET_KEY_OF_EZTRIP_APPLICATION_@_VERY_SECURITY"
@@ -102,14 +106,13 @@ services:
 
       AuthFlowSettings__EmailVerificationExpirationHours: 24
       AuthFlowSettings__PasswordResetExpirationMinutes: 30
-      AuthFlowSettings__FrontendBaseUrl: "http://localhost:5173"
       AuthFlowSettings__VerifyEmailPath: "/verify-email"
       AuthFlowSettings__ResetPasswordPath: "/reset-password"
 
       GoogleOAuth__ClientId: "547082338803-nqojulg3oaku1cfk996up6016q2g3hbg.apps.googleusercontent.com"
       GoogleOAuth__ClientSecret: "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"
-      GoogleOAuth__CallbackUrl: "http://localhost:5000/auth/google/callback"
-      GoogleOAuth__FrontendCallbackUrl: "http://localhost:5173/auth/callback"
+      GoogleOAuth__CallbackPath: "/auth/google/callback"
+      GoogleOAuth__FrontendCallbackPath: "/auth/callback"
 
       EmailRetrySettings__MaxRetryAttempts: 5
       EmailRetrySettings__RetryDelayBaseSeconds: 30
@@ -120,14 +123,14 @@ services:
       EmailTemplateSettings__TemplatesBasePath: "Email/Templates/Compiled"
       EmailTemplateSettings__TemplatesExtension: ".html"
 
-      EmailUnsubscribeSettings__PublicApiUrl: "http://localhost:5000/api"
+      EmailUnsubscribeSettings__UnsubscribePath: "/email/unsubscribe"
       EmailUnsubscribeSettings__TokenSecret: ""
-      EmailUnsubscribeSettings__ConfirmationRedirectUrl: "http://localhost:5173"
+      EmailUnsubscribeSettings__ConfirmationRedirectPath: "/"
 
       AllowedOrigins__0: http://localhost:5173
 
       InvitationLink__Secret: "SUPER_SECRET_KEY_OF_EZTRIP_APPLICATION_@_VERY_SECURITY"
-      InvitationLink__BaseUrl: "http://localhost:5173/invitation"
+      InvitationLink__BasePath: "/invitation"
 
       Gemini__SecretKey: "SUPER_SECRET_KEY_OF_EZTRIP_APPLICATION_@_VERY_SECURITY"
 

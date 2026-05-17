@@ -38,11 +38,17 @@ public class AuthEmailMessageFactoryTests
 
 	private readonly AuthFlowSettings authFlowSettings = new()
 	{
-		FrontendBaseUrl = "https://eztrip.com",
 		VerifyEmailPath = "/verify-email",
 		ResetPasswordPath = "/reset-password",
 		EmailVerificationExpirationHours = 24,
 		PasswordResetExpirationMinutes = 30
+	};
+
+	private readonly UrlSettings urlSettings = new()
+	{
+		ApiBaseUrl = "http://localhost:5000",
+		ApiBasePath = "",
+		FrontendBaseUrl = "https://eztrip.com"
 	};
 
 	private readonly IEmailLocalizer localizer = Substitute.For<IEmailLocalizer>();
@@ -54,6 +60,7 @@ public class AuthEmailMessageFactoryTests
 		var appSettings = new AppSettings
 		{
 			AuthFlowSettings = authFlowSettings,
+			UrlSettings = urlSettings,
 			JwtSettings = null!,
 			GoogleOAuthSettings = null!,
 			SmtpSettings = null!
@@ -61,9 +68,9 @@ public class AuthEmailMessageFactoryTests
 
 		var unsubscribeSettings = new EmailUnsubscribeSettings()
 		{
-			PublicApiUrl = "http://localhost:5000",
+			UnsubscribePath = "/email/unsubscribe",
 			TokenSecret = "",
-			ConfirmationRedirectUrl = "http://localhost:5173"
+			ConfirmationRedirectPath = "/"
 		};
 
 		var unsubscribeTokenGenerator = new EmailUnsubscribeTokenGenerator(unsubscribeSettings);

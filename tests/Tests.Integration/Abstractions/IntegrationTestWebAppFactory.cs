@@ -26,10 +26,12 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			var testConfig = new Dictionary<string, string?>
 			{
 				["ConnectionStrings:PostgreSql"] = dbContainer.GetConnectionString(),
-				["GoogleOAuth:FrontendCallbackUrl"] = "http://localhost/auth/callback",
-				["GoogleOAuth:CallbackUrl"] = "http://localhost/auth/google/callback",
+				["GoogleOAuth:FrontendCallbackPath"] = "/auth/callback",
+				["GoogleOAuth:CallbackPath"] = "/auth/google/callback",
 				["GoogleOAuth:ClientId"] = "test-client-id",
 				["GoogleOAuth:ClientSecret"] = "test-client-secret",
+				["UrlSettings:FrontendBaseUrl"] = "http://localhost",
+				["UrlSettings:ApiBaseUrl"] = "http://localhost",
 			};
 
 			configBuilder.AddInMemoryCollection(testConfig);

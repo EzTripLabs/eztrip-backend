@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Mvc;
 using Shared.Kernel.Email.Abstractions;
 using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Security;
+using Shared.Kernel.Settings;
 
 namespace EzTrip.Api.Controllers;
 
@@ -15,13 +16,15 @@ public class EmailUnsubscribeController : ControllerBase
         [FromQuery] string token,
         [FromServices] IEmailUnsubscribeRepository repository,
         [FromServices] EmailUnsubscribeTokenGenerator tokenGenerator,
-        [FromServices] EmailUnsubscribeSettings settings)
+        [FromServices] EmailUnsubscribeSettings settings,
+        [FromServices] AppSettings appSettings)
     {
         if (!tokenGenerator.ValidateToken(email, token))
             return BadRequest("Invalid or expired link.");
 
         await repository.InsertUnsubscribeAsync(email, cancellationToken: HttpContext.RequestAborted);
 
-        return Redirect(settings.ConfirmationRedirectUrl);
+        var redirectUrl = $"{appSettings.UrlSettings.FrontendOrigin}{settings.ConfirmationRedirectPath}";
+        return Redirect(redirectUrl);
     }
 }

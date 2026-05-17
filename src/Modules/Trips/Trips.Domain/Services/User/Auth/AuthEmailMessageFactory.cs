@@ -11,6 +11,7 @@ namespace Trips.Domain.Services.User.Auth;
 public class AuthEmailMessageFactory
 {
     private readonly AuthFlowSettings authFlowSettings;
+    private readonly UrlSettings urlSettings;
     private readonly IEmailLocalizer localizer;
     private readonly ITemplateRenderer templateRenderer;
     private readonly EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator;
@@ -24,6 +25,7 @@ public class AuthEmailMessageFactory
         EmailUnsubscribeSettings unsubscribeSettings)
     {
         authFlowSettings = appSettings.AuthFlowSettings;
+        urlSettings = appSettings.UrlSettings;
         this.localizer = localizer;
         this.templateRenderer = templateRenderer;
         this.unsubscribeTokenGenerator = unsubscribeTokenGenerator;
@@ -33,10 +35,9 @@ public class AuthEmailMessageFactory
     private string BuildUnsubscribeUrl(string email)
     {
         var token = unsubscribeTokenGenerator.GenerateToken(email);
-        var baseUrl = unsubscribeSettings.PublicApiUrl.TrimEnd('/');
         var encodedEmail = Uri.EscapeDataString(email);
         var encodedToken = Uri.EscapeDataString(token);
-        return $"{baseUrl}/email/unsubscribe?email={encodedEmail}&token={encodedToken}";
+        return $"{urlSettings.FullApiBaseUrl}{unsubscribeSettings.UnsubscribePath}?email={encodedEmail}&token={encodedToken}";
     }
 
     public async Task<EmailMessage> CreateEmailVerificationMessageAsync(
@@ -159,7 +160,7 @@ public class AuthEmailMessageFactory
 
     private string BuildUrl(string path, Dictionary<string, string> queryParamsDictionary)
     {
-        var baseUrl = authFlowSettings.FrontendBaseUrl.TrimEnd('/');
+        var baseUrl = urlSettings.FrontendOrigin;
         var normalizedPath = path.StartsWith('/') ? path : $"/{path}";
 
         var queryParams = new StringBuilder();
