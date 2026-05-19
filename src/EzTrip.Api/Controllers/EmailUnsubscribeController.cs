@@ -10,21 +10,21 @@ namespace EzTrip.Api.Controllers;
 [Route("email")]
 public class EmailUnsubscribeController : ControllerBase
 {
-    [HttpGet("unsubscribe")]
-    public async Task<IActionResult> Unsubscribe(
-        [FromQuery] string email,
-        [FromQuery] string token,
-        [FromServices] IEmailUnsubscribeRepository repository,
-        [FromServices] EmailUnsubscribeTokenGenerator tokenGenerator,
-        [FromServices] EmailUnsubscribeSettings settings,
-        [FromServices] AppSettings appSettings)
-    {
-        if (!tokenGenerator.ValidateToken(email, token))
-            return BadRequest("Invalid or expired link.");
+	[HttpGet("unsubscribe")]
+	public async Task<IActionResult> Unsubscribe(
+		[FromQuery] string email,
+		[FromQuery] string token,
+		[FromServices] IEmailUnsubscribeRepository repository,
+		[FromServices] EmailUnsubscribeTokenGenerator tokenGenerator,
+		[FromServices] EmailOptions emailOptions,
+		[FromServices] AppSettings appSettings)
+	{
+		if (!tokenGenerator.ValidateToken(email, token))
+			return BadRequest("Invalid or expired link.");
 
-        await repository.InsertUnsubscribeAsync(email, cancellationToken: HttpContext.RequestAborted);
+		await repository.InsertUnsubscribeAsync(email, cancellationToken: HttpContext.RequestAborted);
 
-        var redirectUrl = $"{appSettings.UrlSettings.FrontendOrigin}{settings.ConfirmationRedirectPath}";
-        return Redirect(redirectUrl);
-    }
+		var redirectUrl = $"{appSettings.UrlSettings.FrontendOrigin}{emailOptions.Unsubscribe.ConfirmationRedirectPath}";
+		return Redirect(redirectUrl);
+	}
 }
