@@ -1,3 +1,4 @@
+using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Primitives;
 using System.Linq;
 
@@ -7,6 +8,8 @@ public class Expense : Entity
 {
 	public Guid Id { get; private set; }
 	public Guid TripId { get; private set; }
+	public Guid? EventId { get; private set; }
+	public string? EventName { get; private set; }
 	public string Title { get; private set; }
 	public string Description { get; private set; }
 	public string Category { get; private set; }
@@ -23,6 +26,7 @@ public class Expense : Entity
 	public Expense(
 		Guid id,
 		Guid tripId,
+		Guid? eventId,
 		string title,
 		string description,
 		string category,
@@ -30,11 +34,14 @@ public class Expense : Entity
 		string currency,
 		Guid paidByUserId,
 		DateTime createdAt,
-		DateTime updatedAt
+		DateTime updatedAt,
+		string? eventName = null
 	)
 	{
 		Id = id;
 		TripId = tripId;
+		EventId = eventId;
+		EventName = eventName;
 		Title = title;
 		Description = description;
 		Category = category;
@@ -53,13 +60,15 @@ public class Expense : Entity
 		decimal totalAmount,
 		string currency,
 		Guid paidByUserId,
-		List<Guid> participantIds
+		List<Guid> participantIds,
+		Guid? eventId = null
 	)
 	{
 		var expense = new Expense
 		{
 			Id = Guid.CreateVersion7(),
 			TripId = tripId,
+			EventId = eventId,
 			Title = title,
 			Description = description ?? string.Empty,
 			Category = category,
@@ -72,6 +81,8 @@ public class Expense : Entity
 
 		expense.Assignments.AddRange(CalculateAssignments(expense.Id, totalAmount, paidByUserId, participantIds));
 
+		expense.RaiseDomainEvent(new ExpenseCreatedDomainEvent(expense.Id, expense.TripId));
+
 		return expense;
 	}
 
@@ -82,7 +93,8 @@ public class Expense : Entity
 		decimal totalAmount,
 		string currency,
 		Guid paidByUserId,
-		List<Guid> participantIds
+		List<Guid> participantIds,
+		Guid? eventId = null
 	)
 	{
 		Title = title;
@@ -91,10 +103,13 @@ public class Expense : Entity
 		TotalAmount = totalAmount;
 		Currency = currency;
 		PaidByUserId = paidByUserId;
+		EventId = eventId;
 		UpdatedAt = DateTime.UtcNow;
 
 		Assignments.Clear();
 		Assignments.AddRange(CalculateAssignments(Id, totalAmount, paidByUserId, participantIds));
+
+		RaiseDomainEvent(new ExpenseUpdatedDomainEvent(Id, TripId));
 	}
 
 	private static List<ExpenseAssignment> CalculateAssignments(Guid expenseId, decimal totalAmount, Guid paidByUserId, List<Guid> participantIds)
