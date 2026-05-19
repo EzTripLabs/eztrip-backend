@@ -22,14 +22,14 @@ public class AuthEmailMessageFactory
         IEmailLocalizer localizer,
         ITemplateRenderer templateRenderer,
         EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator,
-        EmailUnsubscribeSettings unsubscribeSettings)
+        EmailOptions emailOptions)
     {
         authFlowSettings = appSettings.AuthFlowSettings;
         urlSettings = appSettings.UrlSettings;
         this.localizer = localizer;
         this.templateRenderer = templateRenderer;
         this.unsubscribeTokenGenerator = unsubscribeTokenGenerator;
-        this.unsubscribeSettings = unsubscribeSettings;
+        this.unsubscribeSettings = emailOptions.Unsubscribe;
     }
 
     private string BuildUnsubscribeUrl(string email)

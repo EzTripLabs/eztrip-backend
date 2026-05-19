@@ -7,9 +7,9 @@ public sealed class EmailUnsubscribeTokenGenerator
 {
     private readonly byte[] key;
 
-    public EmailUnsubscribeTokenGenerator(EmailUnsubscribeSettings settings)
+    public EmailUnsubscribeTokenGenerator(EmailOptions emailOptions)
     {
-        key = settings.GetTokenKey();
+        key = emailOptions.Unsubscribe.GetTokenKey();
     }
 
     public string GenerateToken(string email)

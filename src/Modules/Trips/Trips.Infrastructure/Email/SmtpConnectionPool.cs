@@ -14,9 +14,9 @@ public sealed class SmtpConnectionPool : IDisposable
     private readonly SemaphoreSlim semaphore;
     private int disposed;
 
-    public SmtpConnectionPool(SmtpSettings settings, ILogger<SmtpConnectionPool> logger)
+    public SmtpConnectionPool(EmailOptions emailOptions, ILogger<SmtpConnectionPool> logger)
     {
-        this.settings = settings;
+        this.settings = emailOptions.Smtp;
         this.logger = logger;
         semaphore = new SemaphoreSlim(settings.MaxConnectionPoolSize);
     }

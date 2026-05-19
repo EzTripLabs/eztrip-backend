@@ -6,7 +6,6 @@ public class AppSettings
     public AuthFlowSettings AuthFlowSettings { get; set; }
     public GoogleOAuthSettings GoogleOAuthSettings { get; set; }
 	public InvitationLinkSettings InvitationLinkSettings { get; set; }
-	public SmtpSettings SmtpSettings { get; set; }
     public UrlSettings UrlSettings { get; set; }
 
     public AppSettings() { }

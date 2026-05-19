@@ -12,7 +12,6 @@ using Shared.Kernel.Email.Contracts;
 using Testcontainers.PostgreSql;
 using Tests.Integration.Fakers;
 using Trips.Domain.Services.User.Auth.External;
-using Trips.Infrastructure.Email;
 
 namespace Tests.Integration.Abstractions;
 
@@ -57,7 +56,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			{
 				services.AddDatabase(configuration);
 				services.AddMigrations(configuration);
-				services.AddEzTripEmail(configuration, dbContainer.GetConnectionString());
+				services.AddHangfire(configuration);
 			}
 
 			services.RemoveAll<IEmailSender>();

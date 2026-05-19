@@ -44,7 +44,8 @@ builder.Services
 	.AddCustomAuthorization()
 	.AddRealTime(builder.Configuration)
 	.AddTracingAndMetrics(builder.Configuration)
-	.AddEzTripEmail(builder.Configuration, builder.Configuration.GetConnectionString("PostgreSql"));
+	.AddHangfire(builder.Configuration)
+	.AddEmailModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -93,5 +94,3 @@ app.MapHub<UserHub>("/hubs/user")
    .RequireAuthorization();
 
 app.Run();
-
-public partial class Program { }

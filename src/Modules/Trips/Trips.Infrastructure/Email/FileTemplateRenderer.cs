@@ -15,11 +15,11 @@ public sealed class FileTemplateRenderer : ITemplateRenderer
     private readonly object cacheLock = new();
 
     public FileTemplateRenderer(
-        EmailTemplateSettings settings,
+        EmailOptions emailOptions,
         IEmailLocalizer localizer,
         ILogger<FileTemplateRenderer> logger)
     {
-        this.settings = settings;
+        this.settings = emailOptions.Templates;
         this.localizer = localizer;
         this.logger = logger;
     }

@@ -51,6 +51,13 @@ public class AuthEmailMessageFactoryTests
 		FrontendBaseUrl = "https://eztrip.com"
 	};
 
+	private readonly EmailUnsubscribeSettings unsubscribeSettings = new()
+	{
+		UnsubscribePath = "/email/unsubscribe",
+		TokenSecret = "",
+		ConfirmationRedirectPath = "/"
+	};
+
 	private readonly IEmailLocalizer localizer = Substitute.For<IEmailLocalizer>();
 	private readonly ITemplateRenderer templateRenderer = Substitute.For<ITemplateRenderer>();
 	private readonly AuthEmailMessageFactory factory;
@@ -62,20 +69,17 @@ public class AuthEmailMessageFactoryTests
 			AuthFlowSettings = authFlowSettings,
 			UrlSettings = urlSettings,
 			JwtSettings = null!,
-			GoogleOAuthSettings = null!,
-			SmtpSettings = null!
+			GoogleOAuthSettings = null!
 		};
 
-		var unsubscribeSettings = new EmailUnsubscribeSettings()
+		var emailOptions = new EmailOptions
 		{
-			UnsubscribePath = "/email/unsubscribe",
-			TokenSecret = "",
-			ConfirmationRedirectPath = "/"
+			Unsubscribe = unsubscribeSettings
 		};
 
-		var unsubscribeTokenGenerator = new EmailUnsubscribeTokenGenerator(unsubscribeSettings);
+		var unsubscribeTokenGenerator = new EmailUnsubscribeTokenGenerator(emailOptions);
 
-		factory = new AuthEmailMessageFactory(appSettings, localizer, templateRenderer, unsubscribeTokenGenerator, unsubscribeSettings);
+		factory = new AuthEmailMessageFactory(appSettings, localizer, templateRenderer, unsubscribeTokenGenerator, emailOptions);
 	}
 
 	[Fact]
