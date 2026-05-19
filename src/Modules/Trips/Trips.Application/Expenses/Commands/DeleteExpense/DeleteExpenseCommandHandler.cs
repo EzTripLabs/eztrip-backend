@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
+using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Expenses.Commands.DeleteExpense;
@@ -33,6 +34,9 @@ public class DeleteExpenseCommandHandler : CommandHandler<DeleteExpenseCommand>
 			return "Only the owner or an admin can delete this expense";
 
 		await UnitOfWork.ExpenseRepository.Delete(request.ExpenseId).ConfigureAwait(false);
+
+		DomainEvents.Add(new ExpenseDeletedDomainEvent(request.ExpenseId, request.TripId));
+		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
 
 		return Result.Success();
 	}

@@ -21,6 +21,14 @@ public class AddEventParticipantsCommandHandler : CommandHandler<AddEventPartici
 		if (ev is null)
 			return "Event not found";
 
+		var canManage = request.RequesterCanManage || ev.CreatedBy == request.RequesterUserId;
+
+		if (!canManage)
+		{
+			if (request.UserIds.Count != 1 || request.UserIds[0] != request.RequesterUserId)
+				return "You can only add yourself to this event";
+		}
+
 		var existingUserIds = await UnitOfWork.EventParticipantRepository.FindUserIdsByEventId(request.EventId);
 		var existingSet = existingUserIds.ToHashSet();
 
