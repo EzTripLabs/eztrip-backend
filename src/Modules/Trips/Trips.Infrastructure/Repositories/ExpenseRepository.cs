@@ -33,7 +33,12 @@ public class ExpenseRepository : IExpenseRepository
 
 	public async Task<Expense?> FindById(Guid expenseId)
 	{
-		var sql = "SELECT * FROM expenses WHERE id = @expenseId";
+		var sql = @"
+			SELECT e.*, ev.name AS event_name
+			FROM expenses e
+			LEFT JOIN events ev ON ev.id = e.event_id
+			WHERE e.id = @expenseId
+		";
 
 		var dao = await connection.QueryFirstOrDefaultAsync<ExpenseDao>(sql, new { expenseId }, transaction).ConfigureAwait(false);
 
@@ -60,7 +65,10 @@ public class ExpenseRepository : IExpenseRepository
 	public async Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId)
 	{
 		var sqlExpenses = @"
-			SELECT * FROM expenses WHERE trip_id = @tripId
+			SELECT e.*, ev.name AS event_name
+			FROM expenses e
+			LEFT JOIN events ev ON ev.id = e.event_id
+			WHERE e.trip_id = @tripId
 		";
 
 		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId }, transaction).ConfigureAwait(false)).ToList();
@@ -116,6 +124,9 @@ public class ExpenseDao
 	[ExplicitKey]
 	public Guid id { get; set; }
 	public Guid trip_id { get; set; }
+	public Guid? event_id { get; set; }
+	[Computed]
+	public string? event_name { get; set; }
 	public string title { get; set; }
 	public string description { get; set; }
 	public string category { get; set; }
@@ -131,6 +142,7 @@ public class ExpenseDao
 	{
 		id = entity.Id,
 		trip_id = entity.TripId,
+		event_id = entity.EventId,
 		title = entity.Title,
 		description = entity.Description,
 		category = entity.Category,
@@ -144,6 +156,7 @@ public class ExpenseDao
 	public Expense Export() => new(
 		id,
 		trip_id,
+		event_id,
 		title,
 		description,
 		category,
@@ -151,7 +164,8 @@ public class ExpenseDao
 		currency,
 		paid_by_user_id,
 		created_at,
-		updated_at
+		updated_at,
+		event_name
 	);
 }
 
