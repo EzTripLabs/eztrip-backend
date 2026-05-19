@@ -45,7 +45,8 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			request.TotalAmount,
 			request.Currency,
 			expense.PaidByUserId,
-			request.ParticipantIds
+			request.ParticipantIds,
+			request.EventId
 		);
 
 		using (var transaction = UnitOfWork.StartTransaction())
@@ -73,6 +74,7 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			}
 		}
 
+		DomainEvents.AddRange(expense.GetDomainEvents());
 		await DispatchDomainEventsAsync(cancellationToken);
 
 		return Result.Success();

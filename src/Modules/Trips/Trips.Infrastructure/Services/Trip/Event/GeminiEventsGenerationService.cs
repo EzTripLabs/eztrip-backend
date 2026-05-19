@@ -161,7 +161,7 @@ internal static class PromptSpecification
 		ResponseJsonSchema = OutputSchema,
 		CandidateCount = 1,
 		Temperature = 1,
-		MaxOutputTokens = 2048,
+		MaxOutputTokens = 16384,
 		ThinkingConfig = new ThinkingConfig
 		{
 			ThinkingBudget = 0

@@ -1,5 +1,7 @@
-﻿using EzTrip.Api.RealTime.Hubs.User;
+﻿using EzTrip.Api.Dtos.Expenses;
+using EzTrip.Api.RealTime.Hubs.User;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
@@ -8,6 +10,7 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.User;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
 using Trips.Domain.Entities.User.Notification;
+using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
 using Trips.Domain.Events.User;
@@ -37,7 +40,12 @@ public class RealTimeEventsHandler :
 	IDomainEventHandler<AccessRequestAcceptedDomainEvent>,
 	IDomainEventHandler<AccessRequestRejectedDomainEvent>,
 
-	// User
+	// Expense
+	IDomainEventHandler<ExpenseCreatedDomainEvent>,
+	IDomainEventHandler<ExpenseUpdatedDomainEvent>,
+	IDomainEventHandler<ExpenseDeletedDomainEvent>,
+  
+    // User
 	IDomainEventHandler<AccountDeletedDomainEvent>
 {
 	private readonly ILogger logger;
@@ -234,7 +242,49 @@ public class RealTimeEventsHandler :
 
 	#endregion
 
-	#region User
+
+	#region Expense
+
+	public async Task Handle(ExpenseCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
+
+		if (expense is null)
+			return;
+
+		var message = new ExpenseCreatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.ExpenseCreated(message);
+	}
+
+	public async Task Handle(ExpenseUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
+
+		if (expense is null)
+			return;
+
+		var message = new ExpenseUpdatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.ExpenseUpdated(message);
+	}
+
+	public async Task Handle(ExpenseDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var message = new ExpenseDeletedMessage(domainEvent.ExpenseId, domainEvent.TripId);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.ExpenseDeleted(message);
+	}
+
+	#endregion
+  
+  #region User
 
 	public async Task Handle(AccountDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
@@ -243,7 +293,7 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.User(domainEvent.UserId.ToString())
 			.ForceLogout(forceLogoutMessage);
-	}
-
-	#endregion
+  }
+  
+  #endregion
 }
