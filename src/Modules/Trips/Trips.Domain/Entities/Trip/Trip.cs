@@ -1,4 +1,5 @@
-﻿using Trips.Domain.Primitives;
+﻿using Trips.Domain.Events.Trip;
+using Trips.Domain.Primitives;
 
 namespace Trips.Domain.Entities.Trip;
 
@@ -13,6 +14,7 @@ public class Trip : Entity
 	public Guid CreatedBy { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
+	public DateTime? DeletedAt { get; private set; }
 
 	private Trip() { }
 
@@ -25,7 +27,8 @@ public class Trip : Entity
 		bool finished,
 		Guid createdBy,
 		DateTime createdAt,
-		DateTime updatedAt
+		DateTime updatedAt,
+		DateTime? deletedAt
 	)
 	{
 		Id = id;
@@ -37,6 +40,7 @@ public class Trip : Entity
 		CreatedBy = createdBy;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
+		DeletedAt = deletedAt;
 	}
 
 	public static Trip Create(string name, string destination, DateTime startAt, DateTime endAt, Guid userId)
@@ -51,7 +55,31 @@ public class Trip : Entity
 			Finished = false,
 			CreatedBy = userId,
 			CreatedAt = DateTime.UtcNow,
-			UpdatedAt = DateTime.UtcNow
+			UpdatedAt = DateTime.UtcNow,
+			DeletedAt = null
 		};
+	}
+
+	public void Update(string name, string destination, DateTime startAt, DateTime endAt)
+	{
+		Name = name;
+		Destination = destination;
+		StartAt = startAt;
+		EndAt = endAt;
+
+		UpdatedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new TripUpdatedDomainEvent(Id));
+	}
+
+	public void MarkAsDeleted(Guid requesterUserId)
+	{
+		DeletedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new TripDeletedDomainEvent(
+			Id,
+			requesterUserId,
+			Name
+		));
 	}
 }

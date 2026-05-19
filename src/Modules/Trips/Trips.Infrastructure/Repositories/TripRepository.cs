@@ -37,7 +37,7 @@ public class TripRepository : ITripRepository
 	public async Task<Trip> FindById(Guid id)
 	{
 		var sql = @"
-			SELECT * FROM trips t WHERE t.id = @id
+			SELECT * FROM trips t WHERE t.id = @id AND t.deleted_at IS NULL
 		";
 
 		var result = await connection.QueryFirstOrDefaultAsync<TripDao>(sql, param: new { id }, transaction).ConfigureAwait(false);
@@ -57,6 +57,7 @@ public class TripRepository : ITripRepository
 				AND p.active IS TRUE
 			WHERE
 				u.id = @userId
+				AND t.deleted_at IS NULL
 			ORDER BY
 				t.name ASC
 		";
@@ -128,6 +129,7 @@ public class TripDao
 	public Guid created_by { get; private set; }
 	public DateTime created_at { get; set; }
 	public DateTime updated_at { get; set; }
+	public DateTime? deleted_at { get; set; }
 
 	public TripDao() { }
 
@@ -142,6 +144,7 @@ public class TripDao
 		created_by = entity.CreatedBy,
 		created_at = entity.CreatedAt,
 		updated_at = entity.UpdatedAt,
+		deleted_at = entity.DeletedAt,
 	};
 
 	public Trip Export() => new(
@@ -153,7 +156,8 @@ public class TripDao
 		finished,
 		created_by,
 		created_at,
-		updated_at
+		updated_at,
+		deleted_at
 	);
 }
 
