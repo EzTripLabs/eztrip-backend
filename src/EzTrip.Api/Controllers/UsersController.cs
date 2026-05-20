@@ -50,7 +50,6 @@ public class UsersController : ControllerBase
 			userId,
 			request.Name,
 			request.Avatar.ImageTempPath,
-			request.Avatar.Color,
 			request.Avatar.DeleteImage
 		);
 

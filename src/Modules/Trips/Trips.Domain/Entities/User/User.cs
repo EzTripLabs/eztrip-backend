@@ -62,10 +62,9 @@ public class User : Entity
 
 	public void ChangeLanguage(string language) => Language = language;
 
-	public void UpdateProfile(string name, string avatarColor)
+	public void UpdateProfile(string name)
 	{
 		Name = name;
-		AvatarColor = avatarColor;
 		UpdatedAt = DateTime.UtcNow;
 	}
 
