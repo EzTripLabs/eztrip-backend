@@ -2,11 +2,12 @@
   "name": "eztrip-email-templates",
   "private": true,
   "scripts": {
-    "build": "npm run build:verification && npm run build:resend && npm run build:reset",
+    "build": "npm run build:verification && npm run build:resend && npm run build:reset && npm run build:email-invitation",
     "build:verification": "mjml Auth/EmailVerification.mjml -o Compiled/EmailVerification.html",
     "build:resend": "mjml Auth/EmailVerificationResend.mjml -o Compiled/EmailVerificationResend.html",
     "build:reset": "mjml Auth/PasswordReset.mjml -o Compiled/PasswordReset.html",
-    "watch": "npm run build && mjml -w Auth/*.mjml -o Compiled/"
+    "build:email-invitation": "mjml Trip/EmailInvitation.mjml -o Compiled/EmailInvitation.html",
+    "watch": "npm run build && mjml -w Auth/*.mjml Trip/*.mjml -o Compiled/"
   },
   "devDependencies": {
     "mjml": "^4.15.3"

@@ -11,13 +11,13 @@ namespace Trips.Application.Invitations.Commands.CreateInvitationLink;
 
 public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitationLinkCommand, CreateInvitationLinkResult>
 {
-	private readonly InvitationLinkGenerator invitationLinkGenerator;
+	private readonly InvitationGenerator invitationLinkGenerator;
 
 	public CreateInvitationLinkCommandHandler(
 		ILogger logger,
 		IUnitOfWork unitOfWork,
 		IMediator mediator,
-		InvitationLinkGenerator invitationLinkGenerator
+		InvitationGenerator invitationLinkGenerator
 	)
 		: base(logger, unitOfWork, mediator)
 	{
@@ -36,7 +36,7 @@ public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitatio
 
 		var invitationLink = InvitationLink.Create(request.TripId, request.ExpiresAt, request.UserId);
 
-		var generated = invitationLinkGenerator.Generate(invitationLink.Id);
+		var generated = invitationLinkGenerator.Generate(invitationLink.Id, InvitationGeneratorStrategy.ForInvitationLink);
 
 		invitationLink.SetTokenHash(generated.TokenHash);
 
@@ -73,7 +73,7 @@ public class CreateInvitationLinkCommandHandler : CommandHandler<CreateInvitatio
 		}
 
 		var result = new CreateInvitationLinkResult(
-			generated.InvitationLinkUrl,
+			generated.InvitationUrl,
 			request.ExpiresAt
 		);
 

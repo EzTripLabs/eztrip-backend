@@ -1,5 +1,6 @@
 ﻿using EzTrip.Api.Dtos.Expenses;
 using EzTrip.Api.RealTime.Hubs.User;
+using EzTrip.Api.RealTime.Hubs.User.Messages;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
@@ -9,9 +10,10 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
 using Trips.Domain.Entities.User.Notification;
-using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip;
+using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
+using Trips.Domain.Events.Trip.Invitation.EmailInvitation;
 using Trips.Domain.Events.Trip.Participant;
 using Trips.Domain.Events.User.Notification;
 using Trips.Domain.Primitives;
@@ -40,7 +42,12 @@ public class RealTimeEventsHandler :
 	// Expense
 	IDomainEventHandler<ExpenseCreatedDomainEvent>,
 	IDomainEventHandler<ExpenseUpdatedDomainEvent>,
-	IDomainEventHandler<ExpenseDeletedDomainEvent>
+	IDomainEventHandler<ExpenseDeletedDomainEvent>,
+
+	// EmailInvitation
+	IDomainEventHandler<EmailInvitationCreatedDomainEvent>,
+	IDomainEventHandler<EmailInvitationRevokedDomainEvent>,
+	IDomainEventHandler<EmailInvitationAcceptedDomainEvent>
 {
 	private readonly ILogger logger;
 	private readonly IUnitOfWork unitOfWork;
@@ -261,6 +268,51 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.ExpenseDeleted(message);
+	}
+
+	#endregion
+
+
+	#region EmailInvitation
+
+	public async Task Handle(EmailInvitationCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var message = new EmailInvitationCreatedMessage(
+			domainEvent.InvitationId,
+			domainEvent.TripId,
+			domainEvent.Email,
+			domainEvent.ExpiresAt
+		);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.EmailInvitationCreated(message);
+	}
+
+	public async Task Handle(EmailInvitationRevokedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var message = new EmailInvitationRevokedMessage(
+			domainEvent.InvitationId,
+			domainEvent.TripId,
+			domainEvent.Email
+		);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.EmailInvitationRevoked(message);
+	}
+
+	public async Task Handle(EmailInvitationAcceptedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var message = new EmailInvitationAcceptedMessage(
+			domainEvent.InvitationId,
+			domainEvent.TripId,
+			domainEvent.Email
+		);
+
+		await hubContext.Clients
+			.Group(UserHub.TripGroup(domainEvent.TripId))
+			.EmailInvitationAccepted(message);
 	}
 
 	#endregion

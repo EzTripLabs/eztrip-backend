@@ -25,4 +25,5 @@ public interface IUnitOfWork
 
 	public IEventRepository EventRepository { get; }
 	public IEventParticipantRepository EventParticipantRepository { get; }
+	public IEmailInvitationRepository EmailInvitationRepository { get; }
 }

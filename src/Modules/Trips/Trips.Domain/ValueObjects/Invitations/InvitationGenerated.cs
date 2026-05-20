@@ -1,6 +1,6 @@
 ﻿namespace Trips.Domain.ValueObjects.Invitations;
 
-public sealed record InvitationLinkGenerated(
-	string InvitationLinkUrl,
+public sealed record InvitationGenerated(
+	string InvitationUrl,
 	string TokenHash
 );
