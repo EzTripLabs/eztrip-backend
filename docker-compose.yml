@@ -109,8 +109,8 @@ services:
       AuthFlowSettings__VerifyEmailPath: "/verify-email"
       AuthFlowSettings__ResetPasswordPath: "/reset-password"
 
-      GoogleOAuth__ClientId: "547082338803-nqojulg3oaku1cfk996up6016q2g3hbg.apps.googleusercontent.com"
-      GoogleOAuth__ClientSecret: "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"
+      GoogleOAuth__ClientId: ""
+      GoogleOAuth__ClientSecret: ""
       GoogleOAuth__CallbackPath: "/auth/google/callback"
       GoogleOAuth__FrontendCallbackPath: "/auth/callback"
 
