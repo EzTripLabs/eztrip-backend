@@ -19,14 +19,14 @@ public class EmailInvitationRepository : IEmailInvitationRepository
 
     public async Task Insert(EmailInvitation invitation)
     {
-        var dao = TripEmailInvitationDao.FromEntity(invitation);
+        var dao = EmailInvitationDao.FromEntity(invitation);
 
         await connection.InsertAsync(dao, transaction).ConfigureAwait(false);
     }
 
     public async Task Update(EmailInvitation invitation)
     {
-        var dao = TripEmailInvitationDao.FromEntity(invitation);
+        var dao = EmailInvitationDao.FromEntity(invitation);
 
         await connection.UpdateAsync(dao, transaction).ConfigureAwait(false);
     }
@@ -40,7 +40,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
         ";
 
         var dao = await connection
-            .QuerySingleOrDefaultAsync<TripEmailInvitationDao>(sql, new { tokenHash }, transaction)
+            .QuerySingleOrDefaultAsync<EmailInvitationDao>(sql, new { tokenHash }, transaction)
             .ConfigureAwait(false);
 
         return dao?.Export();
@@ -55,7 +55,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
         ";
 
         var dao = await connection
-            .QuerySingleOrDefaultAsync<TripEmailInvitationDao>(sql, new { id }, transaction)
+            .QuerySingleOrDefaultAsync<EmailInvitationDao>(sql, new { id }, transaction)
             .ConfigureAwait(false);
 
         return dao?.Export();
@@ -74,7 +74,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
         ";
 
         var dao = await connection
-            .QuerySingleOrDefaultAsync<TripEmailInvitationDao>(sql, new { email, tripId }, transaction)
+            .QuerySingleOrDefaultAsync<EmailInvitationDao>(sql, new { email, tripId }, transaction)
             .ConfigureAwait(false);
 
         return dao?.Export();
@@ -92,7 +92,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
         ";
 
         var daos = await connection
-            .QueryAsync<TripEmailInvitationDao>(sql, new { tripId }, transaction)
+            .QueryAsync<EmailInvitationDao>(sql, new { tripId }, transaction)
             .ConfigureAwait(false);
 
         return daos.Select(d => d.Export()).ToList().AsReadOnly();
@@ -117,7 +117,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
 }
 
 [Table("email_invitations")]
-public class TripEmailInvitationDao
+public class EmailInvitationDao
 {
     [ExplicitKey]
     public Guid id { get; set; }
@@ -130,9 +130,9 @@ public class TripEmailInvitationDao
     public DateTime expires_at { get; set; }
     public DateTime created_at { get; set; }
 
-    public TripEmailInvitationDao() { }
+    public EmailInvitationDao() { }
 
-    public static TripEmailInvitationDao FromEntity(EmailInvitation entity) => new()
+    public static EmailInvitationDao FromEntity(EmailInvitation entity) => new()
     {
         id = entity.Id,
         trip_id = entity.TripId,

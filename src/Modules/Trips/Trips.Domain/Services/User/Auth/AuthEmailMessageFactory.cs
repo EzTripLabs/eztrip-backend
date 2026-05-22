@@ -158,7 +158,7 @@ public class AuthEmailMessageFactory
 		};
 	}
 
-	public async Task<EmailMessage> CreateTripEmailInvitationMessageAsync(
+	public async Task<EmailMessage> CreateEmailInvitationMessageAsync(
 		string email,
 		string invitationUrl,
 		string tripName,
@@ -186,7 +186,7 @@ public class AuthEmailMessageFactory
 
 		var unsubscribeUrl = BuildUnsubscribeUrl(email);
 
-		var html = await templateRenderer.RenderAsync("TripEmailInvitation", language, new
+		var html = await templateRenderer.RenderAsync("EmailInvitation", language, new
 		{
 			subjectText,
 			previewText,

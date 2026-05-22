@@ -10,16 +10,14 @@ public class EmailInvitationTests
 		var tripId = Guid.NewGuid();
 		var inviterId = Guid.NewGuid();
 		var email = "user@test.com";
-		var tokenHash = "hashed-token";
 		var expiresAt = DateTime.UtcNow.AddDays(7);
 
-		var invitation = EmailInvitation.Create(tripId, inviterId, email, tokenHash, expiresAt);
+		var invitation = EmailInvitation.Create(tripId, inviterId, email, expiresAt);
 
 		Assert.NotEqual(Guid.Empty, invitation.Id);
 		Assert.Equal(tripId, invitation.TripId);
 		Assert.Equal(inviterId, invitation.InviterId);
 		Assert.Equal(email, invitation.Email);
-		Assert.Equal(tokenHash, invitation.TokenHash);
 		Assert.Null(invitation.AcceptedAt);
 		Assert.Equal(expiresAt, invitation.ExpiresAt);
 		Assert.True(invitation.CreatedAt <= DateTime.UtcNow);
@@ -29,7 +27,7 @@ public class EmailInvitationTests
 	public void Create_ShouldGenerateVersion7Id()
 	{
 		var invitation = EmailInvitation.Create(
-			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", "hash", DateTime.UtcNow.AddDays(1));
+			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", DateTime.UtcNow.AddDays(1));
 
 		var idBytes = invitation.Id.ToByteArray();
 		var version = (idBytes[7] >> 4) & 0x0F;
@@ -41,7 +39,7 @@ public class EmailInvitationTests
 	public void IsValid_ShouldReturnTrue_WhenNotAcceptedAndNotExpired()
 	{
 		var invitation = EmailInvitation.Create(
-			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", "hash", DateTime.UtcNow.AddDays(1));
+			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", DateTime.UtcNow.AddDays(1));
 
 		Assert.True(invitation.IsPending());
 	}
@@ -50,7 +48,7 @@ public class EmailInvitationTests
 	public void IsValid_ShouldReturnFalse_WhenExpired()
 	{
 		var invitation = EmailInvitation.Create(
-			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", "hash", DateTime.UtcNow.AddDays(-1));
+			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", DateTime.UtcNow.AddDays(-1));
 
 		Assert.False(invitation.IsPending());
 	}
@@ -59,7 +57,7 @@ public class EmailInvitationTests
 	public void IsValid_ShouldReturnFalse_WhenAlreadyAccepted()
 	{
 		var invitation = EmailInvitation.Create(
-			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", "hash", DateTime.UtcNow.AddDays(1));
+			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", DateTime.UtcNow.AddDays(1));
 
 		invitation.Accept();
 
@@ -70,7 +68,7 @@ public class EmailInvitationTests
 	public void Accept_ShouldSetAcceptedAt()
 	{
 		var invitation = EmailInvitation.Create(
-			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", "hash", DateTime.UtcNow.AddDays(1));
+			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", DateTime.UtcNow.AddDays(1));
 
 		invitation.Accept();
 
@@ -82,7 +80,7 @@ public class EmailInvitationTests
 	public void Accept_ShouldBeIdempotent_WhenCalledMultipleTimes()
 	{
 		var invitation = EmailInvitation.Create(
-			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", "hash", DateTime.UtcNow.AddDays(1));
+			Guid.NewGuid(), Guid.NewGuid(), "user@test.com", DateTime.UtcNow.AddDays(1));
 
 		invitation.Accept();
 		var firstAcceptedAt = invitation.AcceptedAt;
@@ -100,11 +98,12 @@ public class EmailInvitationTests
 		var email = "user@test.com";
 		var tokenHash = "hash";
 		var acceptedAt = DateTime.UtcNow;
+		var revokedAt = DateTime.UtcNow.AddMinutes(5);
 		var expiresAt = DateTime.UtcNow.AddDays(7);
 		var createdAt = DateTime.UtcNow;
 
-		var invitation = new TripEmailInvitation(
-			id, tripId, inviterId, email, tokenHash, acceptedAt, expiresAt, createdAt);
+		var invitation = new EmailInvitation(
+			id, tripId, inviterId, email, tokenHash, acceptedAt, revokedAt, expiresAt, createdAt);
 
 		Assert.Equal(id, invitation.Id);
 		Assert.Equal(tripId, invitation.TripId);
@@ -112,6 +111,7 @@ public class EmailInvitationTests
 		Assert.Equal(email, invitation.Email);
 		Assert.Equal(tokenHash, invitation.TokenHash);
 		Assert.Equal(acceptedAt, invitation.AcceptedAt);
+		Assert.Equal(revokedAt, invitation.RevokedAt);
 		Assert.Equal(expiresAt, invitation.ExpiresAt);
 		Assert.Equal(createdAt, invitation.CreatedAt);
 	}

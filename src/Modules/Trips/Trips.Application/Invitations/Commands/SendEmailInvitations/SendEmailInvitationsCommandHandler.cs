@@ -120,7 +120,7 @@ public sealed class SendEmailInvitationsCommandHandler : CommandHandler<SendEmai
 
 				await UnitOfWork.EmailInvitationRepository.Insert(invitation);
 
-				var message = await authEmailMessageFactory.CreateTripEmailInvitationMessageAsync(
+				var message = await authEmailMessageFactory.CreateEmailInvitationMessageAsync(
 					email,
 					tokenPayload.InvitationUrl,
 					trip.Name!,

@@ -3,7 +3,7 @@ using FluentMigrator;
 namespace Trips.Infrastructure.Migrations;
 
 [Migration(20260519010000)]
-public class CreateTableTripEmailInvitations : Migration
+public class CreateTableEmailInvitations : Migration
 {
 	private const string TABLE_NAME = "email_invitations";
 
