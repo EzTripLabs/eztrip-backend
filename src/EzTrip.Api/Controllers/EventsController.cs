@@ -46,11 +46,21 @@ public class EventsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
-	public async Task<IActionResult> GenerateEvents([FromRoute] Guid tripId)
+	public async Task<IActionResult> GenerateEvents(
+		[FromRoute] Guid tripId,
+		[FromBody] GenerateEventsRequest request
+	)
 	{
 		var userId = User.GetId();
 
-		var command = new GenerateEventsCommand(tripId, userId);
+		var command = new GenerateEventsCommand(
+			TripId: tripId,
+			RequestedBy: userId,
+			StartAt: request.StartAt,
+			EndAt: request.EndAt,
+			EventsPerDay: request.EventsPerDay,
+			EventTypes: request.EventTypes?.ToList() ?? []
+		);
 
 		var result = await mediator.Send(command);
 
@@ -81,6 +91,7 @@ public class EventsController : ControllerBase
 			request.Address,
 			request.Description,
 			request.AvgCost,
+			request.ActivityType,
 			userId,
 			request.ParticipantIds
 		);
@@ -116,7 +127,8 @@ public class EventsController : ControllerBase
 			request.Name,
 			request.Address,
 			request.Description,
-			request.AvgCost
+			request.AvgCost,
+			request.ActivityType
 		);
 
 		var result = await mediator.Send(command);

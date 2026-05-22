@@ -137,23 +137,47 @@ internal sealed class GeminiEventItem
 
 internal static class PromptSpecification
 {
-	public static string BuildPrompt(EventPromptContext context) => $$$"""
-	Voce e um agente de recomendacao de lugares para turistas que vao para {{{context.Destination}}}.
-	Os participantes dessa viagem preferem aventura e vida noturna.
-	A viagem acontece entre {{{context.StartAt:dd/MM/yyyy}}} e {{{context.EndAt:dd/MM/yyyy}}} com {{{context.NumberOfParticipants}}} pessoas adultas.
+	public static string BuildPrompt(EventPromptContext context)
+	{
+		var eventTypesList = string.Join(", ", context.EventTypes);
 
-	Recomende exatamente 2 lugares para cada dia da viagem.
-	Todos os lugares devem ser obrigatoriamente em {{{context.Destination}}}.
-	Retorne somente JSON valido aderente ao schema fornecido.
+		var existingEventsBlock = context.ExistingEvents.Count == 0
+			? "Nenhum evento ja existe na viagem."
+			: string.Join("\n", context.ExistingEvents.Select(e =>
+				$"- {e.Name} em {e.StartAt:dd/MM/yyyy HH:mm} ({e.Address ?? "endereco nao informado"})"));
 
-	Regras obrigatorias:
-	- Use o formato final {"data":[{"name":"Nome do lugar","description":"Descricao do lugar","address":"Endereco completo","startAt":"2026-04-02T00:03:00Z","endAt":"2026-04-02T02:03:00Z","metadata":{"avgCost":"low"}}]}.
-	- startAt deve ser sempre um timestamp ISO 8601 em UTC terminando com Z.
-	- endAt deve ser um timestamp ISO 8601 em UTC terminando com Z ou null.
-	- metadata deve ser sempre um objeto chave-valor com valores string.
-	- Quando informar custo medio, use metadata.avgCost com apenas um destes valores: low, medium ou high.
-	- Nao inclua markdown, comentarios, explicacoes ou texto fora do JSON.
-	""";
+		return $$$"""
+		Voce e um agente de recomendacao de lugares para turistas que vao para {{{context.Destination}}}.
+		A viagem acontece entre {{{context.TripStartAt:dd/MM/yyyy}}} e {{{context.TripEndAt:dd/MM/yyyy}}} com {{{context.NumberOfParticipants}}} pessoas adultas.
+
+		O usuario solicitou sugestoes de eventos especificamente para o periodo entre {{{context.RangeStartAt:dd/MM/yyyy}}} e {{{context.RangeEndAt:dd/MM/yyyy}}}.
+		Recomende ATE {{{context.EventsPerDay}}} lugares por dia dentro desse periodo solicitado.
+		Pode recomendar menos do que o maximo se nao houver opcoes suficientes de qualidade dos tipos solicitados.
+
+		Os tipos de eventos desejados pelo usuario sao: {{{eventTypesList}}}.
+		Varie entre esses tipos ao longo dos dias quando possivel. Nao sugira eventos de tipos diferentes dos solicitados.
+
+		Deduza o fuso horario local de {{{context.Destination}}} a partir da cidade/estado.
+		Pense os horarios de cada evento no horario LOCAL do destino e converta para UTC aplicando o offset desse fuso antes de retornar.
+
+		Eventos que JA EXISTEM na viagem e NAO DEVEM ser sugeridos novamente (nem versoes muito similares dos mesmos lugares):
+		{{{existingEventsBlock}}}
+
+		Todos os lugares devem ser obrigatoriamente em {{{context.Destination}}}.
+		Retorne somente JSON valido aderente ao schema fornecido.
+
+		Regras obrigatorias:
+		- Use o formato final {"data":[{"name":"Nome do lugar","description":"Descricao do lugar","address":"Endereco completo","startAt":"2026-04-02T00:03:00Z","endAt":"2026-04-02T02:03:00Z","metadata":{"avgCost":"low","activityType":"gastronomic"}}]}.
+		- startAt deve ser sempre um timestamp ISO 8601 em UTC terminando com Z, ja convertido do horario local do destino.
+		- endAt deve ser um timestamp ISO 8601 em UTC terminando com Z ou null, ja convertido do horario local do destino.
+		- startAt e endAt devem estar dentro do periodo solicitado pelo usuario.
+		- metadata deve ser sempre um objeto chave-valor com valores string.
+		- metadata.activityType deve OBRIGATORIAMENTE conter exatamente um dos tipos solicitados ({{{eventTypesList}}}) indicando a categoria do evento sugerido.
+		- Quando informar custo medio, use metadata.avgCost com apenas um destes valores: low, medium ou high.
+		- Nao inclua markdown, comentarios, explicacoes ou texto fora do JSON.
+		- Considere eventos a partir das 09:00 no horario LOCAL do destino (converta para UTC ao preencher startAt).
+		""";
+	}
 
 	public static readonly GenerationConfig GenerationConfig = new()
 	{
@@ -226,6 +250,21 @@ internal static class PromptSpecification
 						{
 							["type"] = "object",
 							["description"] = "Dynamic key-value properties for the event. Every value must be a string.",
+							["required"] = new[] { "activityType" },
+							["propertyOrdering"] = new[] { "activityType", "avgCost" },
+							["properties"] = new Dictionary<string, object>
+							{
+								["activityType"] = new Dictionary<string, object>
+								{
+									["type"] = "string",
+									["description"] = "The event category. Must be exactly one of the requested event types."
+								},
+								["avgCost"] = new Dictionary<string, object>
+								{
+									["type"] = "string",
+									["description"] = "Average cost: one of low, medium or high."
+								}
+							},
 							["additionalProperties"] = new Dictionary<string, object>
 							{
 								["type"] = "string"
