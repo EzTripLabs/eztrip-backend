@@ -4,6 +4,8 @@ using Amazon.S3;
 using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Middlewares;
 using FluentMigrator.Runner;
+using Hangfire;
+using Hangfire.PostgreSql;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
@@ -17,7 +19,11 @@ using Npgsql;
 using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
-using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Email.Abstractions;
+using Shared.Kernel.Email.Configuration;
+using Shared.Kernel.Email.Contracts;
+using Shared.Kernel.Email.Localization;
+using Shared.Kernel.Email.Security;
 using Shared.Kernel.Settings;
 using StackExchange.Redis;
 using Trips.Application.Behaviors;
@@ -28,6 +34,8 @@ using Trips.Domain.Services.Trip.Invitations;
 using Trips.Domain.Services.User.Auth;
 using Trips.Domain.Services.User.Auth.External;
 using Trips.Infrastructure.Email;
+using Trips.Infrastructure.Email.Tracking;
+using Trips.Infrastructure.Email.Unsubscribe;
 using Trips.Infrastructure.Repositories;
 using Trips.Infrastructure.Services.OAuth.Google;
 using Trips.Infrastructure.Services.Trip.Event;
@@ -212,6 +220,66 @@ public static class ServiceCollectionExtensions
 		return services;
 	}
 
+	public static IServiceCollection AddHangfire(this IServiceCollection services, IConfiguration config)
+	{
+		var connectionString = config.GetConnectionString("PostgreSql");
+
+		services.AddHangfire(hangfireConfig => hangfireConfig
+			.UsePostgreSqlStorage(
+				connectionString,
+				new PostgreSqlStorageOptions
+				{
+					SchemaName = "hangfire"
+				}
+			)
+		);
+
+		services.AddHangfireServer(serverOptions =>
+		{
+			serverOptions.Queues = ["emails", "default"];
+			serverOptions.WorkerCount = 5;
+		});
+
+		return services;
+	}
+
+	public static IServiceCollection AddEmailModule(this IServiceCollection services, IConfiguration config)
+	{
+		var smtpSettings = config.GetSection("SmtpSettings").Get<SmtpSettings>()
+			?? new SmtpSettings();
+
+		var retrySettings = config.GetSection("EmailRetrySettings").Get<EmailRetrySettings>()
+			?? new EmailRetrySettings();
+
+		var templateSettings = config.GetSection("EmailTemplateSettings").Get<EmailTemplateSettings>()
+			?? new EmailTemplateSettings();
+
+		var unsubscribeSettings = config.GetSection("EmailUnsubscribeSettings").Get<EmailUnsubscribeSettings>()
+			?? new EmailUnsubscribeSettings();
+
+		services.AddSingleton(new EmailOptions
+		{
+			Smtp = smtpSettings,
+			Retry = retrySettings,
+			Templates = templateSettings,
+			Unsubscribe = unsubscribeSettings
+		});
+
+		services.AddSingleton<IEmailLocalizer>(_ =>
+			new JsonEmailLocalizer(
+				Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Resources")));
+
+		services.AddSingleton<ITemplateRenderer, FileTemplateRenderer>();
+		services.AddSingleton<EmailUnsubscribeTokenGenerator>();
+		services.AddSingleton<SmtpConnectionPool>();
+		services.AddScoped<IEmailSender, MailKitEmailSender>();
+		services.AddScoped<IEmailQueue, HangfireEmailQueue>();
+		services.AddScoped<IEmailTrackingRepository, EmailTrackingRepository>();
+		services.AddScoped<IEmailUnsubscribeRepository, EmailUnsubscribeRepository>();
+
+		return services;
+	}
+
 	public static IServiceCollection AddDependencyInjection(this IServiceCollection services, IConfiguration config)
 	{
 		services.AddScoped<IUnitOfWork, UnitOfWork>();
@@ -226,7 +294,8 @@ public static class ServiceCollectionExtensions
 				JwtSettings = config.GetSection("JwtSettings").Get<JwtSettings>() ?? new JwtSettings(),
 				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
 				GoogleOAuthSettings = config.GetSection("GoogleOAuth").Get<GoogleOAuthSettings>() ?? new GoogleOAuthSettings(),
-				SmtpSettings = config.GetSection("SmtpSettings").Get<SmtpSettings>() ?? new SmtpSettings(),
+				InvitationLinkSettings = config.GetSection("InvitationLink").Get<InvitationLinkSettings>() ?? new InvitationLinkSettings(),
+				UrlSettings = config.GetSection("UrlSettings").Get<UrlSettings>() ?? new UrlSettings(),
 			}
 		);
 
@@ -234,7 +303,6 @@ public static class ServiceCollectionExtensions
 		services.AddScoped<AccountActionTokenService>();
 		services.AddScoped<AccountSessionService>();
 		services.AddScoped<AuthEmailMessageFactory>();
-		services.AddScoped<IEmailSender, MailKitEmailSender>();
 		services.AddScoped<IOAuthStateStore, GoogleOAuthStateStore>();
 		services.AddHttpClient<IOAuthService, GoogleOAuthService>();
 		services.AddHttpClient<IOAuthAvatarSyncService, GoogleOAuthAvatarSyncService>();
@@ -248,9 +316,7 @@ public static class ServiceCollectionExtensions
 			return S3ClientFactory.Create(storageConfig);
 		});
 
-		services.AddSingleton<InvitationLinkGenerator>(sp =>
-			new InvitationLinkGenerator(config["InvitationLink:Secret"], config["InvitationLink:BaseUrl"])
-		);
+		services.AddSingleton<InvitationLinkGenerator>();
 
 		services.AddScoped<MediaService>();
 

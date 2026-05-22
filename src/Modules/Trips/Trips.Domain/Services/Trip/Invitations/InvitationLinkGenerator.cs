@@ -1,5 +1,6 @@
 ﻿using System.Security.Cryptography;
 using System.Text;
+using Shared.Kernel.Settings;
 using Trips.Domain.ValueObjects.Invitations;
 
 namespace Trips.Domain.Services.Trip.Invitations;
@@ -7,12 +8,15 @@ namespace Trips.Domain.Services.Trip.Invitations;
 public sealed class InvitationLinkGenerator
 {
 	private readonly byte[] secret;
-	private readonly string baseUrl;
+	private readonly UrlSettings urlSettings;
+	private readonly InvitationLinkSettings invitationLinkSettings;
 
-	public InvitationLinkGenerator(string secret, string baseUrl)
+	public InvitationLinkGenerator(AppSettings appSettings)
 	{
-		this.secret = Encoding.UTF8.GetBytes(secret);
-		this.baseUrl = baseUrl;
+		this.urlSettings = appSettings.UrlSettings;
+		this.invitationLinkSettings = appSettings.InvitationLinkSettings;
+
+		this.secret = Encoding.UTF8.GetBytes(invitationLinkSettings.Secret);
 	}
 
 	public InvitationLinkGenerated Generate(Guid invitationLinkId)
@@ -28,7 +32,7 @@ public sealed class InvitationLinkGenerator
 		// 3. Hash para persistência
 		var tokenHash = Hash(publicToken);
 
-		var invitationLinkUrl = $"{baseUrl}/{publicToken}";
+		var invitationLinkUrl = $"{urlSettings.FrontendOrigin}{invitationLinkSettings.BasePath}/{publicToken}";
 
 		return new InvitationLinkGenerated(invitationLinkUrl, tokenHash);
 	}

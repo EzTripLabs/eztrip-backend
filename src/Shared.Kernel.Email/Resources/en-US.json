@@ -1,0 +1,27 @@
+{
+  "email.verification.subject": "[EzTrip] Confirm your email",
+  "email.verification.preview": "Welcome to EzTrip! Confirm your email to start planning amazing trips",
+  "email.verification.title": "Verify your email",
+  "email.verification.hello": "Hello, {0}!",
+  "email.verification.body": "Use the link below to verify your email and start enjoying EzTrip.",
+  "email.verification.cta": "Confirm Email",
+  "email.verification.footer": "If you didn't create an EzTrip account, please ignore this email.",
+
+  "email.verification_resend.subject": "[EzTrip] New verification link",
+  "email.verification_resend.preview": "Here's your new email verification link",
+  "email.verification_resend.title": "Here's your new link",
+  "email.verification_resend.body": "We received your request to resend the confirmation link. Click the button below to verify your email.",
+  "email.verification_resend.cta": "Verify Email",
+
+  "email.reset.subject": "[EzTrip] Password reset",
+  "email.reset.preview": "We received your password reset request",
+  "email.reset.title": "Reset your password",
+  "email.reset.hello": "Hello, {0}!",
+  "email.reset.body": "We received a request to reset your password. Click the button below to create a new password.",
+  "email.reset.cta": "Reset Password",
+  "email.reset.footer": "If you didn't request this change, please ignore this email. Your password will remain unchanged.",
+
+  "email.common.unsubscribe": "Unsubscribe",
+  "email.common.footer.contact": "If you have questions, contact: suporte@eztrip.com.br",
+  "email.common.footer.rights": "EzTrip - All rights reserved."
+}

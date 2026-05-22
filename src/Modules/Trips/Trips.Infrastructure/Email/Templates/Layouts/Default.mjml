@@ -1,0 +1,65 @@
+<mjml>
+  <mj-head>
+    <mj-attributes>
+      <mj-all font-family="Plus Jakarta Sans, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" />
+      <mj-button background-color="#6C3DFF" color="#FFFFFF" border-radius="22px" padding="14px 28px" inner-padding="0" font-size="16px" font-weight="700" />
+      <mj-divider border-width="1px" border-color="#ECECF0" />
+    </mj-attributes>
+
+    <mj-style>
+      .email-bg { background-color: #FDFDFD; }
+      .card-bg { background-color: #FFFFFF; }
+      .text-primary { color: #111827; }
+      .text-muted { color: #6B7280; }
+      .text-brand { color: #6C3DFF; }
+      .logo-img { width: 140px; height: auto; }
+
+      @media (prefers-color-scheme: dark) {
+        .email-bg { background-color: #38383D !important; }
+        .card-bg { background-color: #404046 !important; }
+        .text-primary { color: #F3F3F3 !important; }
+        .text-muted { color: #B4B4B4 !important; }
+        .button-td { background-color: #9B6FFD !important; }
+        .button-td a { background-color: #9B6FFD !important; }
+      }
+    </mj-style>
+  </mj-head>
+
+  <mj-body background-color="#FDFDFD" css-class="email-bg">
+    <!-- Header -->
+    <mj-section padding="32px 24px 0">
+      <mj-column>
+        <mj-image src="https://cdn.eztrip.com.br/email/logo-eztrip.png"
+                  alt="EzTrip" width="140px" css-class="logo-img"
+                  padding="0" align="center" />
+      </mj-column>
+    </mj-section>
+
+    <!-- Content -->
+    <mj-section padding="24px">
+      <mj-column background-color="#FFFFFF" css-class="card-bg"
+                 border-radius="22px" padding="32px 24px">
+        {{childContent}}
+      </mj-column>
+    </mj-section>
+
+    <!-- Footer -->
+    <mj-section padding="0 24px 32px">
+      <mj-column>
+        <mj-text align="center" font-size="13px" line-height="1.5"
+                 css-class="text-muted">
+          {{email.common.footer.contact}}
+        </mj-text>
+        <mj-text align="center" font-size="12px" padding="4px 0 0"
+                 css-class="text-muted">
+          &#169; {{year}} {{email.common.footer.rights}}
+        </mj-text>
+        <mj-text align="center" font-size="12px" padding="8px 0 0">
+          <a href="{{unsubscribeUrl}}" style="color:#6B7280;text-decoration:underline;">
+            {{email.common.unsubscribe}}
+          </a>
+        </mj-text>
+      </mj-column>
+    </mj-section>
+  </mj-body>
+</mjml>

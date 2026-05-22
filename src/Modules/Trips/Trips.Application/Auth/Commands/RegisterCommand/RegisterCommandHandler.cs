@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
-using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Email.Contracts;
 using Trips.Application.Abstractions;
 using Trips.Domain.Entities.User;
 using Trips.Domain.Entities.User.Account;
@@ -14,7 +14,7 @@ public sealed class RegisterCommandHandler : CommandHandler<RegisterCommand, Gui
 {
 	private readonly AccountActionTokenService accountActionTokenService;
 	private readonly AuthEmailMessageFactory authEmailMessageFactory;
-	private readonly IEmailSender emailSender;
+	private readonly IEmailQueue emailQueue;
 
 	public RegisterCommandHandler(
 		ILogger logger,
@@ -22,12 +22,12 @@ public sealed class RegisterCommandHandler : CommandHandler<RegisterCommand, Gui
 		IMediator mediator,
 		AccountActionTokenService accountActionTokenService,
 		AuthEmailMessageFactory authEmailMessageFactory,
-		IEmailSender emailSender
+		IEmailQueue emailQueue
 	) : base(logger, unitOfWork, mediator)
 	{
 		this.accountActionTokenService = accountActionTokenService;
 		this.authEmailMessageFactory = authEmailMessageFactory;
-		this.emailSender = emailSender;
+		this.emailQueue = emailQueue;
 	}
 
 	public override async Task<Result<Guid>> Handle(RegisterCommand request, CancellationToken cancellationToken)
@@ -71,13 +71,15 @@ public sealed class RegisterCommandHandler : CommandHandler<RegisterCommand, Gui
 
 		await DispatchDomainEventsAsync(cancellationToken);
 
-		var message = authEmailMessageFactory.CreateEmailVerificationMessage(
+		var message = await authEmailMessageFactory.CreateEmailVerificationMessageAsync(
 			account.Email,
 			verificationToken,
-			request.AfterVerifyEmailRedirectToPath
+			request.AfterVerifyEmailRedirectToPath,
+			user.Name,
+			user.Language
 		);
 
-		await emailSender.SendAsync(message, cancellationToken);
+		await emailQueue.EnqueueAsync(message, cancellationToken: cancellationToken);
 
 		Logger.LogInformation(
 			message: "User registered with unverified email for account {AccountId}",

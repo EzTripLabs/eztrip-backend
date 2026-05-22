@@ -1,17 +1,17 @@
 ﻿using System.Data;
+using EzTrip.Api.Extensions;
 using FluentMigrator.Runner;
+using FluentMigrator.Runner.Processors;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Shared.Kernel.Email.Contracts;
 using Testcontainers.PostgreSql;
-using EzTrip.Api.Extensions;
-using FluentMigrator.Runner.Processors;
-using Shared.Kernel.Contracts.Email;
-using Trips.Domain.Services.User.Auth.External;
 using Tests.Integration.Fakers;
+using Trips.Domain.Services.User.Auth.External;
 
 namespace Tests.Integration.Abstractions;
 
@@ -26,10 +26,12 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			var testConfig = new Dictionary<string, string?>
 			{
 				["ConnectionStrings:PostgreSql"] = dbContainer.GetConnectionString(),
-				["GoogleOAuth:FrontendCallbackUrl"] = "http://localhost/auth/callback",
-				["GoogleOAuth:CallbackUrl"] = "http://localhost/auth/google/callback",
+				["GoogleOAuth:FrontendCallbackPath"] = "/auth/callback",
+				["GoogleOAuth:CallbackPath"] = "/auth/google/callback",
 				["GoogleOAuth:ClientId"] = "test-client-id",
 				["GoogleOAuth:ClientSecret"] = "test-client-secret",
+				["UrlSettings:FrontendBaseUrl"] = "http://localhost",
+				["UrlSettings:ApiBaseUrl"] = "http://localhost",
 			};
 
 			configBuilder.AddInMemoryCollection(testConfig);
@@ -41,6 +43,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 
 			var serviceDescriptorsToRemove = services.Where(
 				s => serviceTypesToRemove.Contains(s.ServiceType)
+					|| (s.ServiceType.Namespace?.StartsWith("Hangfire.JobStorage") ?? false)
 			).ToList();
 
 			foreach (var serviceDescriptorToRemove in serviceDescriptorsToRemove)
@@ -53,11 +56,15 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			{
 				services.AddDatabase(configuration);
 				services.AddMigrations(configuration);
+				services.AddHangfire(configuration);
 			}
 
 			services.RemoveAll<IEmailSender>();
 			services.AddSingleton<FakeEmailSender>();
 			services.AddSingleton<IEmailSender>(sp => sp.GetRequiredService<FakeEmailSender>());
+
+			services.RemoveAll<IEmailQueue>();
+			services.AddSingleton<IEmailQueue, FakeEmailQueue>();
 
 			services.RemoveAll<IOAuthService>();
 			services.AddSingleton<FakeGoogleOAuthService>();

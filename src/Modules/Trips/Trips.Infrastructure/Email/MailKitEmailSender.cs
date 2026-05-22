@@ -1,71 +1,126 @@
+using System.Diagnostics;
 using MailKit.Net.Smtp;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using MimeKit;
-using Shared.Kernel.Contracts.Email;
-using Shared.Kernel.Settings;
+using Shared.Kernel.Email.Configuration;
+using Shared.Kernel.Email.Contracts;
+using Shared.Kernel.Email.Models;
 
 namespace Trips.Infrastructure.Email;
 
 public sealed class MailKitEmailSender : IEmailSender
 {
-	private readonly SmtpSettings smtpSettings;
+	private readonly SmtpSettings settings;
+	private readonly SmtpConnectionPool pool;
 	private readonly ILogger<MailKitEmailSender> logger;
 
-	public MailKitEmailSender(AppSettings appSettings, ILogger<MailKitEmailSender> logger)
+	public MailKitEmailSender(
+		SmtpConnectionPool pool,
+		ILogger<MailKitEmailSender> logger,
+		EmailOptions emailOptions
+	)
 	{
+		this.pool = pool;
 		this.logger = logger;
 
-		smtpSettings = appSettings.SmtpSettings;
+		this.settings = emailOptions.Smtp;
 	}
 
-	public async Task SendAsync(EmailMessage message, CancellationToken cancellationToken = default)
+	public async Task<EmailSendResult> SendAsync(EmailMessage message, CancellationToken ct = default)
 	{
-		Validate();
-
-		var mimeMessage = new MimeMessage();
-		mimeMessage.From.Add(new MailboxAddress(smtpSettings.FromName, smtpSettings.FromEmail));
-		mimeMessage.To.Add(MailboxAddress.Parse(message.To));
-		mimeMessage.Subject = message.Subject;
-		mimeMessage.Body = new TextPart("plain")
+		try
 		{
-			Text = message.Body
-		};
+			var mimeMessage = await BuildMimeMessageAsync(message, ct);
 
-		using (var client = new SmtpClient())
-		{
-			await client.ConnectAsync(
-				smtpSettings.Host,
-				smtpSettings.Port,
-				smtpSettings.UseSsl ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.None,
-				cancellationToken
-			);
+			var client = await pool.AcquireAsync(ct);
 
-			if (!string.IsNullOrWhiteSpace(smtpSettings.Username))
+			try
 			{
-				await client.AuthenticateAsync(
-					smtpSettings.Username,
-					smtpSettings.Password,
-					cancellationToken
-				);
+				await client.SendAsync(mimeMessage, ct);
+			}
+			finally
+			{
+				await pool.ReleaseAsync(client);
 			}
 
-			await client.SendAsync(mimeMessage, cancellationToken);
-			await client.DisconnectAsync(true, cancellationToken);
+			logger.LogInformation(
+				"Email sent: {MessageId} type={Type} to={To} subject={Subject}",
+				message.MessageId, message.Type, message.To, message.Subject);
+
+			return EmailSendResult.Ok(message.MessageId);
+		}
+		catch (Exception ex) when (IsTransient(ex))
+		{
+			logger.LogWarning(ex,
+				"Transient error sending email {MessageId} to {To}: {Error}",
+				message.MessageId, message.To, ex.Message);
+
+			return EmailSendResult.Fail(message.MessageId, ex.Message, isTransient: true);
+		}
+		catch (Exception ex)
+		{
+			logger.LogError(ex,
+				"Permanent error sending email {MessageId} to {To}: {Error}",
+				message.MessageId, message.To, ex.Message);
+
+			return EmailSendResult.Fail(message.MessageId, ex.Message, isTransient: false);
+		}
+	}
+
+	private async Task<MimeMessage> BuildMimeMessageAsync(EmailMessage message, CancellationToken ct)
+	{
+		var mimeMessage = new MimeMessage();
+
+		mimeMessage.From.Add(new MailboxAddress(
+			message.FromName ?? settings.FromName,
+			message.FromEmail ?? settings.FromEmail));
+
+		mimeMessage.To.Add(MailboxAddress.Parse(message.To));
+		mimeMessage.Subject = message.Subject;
+
+		mimeMessage.MessageId = MimeKit.Utils.MimeUtils.GenerateMessageId();
+
+		var bodyBuilder = new BodyBuilder();
+
+		if (!string.IsNullOrWhiteSpace(message.BodyHtml))
+		{
+			bodyBuilder.HtmlBody = message.BodyHtml;
 		}
 
-		logger.LogInformation("Auth email sent to {To} with subject {Subject}", message.To, message.Subject);
+		if (!string.IsNullOrWhiteSpace(message.BodyPlain))
+		{
+			bodyBuilder.TextBody = message.BodyPlain;
+		}
+
+		if (message.Attachments?.Count > 0)
+		{
+			foreach (var attachment in message.Attachments)
+			{
+				using var stream = new MemoryStream(attachment.Content);
+				await bodyBuilder.Attachments.AddAsync(
+					attachment.FileName, stream,
+					ContentType.Parse(attachment.MediaType), ct);
+			}
+		}
+
+		mimeMessage.Body = bodyBuilder.ToMessageBody();
+
+		if (message.Metadata?.TryGetValue("unsubscribeUrl", out var unsubscribeUrl) == true)
+		{
+			mimeMessage.Headers.Add("List-Unsubscribe", $"<{unsubscribeUrl}>");
+			mimeMessage.Headers.Add("List-Unsubscribe-Post", "List-Unsubscribe=One-Click");
+		}
+
+		return mimeMessage;
 	}
 
-	public void Validate()
+	private static bool IsTransient(Exception ex) => ex switch
 	{
-		if (string.IsNullOrWhiteSpace(smtpSettings.Host))
-			throw new InvalidOperationException("SMTP host must be configured.");
-
-		if (smtpSettings.Port <= 0)
-			throw new InvalidOperationException("SMTP port must be greater than zero.");
-
-		if (string.IsNullOrWhiteSpace(smtpSettings.FromEmail))
-			throw new InvalidOperationException("SMTP from email must be configured.");
-	}
+		SmtpCommandException smtpEx when (int)smtpEx.StatusCode >= 500 => true,
+		SmtpCommandException => false,
+		TimeoutException => true,
+		IOException => true,
+		_ => false
+	};
 }

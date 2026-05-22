@@ -14,8 +14,8 @@ public class CreateParticipantsTable : Migration
 				.WithColumn("user_id").AsGuid().NotNullable()
 				.WithColumn("is_admin").AsBoolean().NotNullable().WithDefaultValue(false)
 				.WithColumn("active").AsBoolean().NotNullable().WithDefaultValue(true)
-				.WithColumn("created_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime)
-				.WithColumn("updated_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime);
+				.WithColumn("created_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime)
+				.WithColumn("updated_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
 
 			// chave primária composta
 			Create.PrimaryKey("PK_participants")

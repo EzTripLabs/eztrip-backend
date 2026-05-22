@@ -1,7 +1,9 @@
 using EzTrip.Api.Extensions;
 using EzTrip.Api.RealTime.Hubs.User;
+using Hangfire;
 using Serilog;
 using Serilog.Events;
+using Trips.Infrastructure.Email;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -41,7 +43,9 @@ builder.Services
 	.AddJwtAuthentication(builder.Configuration)
 	.AddCustomAuthorization()
 	.AddRealTime(builder.Configuration)
-	.AddTracingAndMetrics(builder.Configuration);
+	.AddTracingAndMetrics(builder.Configuration)
+	.AddHangfire(builder.Configuration)
+	.AddEmailModule(builder.Configuration);
 
 var app = builder.Build();
 
@@ -81,9 +85,12 @@ app.UseScalarApiReference();
 
 app.MapControllers();
 
+app.UseHangfireDashboard("/hangfire", new DashboardOptions
+{
+	Authorization = []
+});
+
 app.MapHub<UserHub>("/hubs/user")
    .RequireAuthorization();
 
 app.Run();
-
-public partial class Program { }
