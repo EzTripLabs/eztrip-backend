@@ -1,75 +1,183 @@
 using System.Text;
-using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Email.Configuration;
+using Shared.Kernel.Email.Contracts;
+using Shared.Kernel.Email.Localization;
+using Shared.Kernel.Email.Models;
+using Shared.Kernel.Email.Security;
 using Shared.Kernel.Settings;
 
 namespace Trips.Domain.Services.User.Auth;
 
 public class AuthEmailMessageFactory
 {
-	private readonly AuthFlowSettings authFlowSettings;
+    private readonly AuthFlowSettings authFlowSettings;
+    private readonly UrlSettings urlSettings;
+    private readonly IEmailLocalizer localizer;
+    private readonly ITemplateRenderer templateRenderer;
+    private readonly EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator;
+    private readonly EmailUnsubscribeSettings unsubscribeSettings;
 
-	public AuthEmailMessageFactory(AppSettings appSettings)
-	{
-		authFlowSettings = appSettings.AuthFlowSettings;
-	}
+    public AuthEmailMessageFactory(
+        AppSettings appSettings,
+        IEmailLocalizer localizer,
+        ITemplateRenderer templateRenderer,
+        EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator,
+        EmailOptions emailOptions)
+    {
+        authFlowSettings = appSettings.AuthFlowSettings;
+        urlSettings = appSettings.UrlSettings;
+        this.localizer = localizer;
+        this.templateRenderer = templateRenderer;
+        this.unsubscribeTokenGenerator = unsubscribeTokenGenerator;
+        this.unsubscribeSettings = emailOptions.Unsubscribe;
+    }
 
-	public EmailMessage CreateEmailVerificationMessage(string email, string token, string redirectTo)
-	{
-		var confirmationUrl = BuildUrl(
-			authFlowSettings.VerifyEmailPath,
-			queryParamsDictionary: new()
-			{
-				["email"] = email,
-				["token"] = token,
-				["redirectTo"] = redirectTo,
-			}
-		);
+    private string BuildUnsubscribeUrl(string email)
+    {
+        var token = unsubscribeTokenGenerator.GenerateToken(email);
+        var encodedEmail = Uri.EscapeDataString(email);
+        var encodedToken = Uri.EscapeDataString(token);
+        return $"{urlSettings.FullApiBaseUrl}{unsubscribeSettings.UnsubscribePath}?email={encodedEmail}&token={encodedToken}";
+    }
 
-		return new EmailMessage(
-			To: email,
-			Subject: "[EzTrip] Confirme seu e-mail",
-			Body: $"Use este link para confirmar seu e-mail: {confirmationUrl}"
-		);
-	}
+    public async Task<EmailMessage> CreateEmailVerificationMessageAsync(
+        string email, string token, string redirectTo, string userName, string language = "ptBR")
+    {
+        var confirmationUrl = BuildUrl(
+            authFlowSettings.VerifyEmailPath,
+            queryParamsDictionary: new()
+            {
+                ["email"] = email,
+                ["token"] = token,
+                ["redirectTo"] = redirectTo,
+            }
+        );
 
-	public EmailMessage CreatePasswordResetMessage(string email, string token)
-	{
-		var resetUrl = BuildUrl(
-			authFlowSettings.ResetPasswordPath,
-			queryParamsDictionary: new()
-			{
-				["token"] = token,
-			}
-		);
+        var helloText = localizer.TranslateWithParams(
+            EmailTranslationKeys.VerificationHello, language, userName);
 
-		return new EmailMessage(
-			To: email,
-			Subject: "[EzTrip] Redefinição de senha",
-			Body: $"Use este link para redefinir sua senha: {resetUrl}"
-		);
-	}
+        var subject = localizer.Translate(EmailTranslationKeys.VerificationSubject, language);
 
-	private string BuildUrl(string path, Dictionary<string, string> queryParamsDictionary)
-	{
-		// TODO: Dar um jeito de enviar o e-mail aqui
-		var baseUrl = authFlowSettings.FrontendBaseUrl.TrimEnd('/');
-		var normalizedPath = path.StartsWith('/') ? path : $"/{path}";
+        var unsubscribeUrl = BuildUnsubscribeUrl(email);
+        var html = await templateRenderer.RenderAsync("EmailVerification", language, new
+        {
+            confirmationUrl,
+            unsubscribeUrl,
+            year = DateTime.UtcNow.Year,
+            helloText
+        });
 
-		var queryParams = new StringBuilder();
+        var plainBody = $"{helloText}\n\n{localizer.Translate(EmailTranslationKeys.VerificationBody, language)}\n\n{confirmationUrl}";
 
-		foreach (var queryParam in queryParamsDictionary)
-		{
-			if (string.IsNullOrWhiteSpace(queryParam.Value))
-				continue;
+        return new EmailMessage(EmailType.EmailVerification, email, subject)
+        {
+            BodyHtml = html,
+            BodyPlain = plainBody,
+            Language = language,
+            BypassUnsubscribeCheck = true,
+            Metadata = new Dictionary<string, string> { ["unsubscribeUrl"] = unsubscribeUrl }
+        };
+    }
 
-			if (queryParams.Length == 0)
-				queryParams.Append('?');
-			else
-				queryParams.Append('&');
+    public async Task<EmailMessage> CreateEmailVerificationResendMessageAsync(
+        string email, string token, string redirectTo, string userName, string language = "ptBR")
+    {
+        var confirmationUrl = BuildUrl(
+            authFlowSettings.VerifyEmailPath,
+            queryParamsDictionary: new()
+            {
+                ["email"] = email,
+                ["token"] = token,
+                ["redirectTo"] = redirectTo,
+            }
+        );
 
-			queryParams.Append($"{queryParam.Key}={Uri.EscapeDataString(queryParam.Value)}");
-		}
+		var helloText = localizer.TranslateWithParams(
+			EmailTranslationKeys.VerificationHello, language, userName);
 
-		return $"{baseUrl}{normalizedPath}{queryParams}";
-	}
+		var subject = localizer.Translate(EmailTranslationKeys.VerificationResendSubject, language);
+
+        var unsubscribeUrl = BuildUnsubscribeUrl(email);
+        var html = await templateRenderer.RenderAsync("EmailVerificationResend", language, new
+        {
+            confirmationUrl,
+            unsubscribeUrl,
+            year = DateTime.UtcNow.Year,
+			helloText
+		});
+
+        var plainBody = $"{localizer.Translate(EmailTranslationKeys.VerificationResendBody, language)}\n\n{confirmationUrl}";
+
+        return new EmailMessage(EmailType.EmailVerificationResend, email, subject)
+        {
+            BodyHtml = html,
+            BodyPlain = plainBody,
+            Language = language,
+            BypassUnsubscribeCheck = true,
+            Metadata = new Dictionary<string, string> { ["unsubscribeUrl"] = unsubscribeUrl }
+        };
+    }
+
+    public async Task<EmailMessage> CreatePasswordResetMessageAsync(
+        string email, string token, string? userName, string language = "ptBR")
+    {
+        var resetUrl = BuildUrl(
+            authFlowSettings.ResetPasswordPath,
+            queryParamsDictionary: new()
+            {
+                ["token"] = token,
+            }
+        );
+
+        var helloText = !string.IsNullOrWhiteSpace(userName)
+            ? localizer.TranslateWithParams(EmailTranslationKeys.ResetHello, language, userName)
+            : null;
+
+        var subject = localizer.Translate(EmailTranslationKeys.ResetSubject, language);
+
+        var unsubscribeUrl = BuildUnsubscribeUrl(email);
+        var html = await templateRenderer.RenderAsync("PasswordReset", language, new
+        {
+            resetUrl,
+            unsubscribeUrl,
+            year = DateTime.UtcNow.Year,
+            helloText
+        });
+
+        var plainBody = helloText is not null
+            ? $"{helloText}\n\n{localizer.Translate(EmailTranslationKeys.ResetBody, language)}\n\n{resetUrl}"
+            : $"{localizer.Translate(EmailTranslationKeys.ResetBody, language)}\n\n{resetUrl}";
+
+        return new EmailMessage(EmailType.PasswordReset, email, subject)
+        {
+            BodyHtml = html,
+            BodyPlain = plainBody,
+            Language = language,
+            BypassUnsubscribeCheck = true,
+            Metadata = new Dictionary<string, string> { ["unsubscribeUrl"] = unsubscribeUrl }
+        };
+    }
+
+    private string BuildUrl(string path, Dictionary<string, string> queryParamsDictionary)
+    {
+        var baseUrl = urlSettings.FrontendOrigin;
+        var normalizedPath = path.StartsWith('/') ? path : $"/{path}";
+
+        var queryParams = new StringBuilder();
+
+        foreach (var queryParam in queryParamsDictionary)
+        {
+            if (string.IsNullOrWhiteSpace(queryParam.Value))
+                continue;
+
+            if (queryParams.Length == 0)
+                queryParams.Append('?');
+            else
+                queryParams.Append('&');
+
+            queryParams.Append($"{queryParam.Key}={Uri.EscapeDataString(queryParam.Value)}");
+        }
+
+        return $"{baseUrl}{normalizedPath}{queryParams}";
+    }
 }

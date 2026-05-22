@@ -14,6 +14,7 @@ public class AuthGoogleController : ControllerBase
 	private readonly IOAuthService googleOAuthService;
 	private readonly IOAuthStateStore googleOAuthStateStore;
 	private readonly GoogleOAuthSettings googleOAuthSettings;
+	private readonly UrlSettings urlSettings;
 
 	public AuthGoogleController(
 		IMediator mediator,
@@ -26,6 +27,7 @@ public class AuthGoogleController : ControllerBase
 		this.googleOAuthService = googleOAuthService;
 		this.googleOAuthStateStore = googleOAuthStateStore;
 		googleOAuthSettings = appSettings.GoogleOAuthSettings;
+		urlSettings = appSettings.UrlSettings;
 	}
 
 	[HttpGet("start")]
@@ -147,7 +149,8 @@ public class AuthGoogleController : ControllerBase
 
 	private string BuildGoogleFrontendCallbackUrl(string? redirectTo, string? error = null)
 	{
-		var uriBuilder = new UriBuilder(googleOAuthSettings.FrontendCallbackUrl);
+		var baseUrl = $"{urlSettings.FrontendOrigin}{googleOAuthSettings.FrontendCallbackPath}";
+		var uriBuilder = new UriBuilder(baseUrl);
 		var query = new List<string>();
 
 		if (!string.IsNullOrWhiteSpace(redirectTo))

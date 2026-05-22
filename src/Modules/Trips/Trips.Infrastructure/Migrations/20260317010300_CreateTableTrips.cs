@@ -17,8 +17,8 @@ public class CreateTripsTable : Migration
 				.WithColumn("end_at").AsDateTime().NotNullable()
 				.WithColumn("finished").AsBoolean().NotNullable().WithDefaultValue(false)
 				.WithColumn("created_by").AsGuid().NotNullable()
-				.WithColumn("created_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime)
-				.WithColumn("updated_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentDateTime);
+				.WithColumn("created_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime)
+				.WithColumn("updated_at").AsDateTime().NotNullable().WithDefault(SystemMethods.CurrentUTCDateTime);
 
 			// foreign keys
 			Create.ForeignKey("FK_trips_users")

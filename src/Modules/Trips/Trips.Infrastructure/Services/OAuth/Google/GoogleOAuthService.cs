@@ -15,6 +15,7 @@ public class GoogleOAuthService : IOAuthService
 
 	private readonly HttpClient httpClient;
 	private readonly GoogleOAuthSettings settings;
+	private readonly UrlSettings urlSettings;
 	private readonly ILogger<GoogleOAuthService> logger;
 
 	public GoogleOAuthService(
@@ -26,14 +27,17 @@ public class GoogleOAuthService : IOAuthService
 		this.httpClient = httpClient;
 		this.logger = logger;
 		settings = appSettings.GoogleOAuthSettings;
+		urlSettings = appSettings.UrlSettings;
 	}
 
 	public string BuildAuthorizationUrl(string state, OAuthStatePayload oauthState)
 	{
+		var redirectUri = $"{urlSettings.FullApiBaseUrl}{settings.CallbackPath}";
+
 		var queryParams = new Dictionary<string, string?>
 		{
 			["client_id"] = settings.ClientId,
-			["redirect_uri"] = settings.CallbackUrl,
+			["redirect_uri"] = redirectUri,
 			["response_type"] = "code",
 			["scope"] = "openid email profile",
 			["state"] = state,
@@ -53,6 +57,8 @@ public class GoogleOAuthService : IOAuthService
 		CancellationToken cancellationToken
 	)
 	{
+		var redirectUri = $"{urlSettings.FullApiBaseUrl}{settings.CallbackPath}";
+
 		using var response = await httpClient.PostAsync(
 			TokenEndpoint,
 			new FormUrlEncodedContent(new Dictionary<string, string>
@@ -60,7 +66,7 @@ public class GoogleOAuthService : IOAuthService
 				["code"] = code,
 				["client_id"] = settings.ClientId,
 				["client_secret"] = settings.ClientSecret,
-				["redirect_uri"] = settings.CallbackUrl,
+				["redirect_uri"] = redirectUri,
 				["grant_type"] = "authorization_code",
 				["code_verifier"] = oauthState.CodeVerifier,
 			}),

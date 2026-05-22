@@ -1,7 +1,7 @@
 using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
-using Shared.Kernel.Contracts.Email;
+using Shared.Kernel.Email.Contracts;
 using Trips.Application.Abstractions;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.User.Auth;
@@ -12,7 +12,7 @@ public sealed class ForgotPasswordCommandHandler : CommandHandler<ForgotPassword
 {
 	private readonly AccountActionTokenService accountActionTokenService;
 	private readonly AuthEmailMessageFactory authEmailMessageFactory;
-	private readonly IEmailSender emailSender;
+	private readonly IEmailQueue emailQueue;
 
 	public ForgotPasswordCommandHandler(
 		ILogger logger,
@@ -20,12 +20,12 @@ public sealed class ForgotPasswordCommandHandler : CommandHandler<ForgotPassword
 		IMediator mediator,
 		AccountActionTokenService accountActionTokenService,
 		AuthEmailMessageFactory authEmailMessageFactory,
-		IEmailSender emailSender
+		IEmailQueue emailQueue
 	) : base(logger, unitOfWork, mediator)
 	{
 		this.accountActionTokenService = accountActionTokenService;
 		this.authEmailMessageFactory = authEmailMessageFactory;
-		this.emailSender = emailSender;
+		this.emailQueue = emailQueue;
 	}
 
 	public override async Task<Result> Handle(ForgotPasswordCommand request, CancellationToken cancellationToken)
@@ -34,6 +34,8 @@ public sealed class ForgotPasswordCommandHandler : CommandHandler<ForgotPassword
 
 		if (account is null || !account.Active)
 			return Result.Success();
+
+		var user = await UnitOfWork.UserRepository.FindById(account.UserId);
 
 		string token = null;
 
@@ -56,9 +58,14 @@ public sealed class ForgotPasswordCommandHandler : CommandHandler<ForgotPassword
 			}
 		}
 
-		var message = authEmailMessageFactory.CreatePasswordResetMessage(account.Email, token);
+		var message = await authEmailMessageFactory.CreatePasswordResetMessageAsync(
+			account.Email,
+			token,
+			user.Name,
+			user?.Language ?? "ptBR"
+		);
 
-		await emailSender.SendAsync(message, cancellationToken);
+		await emailQueue.EnqueueAsync(message, cancellationToken: cancellationToken);
 
 		Logger.LogInformation("Password reset requested for account {AccountId}", account.Id);
 
