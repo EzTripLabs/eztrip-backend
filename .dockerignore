@@ -21,3 +21,7 @@ LICENSE
 
 .github/
 tests/
+
+**/appsettings.Development.json
+
+**/*.mjml

@@ -12,6 +12,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\..\..\Shared.Kernel\Shared.Kernel.csproj" />
+		<ProjectReference Include="..\..\..\Shared.Kernel.Email\Shared.Kernel.Email.csproj" />
 	</ItemGroup>
 
 	<PropertyGroup>

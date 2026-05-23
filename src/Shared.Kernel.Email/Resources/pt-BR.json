@@ -1,0 +1,27 @@
+{
+  "email.verification.subject": "[EzTrip] Confirme seu e-mail",
+  "email.verification.preview": "Bem-vindo ao EzTrip! Confirme seu e-mail para começar a planejar viagens incríveis",
+  "email.verification.title": "Verifique seu e-mail",
+  "email.verification.hello": "Olá, {0}!",
+  "email.verification.body": "Use o link abaixo para verificar seu e-mail e começar a aproveitar o EzTrip.",
+  "email.verification.cta": "Confirmar E-mail",
+  "email.verification.footer": "Se você não criou uma conta no EzTrip, ignore este e-mail.",
+
+  "email.verification_resend.subject": "[EzTrip] Novo link de verificação",
+  "email.verification_resend.preview": "Aqui está seu novo link de verificação de e-mail",
+  "email.verification_resend.title": "Aqui está seu novo link",
+  "email.verification_resend.body": "Recebemos sua solicitação para reenviar o link de confirmação. Clique no botão abaixo para verificar seu e-mail.",
+  "email.verification_resend.cta": "Verificar E-mail",
+
+  "email.reset.subject": "[EzTrip] Redefinição de senha",
+  "email.reset.preview": "Recebemos sua solicitação de redefinição de senha",
+  "email.reset.title": "Redefina sua senha",
+  "email.reset.hello": "Olá, {0}!",
+  "email.reset.body": "Recebemos uma solicitação para redefinir sua senha. Clique no botão abaixo para criar uma nova senha.",
+  "email.reset.cta": "Redefinir Senha",
+  "email.reset.footer": "Se você não solicitou esta alteração, ignore este e-mail. Sua senha permanecerá a mesma.",
+
+  "email.common.unsubscribe": "Cancelar inscrição",
+  "email.common.footer.contact": "Se tiver dúvidas, entre em contato: suporte@eztrip.com.br",
+  "email.common.footer.rights": "EzTrip - Todos os direitos reservados."
+}
