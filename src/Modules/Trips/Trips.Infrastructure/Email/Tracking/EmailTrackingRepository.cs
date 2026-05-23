@@ -50,12 +50,12 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 		{
 			EmailTrackingStatus.Sent => """
                 UPDATE email.email_tracking
-                SET status = 'Sent', sent_at = NOW() AT TIME ZONE 'UTC'
+                SET status = 'Sent', sent_at = NOW()
                 WHERE message_id = @MessageId
                 """,
 			EmailTrackingStatus.Failed => """
                 UPDATE email.email_tracking
-                SET status = 'Failed', failed_at = NOW() AT TIME ZONE 'UTC',
+                SET status = 'Failed', failed_at = NOW(),
                     last_error = @Error, retry_count = @RetryCount
                 WHERE message_id = @MessageId
                 """,
@@ -85,7 +85,7 @@ public sealed class EmailTrackingRepository : IEmailTrackingRepository
 			{
 				const string updateSql = """
                 UPDATE email.email_tracking
-                SET status = 'DeadLettered', failed_at = NOW() AT TIME ZONE 'UTC',
+                SET status = 'DeadLettered', failed_at = NOW(),
                     last_error = @Error, retry_count = @RetryCount
                 WHERE message_id = @MessageId
                 """;

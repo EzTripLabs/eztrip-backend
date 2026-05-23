@@ -21,16 +21,6 @@
   "email.reset.cta": "Redefinir Senha",
   "email.reset.footer": "Se você não solicitou esta alteração, ignore este e-mail. Sua senha permanecerá a mesma.",
 
-  "email.email-invitation.subject": "[EzTrip] {0} convidou você para uma viagem!",
-  "email.email-invitation.preview": "{0} convidou você para participar de \"{1}\" no EzTrip!",
-  "email.email-invitation.title": "Você foi convidado para uma viagem!",
-  "email.email-invitation.hello": "Olá!",
-  "email.email-invitation.body.existing": "{0} convidou você para participar da viagem \"{1}\". Clique no botão abaixo para aceitar o convite.",
-  "email.email-invitation.body.new": "{0} convidou você para participar da viagem \"{1}\". Crie sua conta no EzTrip e já entre na viagem!",
-  "email.email-invitation.cta.existing": "Aceitar Convite",
-  "email.email-invitation.cta.new": "Criar Conta e Aceitar",
-  "email.email-invitation.footer": "Se você não conhece {0}, ignore este e-mail.",
-
   "email.common.unsubscribe": "Cancelar inscrição",
   "email.common.footer.contact": "Se tiver dúvidas, entre em contato: suporte@eztrip.com.br",
   "email.common.footer.rights": "EzTrip - Todos os direitos reservados."

@@ -20,7 +20,7 @@ public sealed class EmailUnsubscribeRepository : IEmailUnsubscribeRepository
             VALUES (@Id, @Email, @Reason)
             ON CONFLICT (email) DO UPDATE
                 SET reason = COALESCE(@Reason, email_unsubscribe.reason),
-                    unsubscribed_at = NOW() AT TIME ZONE 'UTC'
+                    unsubscribed_at = NOW()
             """;
 
         await connection.ExecuteAsync(sql, new

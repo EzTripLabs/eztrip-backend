@@ -21,16 +21,6 @@
   "email.reset.cta": "Reset Password",
   "email.reset.footer": "If you didn't request this change, please ignore this email. Your password will remain unchanged.",
 
-  "email.email-invitation.subject": "[EzTrip] {0} invited you to a trip!",
-  "email.email-invitation.preview": "{0} invited you to join \"{1}\" on EzTrip!",
-  "email.email-invitation.title": "You're invited to a trip!",
-  "email.email-invitation.hello": "Hello!",
-  "email.email-invitation.body.existing": "{0} invited you to join the trip \"{1}\". Click the button below to accept the invitation.",
-  "email.email-invitation.body.new": "{0} invited you to join the trip \"{1}\". Create your EzTrip account and join the trip!",
-  "email.email-invitation.cta.existing": "Accept Invitation",
-  "email.email-invitation.cta.new": "Create Account & Accept",
-  "email.email-invitation.footer": "If you don't know {0}, please ignore this email.",
-
   "email.common.unsubscribe": "Unsubscribe",
   "email.common.footer.contact": "If you have questions, contact: suporte@eztrip.com.br",
   "email.common.footer.rights": "EzTrip - All rights reserved."
