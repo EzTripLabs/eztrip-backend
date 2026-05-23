@@ -87,6 +87,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 				services.AddRealTime(configuration);
 				services.AddMigrations(configuration);
 				services.AddHangfire(configuration);
+				services.AddTracingAndMetrics(configuration);
 			}
 
 			services.RemoveAll<IEmailSender>();
