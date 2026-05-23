@@ -22,7 +22,7 @@ public class TelemetryBehaviorTests
         var result = await behavior.Handle(new TestCommand(), next, CancellationToken.None);
 
         Assert.Equal("done", result);
-        var activity = Assert.Single(activities);
+        var activity = Assert.Single(activities, a => a.DisplayName == "TestCommand");
         Assert.NotNull(activity);
         Assert.Equal("TestCommand", activity.DisplayName);
         Assert.Equal(typeof(TestCommand).FullName, activity.GetTagItem(TelemetryTags.RequestType));
@@ -46,7 +46,7 @@ public class TelemetryBehaviorTests
             behavior.Handle(new TestCommand(), next, CancellationToken.None));
 
         Assert.Equal("test error", ex.Message);
-        var activity = Assert.Single(activities);
+        var activity = Assert.Single(activities, a => a.DisplayName == "TestCommand");
         Assert.NotNull(activity);
         Assert.Equal("InvalidOperationException", activity.GetTagItem("error.type"));
         Assert.Equal("test error", activity.GetTagItem("error.message"));

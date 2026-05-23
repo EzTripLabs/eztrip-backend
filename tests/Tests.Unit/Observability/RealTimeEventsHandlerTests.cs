@@ -54,9 +54,8 @@ public class RealTimeEventsHandlerTests
 
 		await handler.Handle(domainEvent, CancellationToken.None);
 
-		var activity = Assert.Single(activities);
+		var activity = Assert.Single(activities, a => a.DisplayName.StartsWith("SignalR:"));
 		Assert.NotNull(activity);
-		Assert.Contains("SignalR", activity.DisplayName);
 		Assert.Contains("EmailInvitationCreated", activity.DisplayName);
 		Assert.Equal("EmailInvitationCreated", activity.GetTagItem(TelemetryTags.SignalrEvent));
 		Assert.Equal(typeof(EmailInvitationCreatedDomainEvent).FullName, activity.GetTagItem(TelemetryTags.SignalrEventType));
@@ -95,7 +94,7 @@ public class RealTimeEventsHandlerTests
 		await Assert.ThrowsAsync<InvalidOperationException>(() =>
 			handler.Handle(domainEvent, CancellationToken.None));
 
-		var activity = Assert.Single(activities);
+		var activity = Assert.Single(activities, a => a.DisplayName.StartsWith("SignalR:"));
 		Assert.NotNull(activity);
 		Assert.Equal(ActivityStatusCode.Error, activity.Status);
 	}

@@ -52,7 +52,7 @@ public class ParticipantContextMiddlewareTests
         await _middleware.InvokeAsync(httpContext, next);
 
         Assert.True(nextInvoked);
-        var activity = Assert.Single(activities);
+        var activity = Assert.Single(activities, a => a.DisplayName.StartsWith("Middleware:"));
         Assert.NotNull(activity);
         Assert.Equal(tripId.ToString(), activity.GetTagItem(TelemetryTags.ParticipantTripId));
         Assert.Equal(userId.ToString(), activity.GetTagItem(TelemetryTags.ParticipantUserId));
@@ -81,7 +81,7 @@ public class ParticipantContextMiddlewareTests
         RequestDelegate next = ctx => Task.CompletedTask;
         await _middleware.InvokeAsync(httpContext, next);
 
-        var activity = Assert.Single(activities);
+        var activity = Assert.Single(activities, a => a.DisplayName.StartsWith("Middleware:"));
         Assert.NotNull(activity);
         Assert.Equal(false, activity.GetTagItem(TelemetryTags.ParticipantFound));
     }

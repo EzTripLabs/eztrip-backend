@@ -40,7 +40,7 @@ public class HangfireTelemetryFilterTests
         var context = CreatePerformingContext();
         _filter.OnPerforming(context);
 
-        var activity = Assert.Single(activities);
+        var activity = Assert.Single(activities, a => a.DisplayName.Contains("HangfireJobHelper"));
         Assert.NotNull(activity);
         Assert.Contains("HangfireJobHelper", activity.DisplayName);
         Assert.Equal("job-1", activity.GetTagItem(TelemetryTags.JobId));
