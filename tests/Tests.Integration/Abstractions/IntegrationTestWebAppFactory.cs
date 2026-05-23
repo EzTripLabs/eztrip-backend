@@ -19,8 +19,17 @@ namespace Tests.Integration.Abstractions;
 
 public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-	private readonly PostgreSqlContainer dbContainer = new PostgreSqlBuilder().WithImage("postgres:18").Build();
-	private readonly RedisContainer redisContainer = new RedisBuilder().WithImage("valkey/valkey:8").Build();
+	private readonly PostgreSqlContainer dbContainer = new PostgreSqlBuilder()
+		.WithName("postgres-test-container")
+		.WithImage("postgres:18")
+		.WithReuse(true)
+		.Build();
+
+	private readonly RedisContainer redisContainer = new RedisBuilder()
+		.WithName("valkey-test-container")
+		.WithImage("valkey/valkey:8")
+		.WithReuse(true)
+		.Build();
 
 	protected override void ConfigureWebHost(IWebHostBuilder builder)
 	{
@@ -36,6 +45,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 				["UrlSettings:FrontendBaseUrl"] = "http://localhost",
 				["UrlSettings:ApiBaseUrl"] = "http://localhost",
 				["ConnectionStrings:Valkey"] = redisContainer.GetConnectionString(),
+				["OpenTelemetry:OtelExporterOtlpEndpoint"] = "http://localhost:4317",
 			};
 
 			configBuilder.AddInMemoryCollection(testConfig);

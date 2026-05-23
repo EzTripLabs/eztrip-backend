@@ -193,12 +193,9 @@ public static class ServiceCollectionExtensions
 
 	public static IServiceCollection AddTracingAndMetrics(this IServiceCollection services, IConfiguration config)
 	{
-		var otlpEndpoint = new Uri(config.GetValue<string>(
+		var otlpEndpointValue = config.GetValue<string>(
 			"OpenTelemetry:OtelExporterOtlpEndpoint"
-		));
-
-		var connectionMultiplexer = services.BuildServiceProvider()
-			.GetRequiredService<IConnectionMultiplexer>();
+		);
 
 		services.AddOpenTelemetry()
 			.ConfigureResource(resource => resource.AddService(TelemetryConstants.ServiceName))
@@ -209,11 +206,12 @@ public static class ServiceCollectionExtensions
 					.AddHttpClientInstrumentation()
 					.AddAWSInstrumentation()
 					.AddNpgsql()
-					.AddRedisInstrumentation(connectionMultiplexer)
+					.AddRedisInstrumentation()
 					.AddSource(TelemetryConstants.HangfireSourceName)
 					.AddSource(TelemetryConstants.ApplicationSourceName);
 
-				tracing.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+				if (otlpEndpointValue is not null)
+					tracing.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpointValue));
 			})
 			.WithMetrics(metrics =>
 			{
@@ -223,7 +221,8 @@ public static class ServiceCollectionExtensions
 					.AddAWSInstrumentation()
 					.AddNpgsqlInstrumentation();
 
-				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+				if (otlpEndpointValue is not null)
+					metrics.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpointValue));
 			});
 
 		return services;
