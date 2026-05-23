@@ -1,9 +1,11 @@
 ﻿using System.Data;
 using EzTrip.Api.Extensions;
+using EzTrip.Api.RealTime.Hubs.User;
 using FluentMigrator.Runner;
 using FluentMigrator.Runner.Processors;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -46,6 +48,12 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 				["UrlSettings:ApiBaseUrl"] = "http://localhost",
 				["ConnectionStrings:Valkey"] = redisContainer.GetConnectionString(),
 				["OpenTelemetry:OtelExporterOtlpEndpoint"] = "http://localhost:4317",
+				["Storage:ServiceUrl"] = "http://localhost:9000",
+				["Storage:AccessKey"] = "test",
+				["Storage:SecretKey"] = "test",
+				["Storage:Bucket"] = "eztrip-api-test",
+				["Storage:Region"] = "us-east-1",
+				["Storage:ForcePathStyle"] = "true",
 			};
 
 			configBuilder.AddInMemoryCollection(testConfig);
@@ -53,11 +61,17 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 
 		builder.ConfigureTestServices(services =>
 		{
-			List<Type> serviceTypesToRemove = [typeof(IDbConnection), typeof(IConnectionMultiplexer), typeof(IMigrationRunner)];
+			List<Type> serviceTypesToRemove = [
+				typeof(IDbConnection),
+				typeof(IConnectionMultiplexer),
+				typeof(IMigrationRunner),
+			];
 
 			var serviceDescriptorsToRemove = services.Where(
 				s => serviceTypesToRemove.Contains(s.ServiceType)
 					|| (s.ServiceType.Namespace?.StartsWith("Hangfire.JobStorage") ?? false)
+					|| (s.ServiceType.Namespace?.Contains("Redis") ?? false)
+					|| (s.ServiceType.Name?.Contains("HubLifetimeManager") ?? false)
 			).ToList();
 
 			foreach (var serviceDescriptorToRemove in serviceDescriptorsToRemove)
@@ -70,6 +84,7 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 			{
 				services.AddDatabase(configuration);
 				services.AddCacheStorage(configuration);
+				services.AddRealTime(configuration);
 				services.AddMigrations(configuration);
 				services.AddHangfire(configuration);
 			}
