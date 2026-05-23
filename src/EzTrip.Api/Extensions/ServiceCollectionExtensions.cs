@@ -20,6 +20,8 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Shared.Kernel.Email.Abstractions;
+using Shared.Observability;
+using Trips.Infrastructure.Observability.Hangfire;
 using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Localization;
@@ -105,6 +107,7 @@ public static class ServiceCollectionExtensions
 			config.RegisterServicesFromAssembly(typeof(EzTrip.Api.AssemblyReference).Assembly);
 
 			config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
+			config.AddOpenBehavior(typeof(TelemetryBehavior<,>));
 		});
 
 		return services;
@@ -194,15 +197,21 @@ public static class ServiceCollectionExtensions
 			"OpenTelemetry:OtelExporterOtlpEndpoint"
 		));
 
+		var connectionMultiplexer = services.BuildServiceProvider()
+			.GetRequiredService<IConnectionMultiplexer>();
+
 		services.AddOpenTelemetry()
-			.ConfigureResource(resource => resource.AddService("EzTrip.Api"))
+			.ConfigureResource(resource => resource.AddService(TelemetryConstants.ServiceName))
 			.WithTracing(tracing =>
 			{
 				tracing
 					.AddAspNetCoreInstrumentation()
 					.AddHttpClientInstrumentation()
 					.AddAWSInstrumentation()
-					.AddNpgsql();
+					.AddNpgsql()
+					.AddRedisInstrumentation(connectionMultiplexer)
+					.AddSource(TelemetryConstants.HangfireSourceName)
+					.AddSource(TelemetryConstants.ApplicationSourceName);
 
 				tracing.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
 			})
@@ -212,7 +221,8 @@ public static class ServiceCollectionExtensions
 					.AddAspNetCoreInstrumentation()
 					.AddHttpClientInstrumentation()
 					.AddAWSInstrumentation()
-					.AddNpgsqlInstrumentation();
+					.AddNpgsqlInstrumentation()
+					.AddMeter(TelemetryConstants.HangfireMeterName);
 
 				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
 			});
@@ -239,6 +249,8 @@ public static class ServiceCollectionExtensions
 			serverOptions.Queues = ["emails", "default"];
 			serverOptions.WorkerCount = 5;
 		});
+
+		services.AddHangfireTelemetry();
 
 		return services;
 	}
