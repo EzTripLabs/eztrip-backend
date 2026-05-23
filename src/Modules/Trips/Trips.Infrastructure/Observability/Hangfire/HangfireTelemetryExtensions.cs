@@ -8,12 +8,15 @@ public static class HangfireTelemetryExtensions
     public static IServiceCollection AddHangfireTelemetry(this IServiceCollection services)
     {
         services.AddSingleton<HangfireTelemetryFilter>();
+        services.AddSingleton<HangfireTraceContextFilter>();
         return services;
     }
 
     public static void UseHangfireTelemetry(this IServiceProvider provider)
     {
-        var filter = provider.GetRequiredService<HangfireTelemetryFilter>();
-        GlobalJobFilters.Filters.Add(filter);
+        var telemetryFilter = provider.GetRequiredService<HangfireTelemetryFilter>();
+        var traceFilter = provider.GetRequiredService<HangfireTraceContextFilter>();
+        GlobalJobFilters.Filters.Add(telemetryFilter);
+        GlobalJobFilters.Filters.Add(traceFilter);
     }
 }

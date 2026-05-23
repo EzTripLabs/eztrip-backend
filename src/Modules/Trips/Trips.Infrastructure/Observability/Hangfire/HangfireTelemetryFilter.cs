@@ -8,90 +8,91 @@ namespace Trips.Infrastructure.Observability.Hangfire;
 
 public class HangfireTelemetryFilter : JobFilterAttribute, IServerFilter
 {
-    private readonly ILogger<HangfireTelemetryFilter> _logger;
+	private readonly ILogger<HangfireTelemetryFilter> logger;
 
-    public HangfireTelemetryFilter(ILogger<HangfireTelemetryFilter> logger)
-    {
-        _logger = logger;
-    }
+	public HangfireTelemetryFilter(ILogger<HangfireTelemetryFilter> logger)
+	{
+		this.logger = logger;
+	}
 
-    public void OnPerforming(PerformingContext context)
-    {
-        var job = context.BackgroundJob.Job;
+	public void OnPerforming(PerformingContext context)
+	{
+		var job = context.BackgroundJob.Job;
 
-        var activity = TelemetryActivitySources.Hangfire.StartActivity(
-            $"Hangfire Job: {job.Type.Name}",
-            ActivityKind.Internal);
+		var traceparent = context.GetJobParameter<string>("trace.traceparent");
+		var tracestate = context.GetJobParameter<string>("trace.tracestate");
 
-        if (activity is not null)
-        {
-            activity.SetTag(TelemetryTags.JobId, context.BackgroundJob.Id);
-            activity.SetTag(TelemetryTags.JobType, job.Type.FullName);
-            activity.SetTag(TelemetryTags.JobMethod, job.Method.Name);
-        }
+		ActivityContext parentContext = default;
 
-        context.Items["TelemetryActivity"] = activity;
+		if (!string.IsNullOrEmpty(traceparent))
+		{
+			ActivityContext.TryParse(traceparent, tracestate, out parentContext);
+		}
 
-        TelemetryMeters.JobsStarted.Add(1,
-            new KeyValuePair<string, object?>("job.type", job.Type.Name));
+		var activity = TelemetryActivitySources.Hangfire.StartActivity(
+			$"Hangfire Job: {job.Type.Name}",
+			ActivityKind.Internal,
+			parentContext);
 
-        _logger.LogInformation(
-            "Starting Hangfire job {JobType} ({JobId})",
-            job.Type.Name,
-            context.BackgroundJob.Id);
-    }
+		if (activity is not null)
+		{
+			activity.SetTag(TelemetryTags.JobId, context.BackgroundJob.Id);
+			activity.SetTag(TelemetryTags.JobType, job.Type.FullName);
+			activity.SetTag(TelemetryTags.JobMethod, job.Method.Name);
+		}
 
-    public void OnPerformed(PerformedContext context)
-    {
-        using var activity = context.Items["TelemetryActivity"] as Activity;
-        context.Items.Remove("TelemetryActivity");
+		context.Items["TelemetryActivity"] = activity;
 
-        var job = context.BackgroundJob.Job;
-        var durationMs = activity?.Duration.TotalMilliseconds ?? 0;
+		logger.LogInformation(
+			"Starting Hangfire job {JobType} ({JobId})",
+			job.Type.Name,
+			context.BackgroundJob.Id);
+	}
 
-        var tags = new KeyValuePair<string, object?>("job.type", job.Type.Name);
+	public void OnPerformed(PerformedContext context)
+	{
+		using var activity = context.Items["TelemetryActivity"] as Activity;
+		context.Items.Remove("TelemetryActivity");
 
-        TelemetryMeters.JobDuration.Record(durationMs, tags);
+		var job = context.BackgroundJob.Job;
+		var durationMs = activity?.Duration.TotalMilliseconds ?? 0;
 
-        if (context.Canceled)
-        {
-            activity?.SetTag(TelemetryTags.JobDuration, durationMs);
-            activity?.SetStatus(ActivityStatusCode.Error, "Job was cancelled");
+		var tags = new KeyValuePair<string, object?>("job.type", job.Type.Name);
 
-            TelemetryMeters.JobsFailed.Add(1, tags);
+		if (context.Canceled)
+		{
+			activity?.SetTag(TelemetryTags.JobDuration, durationMs);
+			activity?.SetStatus(ActivityStatusCode.Error, "Job was cancelled");
 
-            _logger.LogWarning(
-                "Hangfire job {JobType} ({JobId}) was cancelled after {Duration}ms",
-                job.Type.Name,
-                context.BackgroundJob.Id,
-                durationMs);
-            return;
-        }
 
-        if (context.Exception is not null)
-        {
-            activity?.SetTag(TelemetryTags.JobDuration, durationMs);
-            activity?.SetTag("error.type", context.Exception.GetType().Name);
-            activity?.SetTag("error.message", context.Exception.Message);
-            activity?.SetStatus(ActivityStatusCode.Error, context.Exception.Message);
+			logger.LogWarning(
+				"Hangfire job {JobType} ({JobId}) was cancelled after {Duration}ms",
+				job.Type.Name,
+				context.BackgroundJob.Id,
+				durationMs);
+			return;
+		}
 
-            TelemetryMeters.JobsFailed.Add(1, tags);
+		if (context.Exception is not null)
+		{
+			activity?.SetTag(TelemetryTags.JobDuration, durationMs);
+			activity?.SetTag("error.type", context.Exception.GetType().Name);
+			activity?.SetTag("error.message", context.Exception.Message);
+			activity?.SetStatus(ActivityStatusCode.Error, context.Exception.Message);
 
-            _logger.LogError(
-                context.Exception,
-                "Hangfire job {JobType} ({JobId}) failed after {Duration}ms",
-                job.Type.Name,
-                context.BackgroundJob.Id,
-                durationMs);
-            return;
-        }
+			logger.LogError(
+				context.Exception,
+				"Hangfire job {JobType} ({JobId}) failed after {Duration}ms",
+				job.Type.Name,
+				context.BackgroundJob.Id,
+				durationMs);
+			return;
+		}
 
-        TelemetryMeters.JobsCompleted.Add(1, tags);
-
-        _logger.LogInformation(
-            "Finished Hangfire job {JobType} ({JobId}) in {Duration}ms",
-            job.Type.Name,
-            context.BackgroundJob.Id,
-            durationMs);
-    }
+		logger.LogInformation(
+			"Finished Hangfire job {JobType} ({JobId}) in {Duration}ms",
+			job.Type.Name,
+			context.BackgroundJob.Id,
+			durationMs);
+	}
 }

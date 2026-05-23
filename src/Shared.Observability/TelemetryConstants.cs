@@ -6,6 +6,4 @@ public static class TelemetryConstants
 
     public const string HangfireSourceName = "EzTrip.Hangfire";
     public const string ApplicationSourceName = "EzTrip.Application";
-
-    public const string HangfireMeterName = "EzTrip.Hangfire";
 }

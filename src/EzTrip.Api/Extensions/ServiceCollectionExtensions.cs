@@ -221,8 +221,7 @@ public static class ServiceCollectionExtensions
 					.AddAspNetCoreInstrumentation()
 					.AddHttpClientInstrumentation()
 					.AddAWSInstrumentation()
-					.AddNpgsqlInstrumentation()
-					.AddMeter(TelemetryConstants.HangfireMeterName);
+					.AddNpgsqlInstrumentation();
 
 				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
 			});
