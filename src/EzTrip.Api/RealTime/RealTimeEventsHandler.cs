@@ -8,6 +8,7 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.Entities.Trip.Expense;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip;
@@ -235,6 +236,15 @@ public class RealTimeEventsHandler :
 
 		var message = new ExpenseCreatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
 
+		if (expense.IsPrivate)
+		{
+			await hubContext.Clients
+				.Users(PrivateExpenseRecipientIds(expense))
+				.ExpenseCreated(message);
+
+			return;
+		}
+
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.ExpenseCreated(message);
@@ -249,6 +259,15 @@ public class RealTimeEventsHandler :
 
 		var message = new ExpenseUpdatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
 
+		if (expense.IsPrivate)
+		{
+			await hubContext.Clients
+				.Users(PrivateExpenseRecipientIds(expense))
+				.ExpenseUpdated(message);
+
+			return;
+		}
+
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.ExpenseUpdated(message);
@@ -261,6 +280,16 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.ExpenseDeleted(message);
+	}
+
+	private static IReadOnlyList<string> PrivateExpenseRecipientIds(Expense expense)
+	{
+		return expense.Assignments
+			.Select(a => a.UserId)
+			.Append(expense.PaidByUserId)
+			.Distinct()
+			.Select(id => id.ToString())
+			.ToList();
 	}
 
 	#endregion

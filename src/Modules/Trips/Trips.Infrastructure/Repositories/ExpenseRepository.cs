@@ -62,16 +62,24 @@ public class ExpenseRepository : IExpenseRepository
 		return connection.ExecuteAsync(sql, new { expenseId }, transaction);
 	}
 
-	public async Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId)
+	public async Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId, Guid requesterUserId)
 	{
 		var sqlExpenses = @"
 			SELECT e.*, ev.name AS event_name
 			FROM expenses e
 			LEFT JOIN events ev ON ev.id = e.event_id
 			WHERE e.trip_id = @tripId
+			  AND (
+				e.is_private = false
+				OR e.paid_by_user_id = @requesterUserId
+				OR EXISTS (
+					SELECT 1 FROM expense_assignments ea
+					WHERE ea.expense_id = e.id AND ea.user_id = @requesterUserId
+				)
+			  )
 		";
 
-		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId }, transaction).ConfigureAwait(false)).ToList();
+		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId, requesterUserId }, transaction).ConfigureAwait(false)).ToList();
 
 		if (expenseDaos.Count == 0)
 			return [];
@@ -135,6 +143,7 @@ public class ExpenseDao
 	public Guid paid_by_user_id { get; set; }
 	public DateTime created_at { get; set; }
 	public DateTime updated_at { get; set; }
+	public bool is_private { get; set; }
 
 	public ExpenseDao() { }
 
@@ -151,6 +160,7 @@ public class ExpenseDao
 		paid_by_user_id = entity.PaidByUserId,
 		created_at = entity.CreatedAt,
 		updated_at = entity.UpdatedAt,
+		is_private = entity.IsPrivate,
 	};
 
 	public Expense Export() => new(
@@ -165,6 +175,7 @@ public class ExpenseDao
 		paid_by_user_id,
 		created_at,
 		updated_at,
+		is_private,
 		event_name
 	);
 }

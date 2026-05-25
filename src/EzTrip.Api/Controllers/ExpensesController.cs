@@ -41,6 +41,7 @@ public class ExpensesController : ControllerBase
 			Currency: request.Currency,
 			PaidByUserId: userId,
 			ParticipantIds: request.ParticipantIds?.ToList() ?? [],
+			IsPrivate: request.IsPrivate,
 			EventId: request.EventId
 		);
 
@@ -59,7 +60,9 @@ public class ExpensesController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> Get([FromRoute] Guid tripId)
 	{
-		var query = new GetExpensesQuery(TripId: tripId);
+		var userId = User.GetId();
+
+		var query = new GetExpensesQuery(TripId: tripId, RequesterUserId: userId);
 
 		var expenses = await mediator.Send(query).ConfigureAwait(false);
 
@@ -74,7 +77,9 @@ public class ExpensesController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GetById([FromRoute] Guid tripId, [FromRoute] Guid expenseId)
 	{
-		var query = new GetExpenseByIdQuery(TripId: tripId, ExpenseId: expenseId);
+		var userId = User.GetId();
+
+		var query = new GetExpenseByIdQuery(TripId: tripId, ExpenseId: expenseId, RequesterUserId: userId);
 
 		var expense = await mediator.Send(query).ConfigureAwait(false);
 
@@ -128,6 +133,7 @@ public class ExpensesController : ControllerBase
 			TotalAmount: request.TotalAmount,
 			Currency: request.Currency,
 			ParticipantIds: request.ParticipantIds?.ToList() ?? [],
+			IsPrivate: request.IsPrivate,
 			EventId: request.EventId
 		);
 

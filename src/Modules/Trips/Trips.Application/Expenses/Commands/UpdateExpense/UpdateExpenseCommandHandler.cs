@@ -46,6 +46,7 @@ public class UpdateExpenseCommandHandler : CommandHandler<UpdateExpenseCommand>
 			request.Currency,
 			expense.PaidByUserId,
 			request.ParticipantIds,
+			request.IsPrivate,
 			request.EventId
 		);
 
