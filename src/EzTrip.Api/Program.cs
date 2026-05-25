@@ -64,7 +64,7 @@ app.UseSerilogRequestLogging(options =>
 	};
 });
 
-var apiBasePath = builder.Configuration.GetValue<string>("ApiBasePath");
+var apiBasePath = builder.Configuration.GetValue<string>("UrlSettings:ApiBasePath");
 
 if (!string.IsNullOrWhiteSpace(apiBasePath))
 {
