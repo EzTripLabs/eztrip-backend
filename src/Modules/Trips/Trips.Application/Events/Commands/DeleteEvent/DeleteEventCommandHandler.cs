@@ -24,7 +24,7 @@ public class DeleteEventCommandHandler : CommandHandler<DeleteEventCommand, Guid
 			return "Trip not found";
 
 		var tripEvent = await UnitOfWork.EventRepository.FindById(request.EventId);
-		if (tripEvent is null)
+		if (tripEvent is null || tripEvent.TripId != request.TripId)
 			return "Event not found";
 
 		var requester = await UnitOfWork.ParticipantRepository

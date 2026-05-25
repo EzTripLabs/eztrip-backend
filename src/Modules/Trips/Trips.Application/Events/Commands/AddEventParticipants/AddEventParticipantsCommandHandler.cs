@@ -18,7 +18,7 @@ public class AddEventParticipantsCommandHandler : CommandHandler<AddEventPartici
 		CancellationToken cancellationToken)
 	{
 		var ev = await UnitOfWork.EventRepository.FindById(request.EventId);
-		if (ev is null)
+		if (ev is null || ev.TripId != request.TripId)
 			return "Event not found";
 
 		var canManage = request.RequesterCanManage || ev.CreatedBy == request.RequesterUserId;
