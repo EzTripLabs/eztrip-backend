@@ -26,7 +26,7 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 
 		var tripEvent = await UnitOfWork.EventRepository.FindById(request.EventId);
 
-		if (tripEvent is null)
+		if (tripEvent is null || tripEvent.TripId != request.TripId)
 			return "Event not found";
 
 		var requester = await UnitOfWork.ParticipantRepository
@@ -46,10 +46,15 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 		if (request.EndAt.HasValue && request.EndAt.Value < request.StartAt)
 			return "The event end time must be after the start time";
 
-		var metadata = new Dictionary<string, string>()
-		{
-			["avgCost"] = request.AvgCost ?? string.Empty
-		};
+		var metadata = tripEvent.Metadata is not null
+			? new Dictionary<string, string>(tripEvent.Metadata)
+			: new Dictionary<string, string>();
+
+		if (request.AvgCost is not null)
+			metadata["avgCost"] = request.AvgCost;
+
+		if (request.ActivityType is not null)
+			metadata["activityType"] = request.ActivityType;
 
 		tripEvent.Update(
 			request.Name,

@@ -40,7 +40,8 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 
 		var metadata = new Dictionary<string, string>()
 		{
-			["avgCost"] = request.AvgCost ?? string.Empty
+			["avgCost"] = request.AvgCost ?? string.Empty,
+			["activityType"] = request.ActivityType ?? string.Empty
 		};
 
 		var ev = Event.Create(
