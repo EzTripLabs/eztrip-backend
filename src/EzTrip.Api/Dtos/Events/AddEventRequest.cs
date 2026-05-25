@@ -7,5 +7,6 @@ public sealed record AddEventRequest(
 	DateTime StartAt,
 	DateTime? EndAt,
 	string? AvgCost,
+	string? ActivityType,
 	List<Guid> ParticipantIds
 );

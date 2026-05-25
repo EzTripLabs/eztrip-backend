@@ -10,9 +10,20 @@ public interface IAiEventsGenerationService
 
 public record EventPromptContext(
 	string Destination,
+	DateTime TripStartAt,
+	DateTime TripEndAt,
+	DateTime RangeStartAt,
+	DateTime RangeEndAt,
+	int NumberOfParticipants,
+	int EventsPerDay,
+	IReadOnlyList<string> EventTypes,
+	IReadOnlyList<ExistingEventSummary> ExistingEvents
+);
+
+public record ExistingEventSummary(
+	string Name,
 	DateTime StartAt,
-	DateTime EndAt,
-	int NumberOfParticipants
+	string? Address
 );
 
 public record AiEventSuggestion(
