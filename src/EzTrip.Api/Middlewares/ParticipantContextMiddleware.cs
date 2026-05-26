@@ -56,13 +56,12 @@ public class ParticipantContextMiddleware : IMiddleware
 
 		var permissions = await unitOfWork.ParticipantRepository.FindPermissions(participant.TripId, participant.UserId);
 
-		var dto = new ParticipantContextCacheDto
-		{
-			TripId = participant.TripId,
-			UserId = participant.UserId,
-			IsAdmin = participant.IsAdmin,
-			Permissions = permissions.ToList()
-		};
+		var dto = new ParticipantContextCacheDto(
+			TripId: participant.TripId,
+			UserId: participant.UserId,
+			IsAdmin: participant.IsAdmin,
+			Permissions: permissions
+		);
 
 		await cache.SetAsync(cacheKey, dto, CacheTtl);
 
