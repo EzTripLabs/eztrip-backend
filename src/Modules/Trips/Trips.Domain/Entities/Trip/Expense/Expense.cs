@@ -119,6 +119,14 @@ public class Expense : Entity
 		RaiseDomainEvent(new ExpenseUpdatedDomainEvent(Id, TripId));
 	}
 
+	public IEnumerable<Guid> GetInvolvedUserIds()
+	{
+		return Assignments
+			.Select(a => a.UserId)
+			.Append(PaidByUserId)
+			.Distinct();
+	}
+
 	private static List<ExpenseAssignment> CalculateAssignments(Guid expenseId, decimal totalAmount, Guid paidByUserId, List<Guid> participantIds)
 	{
 		if (participantIds is null || participantIds.Count == 0)

@@ -79,7 +79,7 @@ public class ExpenseRepository : IExpenseRepository
 			  )
 		";
 
-		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId, requesterUserId }, transaction).ConfigureAwait(false)).ToList();
+		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { tripId, requesterUserId }, transaction).ConfigureAwait(false)).AsList();
 
 		if (expenseDaos.Count == 0)
 			return [];
