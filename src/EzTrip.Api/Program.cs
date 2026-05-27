@@ -87,11 +87,6 @@ app.UseScalarApiReference();
 
 app.MapControllers();
 
-app.UseHangfireDashboard("/hangfire", new DashboardOptions
-{
-	Authorization = []
-});
-
 app.MapHub<UserHub>("/hubs/user")
    .RequireAuthorization();
 
