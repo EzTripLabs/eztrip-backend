@@ -17,6 +17,8 @@ public class AuthEmailMessageFactory
     private readonly EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator;
     private readonly EmailUnsubscribeSettings unsubscribeSettings;
 
+    private const string LogoUrl = "https://eztripapp.com/public/assets/eztrip-logo-v1-400x160.png";
+
     public AuthEmailMessageFactory(
         AppSettings appSettings,
         IEmailLocalizer localizer,
@@ -64,7 +66,8 @@ public class AuthEmailMessageFactory
             confirmationUrl,
             unsubscribeUrl,
             year = DateTime.UtcNow.Year,
-            helloText
+            helloText,
+            logoUrl = LogoUrl
         });
 
         var plainBody = $"{helloText}\n\n{localizer.Translate(EmailTranslationKeys.VerificationBody, language)}\n\n{confirmationUrl}";
@@ -103,7 +106,8 @@ public class AuthEmailMessageFactory
             confirmationUrl,
             unsubscribeUrl,
             year = DateTime.UtcNow.Year,
-			helloText
+			helloText,
+            logoUrl = LogoUrl
 		});
 
         var plainBody = $"{localizer.Translate(EmailTranslationKeys.VerificationResendBody, language)}\n\n{confirmationUrl}";
@@ -141,7 +145,8 @@ public class AuthEmailMessageFactory
             resetUrl,
             unsubscribeUrl,
             year = DateTime.UtcNow.Year,
-            helloText
+            helloText,
+            logoUrl = LogoUrl
         });
 
         var plainBody = helloText is not null

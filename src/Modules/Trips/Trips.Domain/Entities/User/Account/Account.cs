@@ -76,4 +76,10 @@ public class Account : Entity
 		PasswordChangedAt = DateTime.UtcNow;
 		UpdatedAt = DateTime.UtcNow;
 	}
+
+	public void MarkAsDeleted()
+	{
+		Active = false;
+		UpdatedAt = DateTime.UtcNow;
+	}
 }

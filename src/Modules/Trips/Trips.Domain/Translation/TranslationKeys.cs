@@ -21,5 +21,17 @@ public static class TranslationKeys
 			public const string Title = "Participant removed from the trip";
 			public const string Description = "{{removedByName}} removed {{removedParticipantName}} from the trip.";
 		}
+
+		public static class ParticipantAdminTransferred
+		{
+			public const string Title = "New trip admin";
+			public const string Description = "{{previousAdminName}} left the trip. {{newAdminName}} is now the admin.";
+		}
+
+		public static class YouAreNewAdmin
+		{
+			public const string Title = "You are now the trip admin";
+			public const string Description = "Since {{previousAdminName}} left, you are now the admin of this trip.";
+		}
 	}
 }
