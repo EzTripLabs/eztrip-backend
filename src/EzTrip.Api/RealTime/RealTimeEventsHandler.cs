@@ -254,6 +254,15 @@ public class RealTimeEventsHandler :
 
 		var message = new ExpenseCreatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
 
+		if (expense.IsPrivate)
+		{
+			await hubContext.Clients
+				.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
+				.ExpenseCreated(message);
+
+			return;
+		}
+
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))
 			.ExpenseCreated(message);
@@ -267,6 +276,15 @@ public class RealTimeEventsHandler :
 			return;
 
 		var message = new ExpenseUpdatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
+
+		if (expense.IsPrivate)
+		{
+			await hubContext.Clients
+				.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
+				.ExpenseUpdated(message);
+
+			return;
+		}
 
 		await hubContext.Clients
 			.Group(UserHub.TripGroup(domainEvent.TripId))

@@ -17,6 +17,11 @@ public class GetExpenseByIdQueryHandler : IQueryHandler<GetExpenseByIdQuery, Exp
 		if (expense is null || expense.TripId != request.TripId)
 			return null;
 
+		if (expense.IsPrivate
+			&& expense.PaidByUserId != request.RequesterUserId
+			&& !expense.Assignments.Any(a => a.UserId == request.RequesterUserId))
+			return null;
+
 		return expense;
 	}
 }

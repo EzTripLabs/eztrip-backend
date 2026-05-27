@@ -13,5 +13,6 @@ public record UpdateExpenseCommand(
 	decimal TotalAmount,
 	string Currency,
 	List<Guid> ParticipantIds,
+	bool IsPrivate,
 	Guid? EventId
 ) : ICommand<Result>;
