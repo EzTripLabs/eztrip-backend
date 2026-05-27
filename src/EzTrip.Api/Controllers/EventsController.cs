@@ -4,6 +4,7 @@ using EzTrip.Api.Dtos.Events;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Trips.Application.Events.Commands.AddEvent;
 using Trips.Application.Events.Commands.AddEventParticipants;
 using Trips.Application.Events.Commands.DeleteEvent;
@@ -41,11 +42,10 @@ public class EventsController : ControllerBase
 	}
 
 	[HttpPost("generate")]
+	[EnableRateLimiting("AiGeneration")]
 	[ParticipantPermission(PermissionModule.Events.Add)]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GenerateEventsResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	[ProducesResponseType(StatusCodes.Status403Forbidden)]
-	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GenerateEvents(
 		[FromRoute] Guid tripId,
 		[FromBody] GenerateEventsRequest request
