@@ -6,12 +6,14 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
+using EzTrip.Api.RealTime.Hubs.User.Messages.User;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
+using Trips.Domain.Events.User;
 using Trips.Domain.Events.Trip.Participant;
 using Trips.Domain.Events.User.Notification;
 using Trips.Domain.Primitives;
@@ -31,6 +33,7 @@ public class RealTimeEventsHandler :
 	IDomainEventHandler<ParticipantJoinedDomainEvent>,
 	IDomainEventHandler<ParticipantRemovedDomainEvent>,
 	IDomainEventHandler<ParticipantPermissionsUpdatedDomainEvent>,
+	IDomainEventHandler<ParticipantAdminTransferredDomainEvent>,
 
 	// AccessRequest
 	IDomainEventHandler<AccessRequestedDomainEvent>,
@@ -40,7 +43,10 @@ public class RealTimeEventsHandler :
 	// Expense
 	IDomainEventHandler<ExpenseCreatedDomainEvent>,
 	IDomainEventHandler<ExpenseUpdatedDomainEvent>,
-	IDomainEventHandler<ExpenseDeletedDomainEvent>
+	IDomainEventHandler<ExpenseDeletedDomainEvent>,
+  
+    // User
+	IDomainEventHandler<AccountDeletedDomainEvent>
 {
 	private readonly ILogger logger;
 	private readonly IUnitOfWork unitOfWork;
@@ -164,6 +170,19 @@ public class RealTimeEventsHandler :
 			.PermissionsUpdated(permissionsUpdatedMessage);
 	}
 
+	public async Task Handle(ParticipantAdminTransferredDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var adminTransferredMessage = new AdminTransferredMessage(
+			domainEvent.TripId,
+			domainEvent.PreviousAdminId,
+			domainEvent.NewAdminId
+		);
+
+		await hubContext.Clients
+			.User(domainEvent.NewAdminId.ToString())
+			.AdminTransferred(adminTransferredMessage);
+	}
+
 	#endregion
 
 
@@ -264,4 +283,17 @@ public class RealTimeEventsHandler :
 	}
 
 	#endregion
+  
+  #region User
+
+	public async Task Handle(AccountDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		var forceLogoutMessage = new ForceLogoutMessage(domainEvent.UserId);
+
+		await hubContext.Clients
+			.User(domainEvent.UserId.ToString())
+			.ForceLogout(forceLogoutMessage);
+  }
+  
+  #endregion
 }

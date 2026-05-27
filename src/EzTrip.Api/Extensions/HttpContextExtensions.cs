@@ -2,6 +2,7 @@
 using System.Security.Claims;
 using Trips.Domain.Entities.Trip.Participant;
 using Trips.Domain.ValueObjects;
+using Trips.Infrastructure.Caching;
 
 namespace EzTrip.Api.Extensions;
 
@@ -62,6 +63,14 @@ public class ParticipantContext
 		UserId = participant.UserId;
 		IsAdmin = participant.IsAdmin;
 		Permissions = permissions.ToHashSet();
+	}
+
+	public ParticipantContext(ParticipantContextCacheDto dto)
+	{
+		TripId = dto.TripId;
+		UserId = dto.UserId;
+		IsAdmin = dto.IsAdmin;
+		Permissions = dto.Permissions.ToHashSet();
 	}
 
 	public bool HasPermission(IEnumerable<Permission> requiredPermissions)
