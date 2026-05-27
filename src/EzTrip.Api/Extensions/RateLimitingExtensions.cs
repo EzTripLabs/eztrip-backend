@@ -33,7 +33,7 @@ public static class RateLimitingExtensions
                         $"user:{userId}",
                         _ => new SlidingWindowRateLimiterOptions
                         {
-                            PermitLimit = 120,
+                            PermitLimit = 160,
                             Window = TimeSpan.FromMinutes(1),
                             SegmentsPerWindow = 6,
                             AutoReplenishment = true
@@ -45,7 +45,7 @@ public static class RateLimitingExtensions
                     $"ip:{ip}",
                     _ => new SlidingWindowRateLimiterOptions
                     {
-                        PermitLimit = 60,
+                        PermitLimit = 80,
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 6,
                         AutoReplenishment = true
