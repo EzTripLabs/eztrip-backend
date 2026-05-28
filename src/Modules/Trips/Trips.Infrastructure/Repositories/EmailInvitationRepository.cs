@@ -55,7 +55,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
         ";
 
         var dao = await connection
-            .QuerySingleOrDefaultAsync<EmailInvitationDao>(sql, new { id }, transaction)
+            .QueryFirstOrDefaultAsync<EmailInvitationDao>(sql, new { id }, transaction)
             .ConfigureAwait(false);
 
         return dao?.Export();
@@ -74,7 +74,7 @@ public class EmailInvitationRepository : IEmailInvitationRepository
         ";
 
         var dao = await connection
-            .QuerySingleOrDefaultAsync<EmailInvitationDao>(sql, new { email, tripId }, transaction)
+            .QueryFirstOrDefaultAsync<EmailInvitationDao>(sql, new { email, tripId }, transaction)
             .ConfigureAwait(false);
 
         return dao?.Export();

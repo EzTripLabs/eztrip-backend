@@ -54,8 +54,7 @@ public sealed class SendEmailInvitationsCommandHandler : CommandHandler<SendEmai
 			var existingPending = await UnitOfWork.EmailInvitationRepository
 				.FindPendingByEmailAndTrip(email, request.TripId);
 
-			if (existingPending is not null
-				&& existingPending.CreatedAt.AddHours(1) < DateTime.UtcNow)
+			if (existingPending is not null)
 			{
 				errors.Add(new EmailInvitationError(
 					email,
