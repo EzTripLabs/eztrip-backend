@@ -1,4 +1,5 @@
-﻿using EzTrip.Api.Dtos.Expenses;
+﻿using System.Diagnostics;
+using EzTrip.Api.Dtos.Expenses;
 using EzTrip.Api.RealTime.Hubs.User;
 using EzTrip.Api.RealTime.Hubs.User.Messages;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
@@ -20,6 +21,7 @@ using Trips.Domain.Events.Trip.Participant;
 using Trips.Domain.Events.User.Notification;
 using Trips.Domain.Primitives;
 using Trips.Domain.Repositories;
+using Shared.Observability;
 
 namespace EzTrip.Api.RealTime;
 
@@ -74,37 +76,43 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(TripUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
-		var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([domainEvent.TripId]);
+		await HandleWithTrace(domainEvent, "TripUpdated", async () =>
+		{
+			var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+			var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([domainEvent.TripId]);
 
-		var tripSummary = new TripSummary(trip, participantsSummaries);
-		var tripUpdatedMessage = new TripUpdatedMessage(tripSummary);
+			var tripSummary = new TripSummary(trip, participantsSummaries);
+			var tripUpdatedMessage = new TripUpdatedMessage(tripSummary);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.TripUpdated(tripUpdatedMessage);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.TripUpdated(tripUpdatedMessage);
+		});
 	}
 
 	public async Task Handle(TripDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var participantUserIds = await unitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(domainEvent.TripId);
-
-		var tripDeletedMessage = new TripDeletedMessage(
-			domainEvent.TripId,
-			domainEvent.TripName,
-			domainEvent.DeletedByUserId
-		);
-
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.TripDeleted(tripDeletedMessage);
-
-		if (participantUserIds.Any())
+		await HandleWithTrace(domainEvent, "TripDeleted", async () =>
 		{
+			var participantUserIds = await unitOfWork.ParticipantRepository.FindAllUsersIdsByTripId(domainEvent.TripId);
+
+			var tripDeletedMessage = new TripDeletedMessage(
+				domainEvent.TripId,
+				domainEvent.TripName,
+				domainEvent.DeletedByUserId
+			);
+
 			await hubContext.Clients
-				.Users(participantUserIds.Select(id => id.ToString()))
+				.Group(UserHub.TripGroup(domainEvent.TripId))
 				.TripDeleted(tripDeletedMessage);
-		}
+
+			if (participantUserIds.Any())
+			{
+				await hubContext.Clients
+					.Users(participantUserIds.Select(id => id.ToString()))
+					.TripDeleted(tripDeletedMessage);
+			}
+		});
 	}
 
 	#endregion
@@ -113,16 +121,19 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(NotificationCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var notificationDto = new NotificationDto(domainEvent.Notification);
+		await HandleWithTrace(domainEvent, "NotificationCreated", async () =>
+		{
+			var notificationDto = new NotificationDto(domainEvent.Notification);
 
-		var notificationCreatedMessage = new NotificationCreatedMessage(
-			notificationDto,
-			domainEvent.Notification.TripId
-		);
+			var notificationCreatedMessage = new NotificationCreatedMessage(
+				notificationDto,
+				domainEvent.Notification.TripId
+			);
 
-		await hubContext.Clients
-			.User(domainEvent.Notification.UserId.ToString())
-			.NotificationCreated(notificationCreatedMessage);
+			await hubContext.Clients
+				.User(domainEvent.Notification.UserId.ToString())
+				.NotificationCreated(notificationCreatedMessage);
+		});
 	}
 
 	#endregion
@@ -132,49 +143,55 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(ParticipantJoinedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var participantSummary = await unitOfWork.ParticipantRepository.FindSummaryByTripIdAndUserId(domainEvent.TripId, domainEvent.UserId);
+		await HandleWithTrace(domainEvent, "ParticipantJoined", async () =>
+		{
+			var participantSummary = await unitOfWork.ParticipantRepository.FindSummaryByTripIdAndUserId(domainEvent.TripId, domainEvent.UserId);
 
-		var participantJoinedMessage = new ParticipantJoinedMessage(participantSummary);
+			var participantJoinedMessage = new ParticipantJoinedMessage(participantSummary);
 
-		// Notifica quem já está na viagem
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(participantSummary.TripId))
-			.ParticipantJoined(participantJoinedMessage);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(participantSummary.TripId))
+				.ParticipantJoined(participantJoinedMessage);
 
-		// Notifica o usuário individualmente
-		await hubContext.Clients
-			.User(participantSummary.UserId.ToString())
-			.ParticipantJoined(participantJoinedMessage);
+			await hubContext.Clients
+				.User(participantSummary.UserId.ToString())
+				.ParticipantJoined(participantJoinedMessage);
+		});
 	}
 
 	public async Task Handle(ParticipantRemovedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+		await HandleWithTrace(domainEvent, "ParticipantRemoved", async () =>
+		{
+			var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
 
-		var participantRemovedMessage = new ParticipantRemovedMessage(
-			trip.Id,
-			trip.Name,
-			domainEvent.RemovedUserId,
-			domainEvent.RemovedByUserId
-		);
+			var participantRemovedMessage = new ParticipantRemovedMessage(
+				trip.Id,
+				trip.Name,
+				domainEvent.RemovedUserId,
+				domainEvent.RemovedByUserId
+			);
 
-		// Notifica quem já está na viagem
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.ParticipantRemoved(participantRemovedMessage);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.ParticipantRemoved(participantRemovedMessage);
+		});
 	}
 
 	public async Task Handle(ParticipantPermissionsUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var permissionsUpdatedMessage = new PermissionsUpdatedMessage(
-			domainEvent.TripId,
-			domainEvent.UserId,
-			domainEvent.Permissions
-		);
+		await HandleWithTrace(domainEvent, "ParticipantPermissionsUpdated", async () =>
+		{
+			var permissionsUpdatedMessage = new PermissionsUpdatedMessage(
+				domainEvent.TripId,
+				domainEvent.UserId,
+				domainEvent.Permissions
+			);
 
-		await hubContext.Clients
-			.User(domainEvent.UserId.ToString())
-			.PermissionsUpdated(permissionsUpdatedMessage);
+			await hubContext.Clients
+				.User(domainEvent.UserId.ToString())
+				.PermissionsUpdated(permissionsUpdatedMessage);
+		});
 	}
 
 	public async Task Handle(ParticipantAdminTransferredDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -197,54 +214,63 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(AccessRequestedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var accessRequestSummary = await unitOfWork.AccessRequestRepository.FindSummaryById(domainEvent.Id);
+		await HandleWithTrace(domainEvent, "AccessRequested", async () =>
+		{
+			var accessRequestSummary = await unitOfWork.AccessRequestRepository.FindSummaryById(domainEvent.Id);
 
-		var accessRequestedMessage = new AccessRequestedMessage(domainEvent.TripId, accessRequestSummary);
+			var accessRequestedMessage = new AccessRequestedMessage(domainEvent.TripId, accessRequestSummary);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.AccessRequested(accessRequestedMessage);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.AccessRequested(accessRequestedMessage);
+		});
 	}
 
 	public async Task Handle(AccessRequestAcceptedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+		await HandleWithTrace(domainEvent, "AccessRequestAccepted", async () =>
+		{
+			var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
 
-		var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([trip.Id]);
+			var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([trip.Id]);
 
-		var tripSummary = new TripSummary(trip, participantsSummaries);
+			var tripSummary = new TripSummary(trip, participantsSummaries);
 
-		var accessRequestAcceptedMessage = new AccessRequestAcceptedMessage(
-			domainEvent.Id,
-			domainEvent.ReviewerId,
-			domainEvent.RequesterId,
-			tripSummary
-		);
+			var accessRequestAcceptedMessage = new AccessRequestAcceptedMessage(
+				domainEvent.Id,
+				domainEvent.ReviewerId,
+				domainEvent.RequesterId,
+				tripSummary
+			);
 
-		await hubContext.Clients
-			.Users([domainEvent.RequesterId.ToString(), domainEvent.ReviewerId.ToString()])
-			.AccessRequestAccepted(accessRequestAcceptedMessage);
+			await hubContext.Clients
+				.Users([domainEvent.RequesterId.ToString(), domainEvent.ReviewerId.ToString()])
+				.AccessRequestAccepted(accessRequestAcceptedMessage);
+		});
 	}
 
 	public async Task Handle(AccessRequestRejectedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
+		await HandleWithTrace(domainEvent, "AccessRequestRejected", async () =>
+		{
+			var trip = await unitOfWork.TripRepository.FindById(domainEvent.TripId);
 
-		var accessRequestRejectedMessage = new AccessRequestRejectedMessage(
-			domainEvent.Id,
-			domainEvent.ReviewerId,
-			domainEvent.RequesterId,
-			domainEvent.TripId,
-			trip.Name
-		);
+			var accessRequestRejectedMessage = new AccessRequestRejectedMessage(
+				domainEvent.Id,
+				domainEvent.ReviewerId,
+				domainEvent.RequesterId,
+				domainEvent.TripId,
+				trip.Name
+			);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.AccessRequestRejected(accessRequestRejectedMessage);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.AccessRequestRejected(accessRequestRejectedMessage);
 
-		await hubContext.Clients
-			.User(domainEvent.RequesterId.ToString())
-			.AccessRequestRejected(accessRequestRejectedMessage);
+			await hubContext.Clients
+				.User(domainEvent.RequesterId.ToString())
+				.AccessRequestRejected(accessRequestRejectedMessage);
+		});
 	}
 
 	#endregion
@@ -254,57 +280,66 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(ExpenseCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
-
-		if (expense is null)
-			return;
-
-		var message = new ExpenseCreatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
-
-		if (expense.IsPrivate)
+		await HandleWithTrace(domainEvent, "ExpenseCreated", async () =>
 		{
+			var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
+
+			if (expense is null)
+				return;
+
+			var message = new ExpenseCreatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
+
+			if (expense.IsPrivate)
+			{
+				await hubContext.Clients
+					.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
+					.ExpenseCreated(message);
+
+				return;
+			}
+
 			await hubContext.Clients
-				.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
+				.Group(UserHub.TripGroup(domainEvent.TripId))
 				.ExpenseCreated(message);
-
-			return;
-		}
-
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.ExpenseCreated(message);
+		});
 	}
 
 	public async Task Handle(ExpenseUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
-
-		if (expense is null)
-			return;
-
-		var message = new ExpenseUpdatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
-
-		if (expense.IsPrivate)
+		await HandleWithTrace(domainEvent, "ExpenseUpdated", async () =>
 		{
+			var expense = await unitOfWork.ExpenseRepository.FindById(domainEvent.ExpenseId);
+
+			if (expense is null)
+				return;
+
+			var message = new ExpenseUpdatedMessage(domainEvent.TripId, ExpenseDto.FromEntity(expense));
+
+			if (expense.IsPrivate)
+			{
+				await hubContext.Clients
+					.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
+					.ExpenseUpdated(message);
+
+				return;
+			}
+
 			await hubContext.Clients
-				.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
+				.Group(UserHub.TripGroup(domainEvent.TripId))
 				.ExpenseUpdated(message);
-
-			return;
-		}
-
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.ExpenseUpdated(message);
+		});
 	}
 
 	public async Task Handle(ExpenseDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var message = new ExpenseDeletedMessage(domainEvent.ExpenseId, domainEvent.TripId);
+		await HandleWithTrace(domainEvent, "ExpenseDeleted", async () =>
+		{
+			var message = new ExpenseDeletedMessage(domainEvent.ExpenseId, domainEvent.TripId);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.ExpenseDeleted(message);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.ExpenseDeleted(message);
+		});
 	}
 
 	#endregion
@@ -314,45 +349,55 @@ public class RealTimeEventsHandler :
 
 	public async Task Handle(EmailInvitationCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var message = new EmailInvitationCreatedMessage(
-			domainEvent.InvitationId,
-			domainEvent.TripId,
-			domainEvent.Email,
-			domainEvent.ExpiresAt
-		);
+		await HandleWithTrace(domainEvent, "EmailInvitationCreated", async () =>
+		{
+			var message = new EmailInvitationCreatedMessage(
+				domainEvent.InvitationId,
+				domainEvent.TripId,
+				domainEvent.Email,
+				domainEvent.ExpiresAt
+			);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.EmailInvitationCreated(message);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.EmailInvitationCreated(message);
+		});
 	}
 
 	public async Task Handle(EmailInvitationRevokedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var message = new EmailInvitationRevokedMessage(
-			domainEvent.InvitationId,
-			domainEvent.TripId,
-			domainEvent.Email
-		);
+		await HandleWithTrace(domainEvent, "EmailInvitationRevoked", async () =>
+		{
+			var message = new EmailInvitationRevokedMessage(
+				domainEvent.InvitationId,
+				domainEvent.TripId,
+				domainEvent.Email
+			);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.EmailInvitationRevoked(message);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.EmailInvitationRevoked(message);
+		});
 	}
 
 	public async Task Handle(EmailInvitationAcceptedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
-		var message = new EmailInvitationAcceptedMessage(
-			domainEvent.InvitationId,
-			domainEvent.TripId,
-			domainEvent.Email
-		);
+		await HandleWithTrace(domainEvent, "EmailInvitationAccepted", async () =>
+		{
+			var message = new EmailInvitationAcceptedMessage(
+				domainEvent.InvitationId,
+				domainEvent.TripId,
+				domainEvent.Email
+			);
 
-		await hubContext.Clients
-			.Group(UserHub.TripGroup(domainEvent.TripId))
-			.EmailInvitationAccepted(message);
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.EmailInvitationAccepted(message);
+		});
 	}
 
 	#endregion
+
   
   #region User
 
@@ -366,4 +411,27 @@ public class RealTimeEventsHandler :
   }
   
   #endregion
+
+
+	private static async Task HandleWithTrace<T>(T _domainEvent, string eventName, Func<Task> handler)
+	{
+		using var activity = TelemetryActivitySources.Application.StartActivity(
+			$"SignalR: {eventName}", ActivityKind.Internal);
+
+		if (activity is not null)
+		{
+			activity.SetTag(TelemetryTags.SignalrEvent, eventName);
+			activity.SetTag(TelemetryTags.SignalrEventType, typeof(T).FullName);
+		}
+
+		try
+		{
+			await handler();
+		}
+		catch
+		{
+			activity?.SetStatus(ActivityStatusCode.Error);
+			throw;
+		}
+	}
 }

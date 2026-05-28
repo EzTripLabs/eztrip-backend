@@ -2,6 +2,7 @@
 
 	<ItemGroup>
 		<ProjectReference Include="..\Trips.Domain\Trips.Domain.csproj" />
+		<ProjectReference Include="..\..\..\..\src\Shared.Observability\Shared.Observability.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>

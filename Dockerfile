@@ -8,6 +8,7 @@ COPY EzTrip.slnx ./
 COPY src/EzTrip.Api/EzTrip.Api.csproj EzTrip.Api/
 COPY src/Shared.Kernel/Shared.Kernel.csproj Shared.Kernel/
 COPY src/Shared.Kernel.Email/Shared.Kernel.Email.csproj Shared.Kernel.Email/
+COPY src/Shared.Observability/Shared.Observability.csproj Shared.Observability/
 
 COPY src/Modules/Trips/Trips.Domain/Trips.Domain.csproj Modules/Trips/Trips.Domain/
 COPY src/Modules/Trips/Trips.Application/Trips.Application.csproj Modules/Trips/Trips.Application/

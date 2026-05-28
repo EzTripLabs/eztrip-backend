@@ -6,6 +6,7 @@ using Hangfire;
 using Serilog;
 using Serilog.Events;
 using Trips.Infrastructure.Email;
+using Trips.Infrastructure.Observability.Hangfire;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -55,6 +56,8 @@ builder.Services
 		.AddCheck<S3HealthCheck>("s3");
 
 var app = builder.Build();
+
+app.Services.UseHangfireTelemetry();
 
 app.UseSerilogRequestLogging(options =>
 {

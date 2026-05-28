@@ -1,4 +1,6 @@
-﻿using EzTrip.Api.Extensions;
+﻿using System.Diagnostics;
+using EzTrip.Api.Extensions;
+using Shared.Observability;
 using Trips.Domain.Repositories;
 using Trips.Infrastructure.Caching;
 
@@ -33,26 +35,43 @@ public class ParticipantContextMiddleware : IMiddleware
 			return;
 		}
 
-		var userId = context.User.GetId();
 		var tripGuid = Guid.Parse(tripId);
+
+		var userId = context.User.GetId();
+
+		using (var activity = TelemetryActivitySources.Application.StartActivity(
+			"Middleware: ParticipantContext",
+			ActivityKind.Internal
+		))
+		{
+			var participantContext = await LoadContext(tripGuid, userId, context);
+
+			if (activity is not null)
+			{
+				activity.SetTag(TelemetryTags.ParticipantTripId, tripId);
+				activity.SetTag(TelemetryTags.ParticipantUserId, userId.ToString());
+				activity.SetTag(TelemetryTags.ParticipantFound, participantContext is not null);
+			}
+
+			context.Items["ParticipantContext"] = participantContext;
+		}
+
+		await next(context);
+	}
+
+	private async Task<ParticipantContext> LoadContext(Guid tripId, Guid userId, HttpContext context)
+	{
 		var cacheKey = $"participant-context:{tripId}:{userId}";
 
 		var cached = await cache.GetAsync<ParticipantContextCacheDto>(cacheKey);
 
 		if (cached is not null)
-		{
-			context.Items["ParticipantContext"] = new ParticipantContext(cached);
-			await next(context);
-			return;
-		}
+			return new ParticipantContext(cached);
 
-		var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripGuid, userId);
+		var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripId, userId);
 
 		if (participant is null or { Active: false })
-		{
-			await next(context);
-			return;
-		}
+			return null;
 
 		var permissions = await unitOfWork.ParticipantRepository.FindPermissions(participant.TripId, participant.UserId);
 
@@ -65,8 +84,6 @@ public class ParticipantContextMiddleware : IMiddleware
 
 		await cache.SetAsync(cacheKey, dto, CacheTtl);
 
-		context.Items["ParticipantContext"] = new ParticipantContext(participant, permissions);
-
-		await next(context);
+		return new ParticipantContext(participant, permissions);
 	}
 }
