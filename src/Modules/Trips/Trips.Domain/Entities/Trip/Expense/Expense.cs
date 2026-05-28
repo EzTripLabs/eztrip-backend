@@ -18,6 +18,7 @@ public class Expense : Entity
 	public Guid PaidByUserId { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
+	public bool IsPrivate { get; private set; }
 
 	public List<ExpenseAssignment> Assignments { get; private set; } = new();
 
@@ -35,6 +36,7 @@ public class Expense : Entity
 		Guid paidByUserId,
 		DateTime createdAt,
 		DateTime updatedAt,
+		bool isPrivate,
 		string? eventName = null
 	)
 	{
@@ -50,6 +52,7 @@ public class Expense : Entity
 		PaidByUserId = paidByUserId;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
+		IsPrivate = isPrivate;
 	}
 
 	public static Expense Create(
@@ -61,6 +64,7 @@ public class Expense : Entity
 		string currency,
 		Guid paidByUserId,
 		List<Guid> participantIds,
+		bool isPrivate,
 		Guid? eventId = null
 	)
 	{
@@ -77,6 +81,7 @@ public class Expense : Entity
 			PaidByUserId = paidByUserId,
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow,
+			IsPrivate = isPrivate,
 		};
 
 		expense.Assignments.AddRange(CalculateAssignments(expense.Id, totalAmount, paidByUserId, participantIds));
@@ -94,6 +99,7 @@ public class Expense : Entity
 		string currency,
 		Guid paidByUserId,
 		List<Guid> participantIds,
+		bool isPrivate,
 		Guid? eventId = null
 	)
 	{
@@ -104,12 +110,21 @@ public class Expense : Entity
 		Currency = currency;
 		PaidByUserId = paidByUserId;
 		EventId = eventId;
+		IsPrivate = isPrivate;
 		UpdatedAt = DateTime.UtcNow;
 
 		Assignments.Clear();
 		Assignments.AddRange(CalculateAssignments(Id, totalAmount, paidByUserId, participantIds));
 
 		RaiseDomainEvent(new ExpenseUpdatedDomainEvent(Id, TripId));
+	}
+
+	public IEnumerable<Guid> GetInvolvedUserIds()
+	{
+		return Assignments
+			.Select(a => a.UserId)
+			.Append(PaidByUserId)
+			.Distinct();
 	}
 
 	private static List<ExpenseAssignment> CalculateAssignments(Guid expenseId, decimal totalAmount, Guid paidByUserId, List<Guid> participantIds)

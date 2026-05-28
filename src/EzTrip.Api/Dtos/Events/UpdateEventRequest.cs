@@ -6,5 +6,6 @@ public sealed record UpdateEventRequest(
 	string Address,
 	DateTime StartAt,
 	DateTime? EndAt,
-	string? AvgCost
+	string? AvgCost,
+	string? ActivityType
 );

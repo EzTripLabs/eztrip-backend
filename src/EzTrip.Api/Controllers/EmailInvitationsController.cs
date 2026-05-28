@@ -5,6 +5,7 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Trips.Application.Invitations.Commands.AcceptEmailInvitation;
 using Trips.Application.Invitations.Commands.RevokeEmailInvitation;
 using Trips.Application.Invitations.Commands.SendEmailInvitations;
@@ -22,7 +23,8 @@ public class EmailInvitationsController : ControllerBase
     public EmailInvitationsController(IMediator mediator) => this.mediator = mediator;
 
     [HttpPost("trips/{tripId:guid}/invitations/email")]
-    [ParticipantPermission(PermissionModule.Invitations.InviteOtherParticipants)]
+	[EnableRateLimiting("AuthEmail")]
+	[ParticipantPermission(PermissionModule.Invitations.InviteOtherParticipants)]
     [ProducesResponseType(StatusCodes.Status200OK, Type = typeof(SendEmailInvitationsResult))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status401Unauthorized)]

@@ -10,6 +10,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Options;
 using Shared.Kernel.Email.Contracts;
 using StackExchange.Redis;
 using Testcontainers.PostgreSql;
@@ -72,6 +73,9 @@ public class IntegrationTestWebAppFactory : WebApplicationFactory<Program>, IAsy
 					|| (s.ServiceType.Namespace?.StartsWith("Hangfire.JobStorage") ?? false)
 					|| (s.ServiceType.Namespace?.Contains("Redis") ?? false)
 					|| (s.ServiceType.Name?.Contains("HubLifetimeManager") ?? false)
+					|| (s.ServiceType.IsGenericType
+						&& s.ServiceType.GetGenericTypeDefinition() == typeof(IConfigureOptions<>)
+						&& s.ServiceType.GenericTypeArguments[0].Name.Contains("Redis"))
 			).ToList();
 
 			foreach (var serviceDescriptorToRemove in serviceDescriptorsToRemove)

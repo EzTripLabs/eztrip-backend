@@ -46,7 +46,8 @@ builder.Services
 	.AddRealTime(builder.Configuration)
 	.AddTracingAndMetrics(builder.Configuration)
 	.AddHangfire(builder.Configuration)
-	.AddEmailModule(builder.Configuration);
+	.AddEmailModule(builder.Configuration)
+	.AddRateLimiting(builder.Configuration);
 
 var app = builder.Build();
 
@@ -67,7 +68,7 @@ app.UseSerilogRequestLogging(options =>
 	};
 });
 
-var apiBasePath = builder.Configuration.GetValue<string>("ApiBasePath");
+var apiBasePath = builder.Configuration.GetValue<string>("UrlSettings:ApiBasePath");
 
 if (!string.IsNullOrWhiteSpace(apiBasePath))
 {
@@ -80,6 +81,7 @@ app.EnsureBucketExistsAsync();
 app.UseCors();
 app.UseRouting();
 app.UseAuthentication();
+app.UseRateLimiter();
 app.AddMiddlewares();
 app.UseAuthorization();
 app.UseHttpsRedirection();
@@ -87,11 +89,6 @@ app.UseHttpsRedirection();
 app.UseScalarApiReference();
 
 app.MapControllers();
-
-app.UseHangfireDashboard("/hangfire", new DashboardOptions
-{
-	Authorization = []
-});
 
 app.MapHub<UserHub>("/hubs/user")
    .RequireAuthorization();
