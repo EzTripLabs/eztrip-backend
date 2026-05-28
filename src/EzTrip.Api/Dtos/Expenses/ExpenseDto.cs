@@ -16,7 +16,8 @@ public record ExpenseDto(
 	DateTime CreatedAt,
 	DateTime UpdatedAt,
 	IEnumerable<ExpenseAssignmentDto> Assignments,
-	int ParticipantsCount
+	int ParticipantsCount,
+	bool IsPrivate
 )
 {
 	public static ExpenseDto FromEntity(Expense entity)
@@ -43,7 +44,8 @@ public record ExpenseDto(
 			entity.CreatedAt,
 			entity.UpdatedAt,
 			assignments,
-			assignments.Count
+			assignments.Count,
+			entity.IsPrivate
 		);
 	}
 }

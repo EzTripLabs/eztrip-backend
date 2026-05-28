@@ -6,7 +6,7 @@ public interface IExpenseRepository
 {
 	public Task<Expense?> FindById(Guid expenseId);
 
-	public Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId);
+	public Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId, Guid requesterUserId);
 
 	public Task Insert(Expense expense);
 

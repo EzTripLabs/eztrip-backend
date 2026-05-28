@@ -17,20 +17,22 @@ public class AuthEmailMessageFactory
 	private readonly EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator;
 	private readonly EmailUnsubscribeSettings unsubscribeSettings;
 
-	public AuthEmailMessageFactory(
-		AppSettings appSettings,
-		IEmailLocalizer localizer,
-		ITemplateRenderer templateRenderer,
-		EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator,
-		EmailOptions emailOptions)
-	{
-		authFlowSettings = appSettings.AuthFlowSettings;
-		urlSettings = appSettings.UrlSettings;
-		this.localizer = localizer;
-		this.templateRenderer = templateRenderer;
-		this.unsubscribeTokenGenerator = unsubscribeTokenGenerator;
-		this.unsubscribeSettings = emailOptions.Unsubscribe;
-	}
+    private const string LogoUrl = "https://eztripapp.com/public/assets/eztrip-logo-v1-400x160.png";
+
+    public AuthEmailMessageFactory(
+        AppSettings appSettings,
+        IEmailLocalizer localizer,
+        ITemplateRenderer templateRenderer,
+        EmailUnsubscribeTokenGenerator unsubscribeTokenGenerator,
+        EmailOptions emailOptions)
+    {
+        authFlowSettings = appSettings.AuthFlowSettings;
+        urlSettings = appSettings.UrlSettings;
+        this.localizer = localizer;
+        this.templateRenderer = templateRenderer;
+        this.unsubscribeTokenGenerator = unsubscribeTokenGenerator;
+        this.unsubscribeSettings = emailOptions.Unsubscribe;
+    }
 
 	private string BuildUnsubscribeUrl(string email)
 	{
@@ -61,10 +63,11 @@ public class AuthEmailMessageFactory
 		var unsubscribeUrl = BuildUnsubscribeUrl(email);
 		var html = await templateRenderer.RenderAsync("EmailVerification", language, new
 		{
-			confirmationUrl,
-			unsubscribeUrl,
-			year = DateTime.UtcNow.Year,
-			helloText
+				confirmationUrl,
+				unsubscribeUrl,
+				year = DateTime.UtcNow.Year,
+				helloText,
+				logoUrl = LogoUrl
 		});
 
 		var plainBody = $"{helloText}\n\n{localizer.Translate(EmailTranslationKeys.VerificationBody, language)}\n\n{confirmationUrl}";
@@ -100,10 +103,11 @@ public class AuthEmailMessageFactory
 		var unsubscribeUrl = BuildUnsubscribeUrl(email);
 		var html = await templateRenderer.RenderAsync("EmailVerificationResend", language, new
 		{
-			confirmationUrl,
-			unsubscribeUrl,
-			year = DateTime.UtcNow.Year,
-			helloText
+				confirmationUrl,
+				unsubscribeUrl,
+				year = DateTime.UtcNow.Year,
+				helloText,
+				logoUrl = LogoUrl
 		});
 
 		var plainBody = $"{localizer.Translate(EmailTranslationKeys.VerificationResendBody, language)}\n\n{confirmationUrl}";
@@ -138,10 +142,11 @@ public class AuthEmailMessageFactory
 		var unsubscribeUrl = BuildUnsubscribeUrl(email);
 		var html = await templateRenderer.RenderAsync("PasswordReset", language, new
 		{
-			resetUrl,
-			unsubscribeUrl,
-			year = DateTime.UtcNow.Year,
-			helloText
+				resetUrl,
+				unsubscribeUrl,
+				year = DateTime.UtcNow.Year,
+				helloText,
+				logoUrl = LogoUrl
 		});
 
 		var plainBody = helloText is not null
@@ -188,6 +193,7 @@ public class AuthEmailMessageFactory
 
 		var html = await templateRenderer.RenderAsync("EmailInvitation", language, new
 		{
+			logoUrl = LogoUrl,
 			subjectText,
 			previewText,
 			invitationUrl,

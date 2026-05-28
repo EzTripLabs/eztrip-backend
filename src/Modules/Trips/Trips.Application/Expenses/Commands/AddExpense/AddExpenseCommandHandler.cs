@@ -36,6 +36,7 @@ public class AddExpenseCommandHandler : CommandHandler<AddExpenseCommand, Guid>
 			request.Currency,
 			request.PaidByUserId,
 			request.ParticipantIds,
+			request.IsPrivate,
 			request.EventId
 		);
 

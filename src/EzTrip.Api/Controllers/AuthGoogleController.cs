@@ -1,5 +1,6 @@
 ﻿using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Shared.Kernel.Settings;
 using Trips.Application.Auth.Commands.LoginWithGoogleCommand;
 using Trips.Domain.Services.User.Auth.External;
@@ -8,6 +9,7 @@ namespace EzTrip.Api.Controllers;
 
 [ApiController]
 [Route("auth/google")]
+[EnableRateLimiting("Auth")]
 public class AuthGoogleController : ControllerBase
 {
 	private readonly IMediator mediator;

@@ -12,6 +12,6 @@ public class GetExpensesQueryHandler : IQueryHandler<GetExpensesQuery, IEnumerab
 
 	public async Task<IEnumerable<Expense>> Handle(GetExpensesQuery request, CancellationToken cancellationToken)
 	{
-		return await unitOfWork.ExpenseRepository.FindAllByTripId(request.TripId).ConfigureAwait(false);
+		return await unitOfWork.ExpenseRepository.FindAllByTripId(request.TripId, request.RequesterUserId).ConfigureAwait(false);
 	}
 }
