@@ -6,6 +6,5 @@ public sealed class AuthFlowSettings
 	public int PasswordResetExpirationMinutes { get; set; }
 	public string VerifyEmailPath { get; set; }
 	public string ResetPasswordPath { get; set; }
-
 	public AuthFlowSettings() { }
 }

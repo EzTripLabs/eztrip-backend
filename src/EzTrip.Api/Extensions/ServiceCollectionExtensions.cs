@@ -295,6 +295,7 @@ public static class ServiceCollectionExtensions
 				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
 				GoogleOAuthSettings = config.GetSection("GoogleOAuth").Get<GoogleOAuthSettings>() ?? new GoogleOAuthSettings(),
 				InvitationLinkSettings = config.GetSection("InvitationLink").Get<InvitationLinkSettings>() ?? new InvitationLinkSettings(),
+				EmailInvitationSettings = config.GetSection("EmailInvitationSettings").Get<EmailInvitationSettings>() ?? new EmailInvitationSettings(),
 				UrlSettings = config.GetSection("UrlSettings").Get<UrlSettings>() ?? new UrlSettings(),
 			}
 		);
@@ -316,7 +317,7 @@ public static class ServiceCollectionExtensions
 			return S3ClientFactory.Create(storageConfig);
 		});
 
-		services.AddSingleton<InvitationLinkGenerator>();
+		services.AddSingleton<InvitationGenerator>();
 
 		services.AddScoped<MediaService>();
 

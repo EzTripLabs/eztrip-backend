@@ -2,91 +2,93 @@ using System.Text.RegularExpressions;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
-using Shared.Kernel.Email.Localization;
 
 namespace Trips.Infrastructure.Email;
 
-public sealed class FileTemplateRenderer : ITemplateRenderer
+public sealed partial class FileTemplateRenderer : ITemplateRenderer
 {
-    private readonly EmailTemplateSettings settings;
-    private readonly IEmailLocalizer localizer;
-    private readonly ILogger<FileTemplateRenderer> logger;
-    private readonly Dictionary<string, string> cache = [];
-    private readonly object cacheLock = new();
+	private readonly EmailTemplateSettings settings;
+	private readonly IEmailLocalizer localizer;
+	private readonly ILogger<FileTemplateRenderer> logger;
+	private readonly Dictionary<string, string> cache = [];
+	private readonly object cacheLock = new();
 
-    public FileTemplateRenderer(
-        EmailOptions emailOptions,
-        IEmailLocalizer localizer,
-        ILogger<FileTemplateRenderer> logger)
-    {
-        this.settings = emailOptions.Templates;
-        this.localizer = localizer;
-        this.logger = logger;
-    }
+	[GeneratedRegex(@"\{\{email\.[a-zA-Z0-9_.-]+?\}\}", RegexOptions.CultureInvariant)]
+	private static partial Regex EmailTranslationRegex();
 
-    public Task<string> RenderAsync(string templateName, string language, object model, CancellationToken ct = default)
-    {
-        var html = GetCompiledTemplate(templateName);
+	public FileTemplateRenderer(
+		EmailOptions emailOptions,
+		IEmailLocalizer localizer,
+		ILogger<FileTemplateRenderer> logger)
+	{
+		this.settings = emailOptions.Templates;
+		this.localizer = localizer;
+		this.logger = logger;
+	}
 
-        html = ResolveTranslations(html, language);
-        html = ResolveModel(html, model);
+	public Task<string> RenderAsync(string templateName, string language, object model, CancellationToken ct = default)
+	{
+		var html = GetCompiledTemplate(templateName);
 
-        return Task.FromResult(html);
-    }
+		html = ResolveTranslations(html, language);
+		html = ResolveModel(html, model);
 
-    private string GetCompiledTemplate(string templateName)
-    {
-        var cacheKey = templateName;
+		return Task.FromResult(html);
+	}
 
-        if (cache.TryGetValue(cacheKey, out var cached))
-            return cached;
+	private string GetCompiledTemplate(string templateName)
+	{
+		var cacheKey = templateName;
 
-        var path = Path.Combine(
-            AppDomain.CurrentDomain.BaseDirectory,
-            settings.TemplatesBasePath,
-            $"{templateName}{settings.TemplatesExtension}");
+		if (cache.TryGetValue(cacheKey, out var cached))
+			return cached;
 
-        if (!File.Exists(path))
-        {
-            logger.LogWarning("Template {Path} not found, using fallback", path);
-            return "<html><body><p>Email template unavailable.</p></body></html>";
-        }
+		var path = Path.Combine(
+			AppDomain.CurrentDomain.BaseDirectory,
+			settings.TemplatesBasePath,
+			$"{templateName}{settings.TemplatesExtension}");
 
-        var content = File.ReadAllText(path);
+		if (!File.Exists(path))
+		{
+			logger.LogWarning("Template {Path} not found, using fallback", path);
+			return "<html><body><p>Email template unavailable.</p></body></html>";
+		}
 
-        lock (cacheLock)
-        {
-            cache[cacheKey] = content;
-        }
+		var content = File.ReadAllText(path);
 
-        return content;
-    }
+		lock (cacheLock)
+		{
+			cache[cacheKey] = content;
+		}
 
-    private string ResolveTranslations(string html, string language)
-    {
-        return Regex.Replace(
-            html,
-            @"\{\{email\.[\w.]+?\}\}",
-            match =>
-            {
-                var key = match.Value.Trim('{', '}');
-                return localizer.Translate(key, language);
-            });
-    }
+		return content;
+	}
 
-    private static string ResolveModel(string html, object model)
-    {
-        if (model is null)
-            return html;
+	private string ResolveTranslations(string html, string language)
+	{
+		return EmailTranslationRegex().Replace(
+			html,
+			match =>
+			{
+				var key = match.Value.Trim('{', '}');
+				return localizer.Translate(key, language);
+			}
+		);
+	}
 
-        var properties = model.GetType().GetProperties();
+	private static string ResolveModel(string html, object model)
+	{
+		if (model is null)
+			return html;
 
-        foreach (var prop in properties)
-        {
-            var value = prop.GetValue(model)?.ToString() ?? string.Empty;
-            html = html.Replace($"{{{{{prop.Name}}}}}", value);
-        }
+		var properties = model.GetType().GetProperties();
 
-        return html;
-    }
+		foreach (var prop in properties)
+		{
+			var value = prop.GetValue(model)?.ToString() ?? string.Empty;
+			html = html.Replace($"{{{{{prop.Name}}}}}", value);
+		}
+
+		return html;
+	}
 }
