@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Security.Claims;
+using EzTrip.Api.Middlewares;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Shared.Observability;
 using Trips.Domain.Entities.Trip.Participant;
@@ -12,11 +14,14 @@ namespace Tests.Unit.Observability;
 public class ParticipantContextMiddlewareTests
 {
     private readonly IUnitOfWork _unitOfWork = Substitute.For<IUnitOfWork>();
-    private readonly EzTrip.Api.Middlewares.ParticipantContextMiddleware _middleware;
+	private readonly ICacheRepository _cacheRepository = Substitute.For<ICacheRepository>();
+	private readonly ILogger<ParticipantContextMiddleware> _logger = Substitute.For<ILogger<ParticipantContextMiddleware>>();
+
+	private readonly ParticipantContextMiddleware _middleware;
 
     public ParticipantContextMiddlewareTests()
     {
-        _middleware = new EzTrip.Api.Middlewares.ParticipantContextMiddleware(_unitOfWork);
+        _middleware = new ParticipantContextMiddleware(_unitOfWork, _cacheRepository, _logger);
     }
 
     [Fact]

@@ -35,62 +35,55 @@ public class ParticipantContextMiddleware : IMiddleware
 			return;
 		}
 
-		var userId = context.User.GetId();
 		var tripGuid = Guid.Parse(tripId);
-		var cacheKey = $"participant-context:{tripId}:{userId}";
+
+		var userId = context.User.GetId();
 
 		using (var activity = TelemetryActivitySources.Application.StartActivity(
 			"Middleware: ParticipantContext",
 			ActivityKind.Internal
 		))
 		{
-			var cached = await cache.GetAsync<ParticipantContextCacheDto>(cacheKey);
+			var participantContext = await LoadContext(tripGuid, userId, context);
 
-			if (cached is not null)
+			if (activity is not null)
 			{
-				context.Items["ParticipantContext"] = new ParticipantContext(cached);
-				await next(context);
-				return;
+				activity.SetTag(TelemetryTags.ParticipantTripId, tripId);
+				activity.SetTag(TelemetryTags.ParticipantUserId, userId.ToString());
+				activity.SetTag(TelemetryTags.ParticipantFound, participantContext is not null);
 			}
 
-			var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripGuid, userId);
-
-			if (participant is null or { Active: false })
-			{
-				var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(Guid.Parse(tripId), userId);
-
-				if (activity is not null)
-				{
-					activity.SetTag(TelemetryTags.ParticipantTripId, tripId);
-					activity.SetTag(TelemetryTags.ParticipantUserId, userId.ToString());
-					activity.SetTag(TelemetryTags.ParticipantFound, participant is { Active: true });
-				}
-
-				if (participant is null or { Active: false })
-				{
-					await next(context);
-					return;
-				}
-
-				var permissions = await unitOfWork.ParticipantRepository.FindPermissions(participant.TripId, participant.UserId);
-
-				context.Items["ParticipantContext"] = new ParticipantContext(participant, permissions);
-			}
-
-			var permissions = await unitOfWork.ParticipantRepository.FindPermissions(participant.TripId, participant.UserId);
-
-			var dto = new ParticipantContextCacheDto(
-				TripId: participant.TripId,
-				UserId: participant.UserId,
-				IsAdmin: participant.IsAdmin,
-				Permissions: permissions
-			);
-
-			await cache.SetAsync(cacheKey, dto, CacheTtl);
-
-			context.Items["ParticipantContext"] = new ParticipantContext(participant, permissions);
+			context.Items["ParticipantContext"] = participantContext;
 		}
 
 		await next(context);
+	}
+
+	private async Task<ParticipantContext> LoadContext(Guid tripId, Guid userId, HttpContext context)
+	{
+		var cacheKey = $"participant-context:{tripId}:{userId}";
+
+		var cached = await cache.GetAsync<ParticipantContextCacheDto>(cacheKey);
+
+		if (cached is not null)
+			return new ParticipantContext(cached);
+
+		var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripId, userId);
+
+		if (participant is null or { Active: false })
+			return null;
+
+		var permissions = await unitOfWork.ParticipantRepository.FindPermissions(participant.TripId, participant.UserId);
+
+		var dto = new ParticipantContextCacheDto(
+			TripId: participant.TripId,
+			UserId: participant.UserId,
+			IsAdmin: participant.IsAdmin,
+			Permissions: permissions
+		);
+
+		await cache.SetAsync(cacheKey, dto, CacheTtl);
+
+		return new ParticipantContext(participant, permissions);
 	}
 }
