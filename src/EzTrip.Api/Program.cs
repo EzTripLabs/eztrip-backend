@@ -1,5 +1,7 @@
 using EzTrip.Api.Extensions;
+using EzTrip.Api.HealthChecks;
 using EzTrip.Api.RealTime.Hubs.User;
+using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Hangfire;
 using Serilog;
 using Serilog.Events;
@@ -46,7 +48,11 @@ builder.Services
 	.AddTracingAndMetrics(builder.Configuration)
 	.AddHangfire(builder.Configuration)
 	.AddEmailModule(builder.Configuration)
-	.AddRateLimiting(builder.Configuration);
+	.AddRateLimiting(builder.Configuration)
+	.AddHealthChecks()
+		.AddCheck<PostgresHealthCheck>("postgresql")
+		.AddCheck<RedisHealthCheck>("valkey")
+		.AddCheck<S3HealthCheck>("s3");
 
 var app = builder.Build();
 
@@ -89,5 +95,25 @@ app.MapControllers();
 
 app.MapHub<UserHub>("/hubs/user")
    .RequireAuthorization();
+
+app.MapHealthChecks("/health", new HealthCheckOptions
+{
+	AllowCachingResponses = false,
+	ResponseWriter = async (context, report) =>
+	{
+		context.Response.ContentType = "application/json";
+		var response = new
+		{
+			status = report.Status.ToString(),
+			checks = report.Entries.Select(e => new
+			{
+				name = e.Key,
+				status = e.Value.Status.ToString(),
+				duration = e.Value.Duration.TotalMilliseconds
+			})
+		};
+		await context.Response.WriteAsJsonAsync(response);
+	}
+});
 
 app.Run();
