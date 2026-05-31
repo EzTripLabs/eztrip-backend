@@ -8,6 +8,8 @@ public interface IExpenseRepository
 
 	public Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId, Guid requesterUserId);
 
+	public Task<IEnumerable<Expense>> FindByEventId(Guid eventId, Guid tripId, Guid requesterUserId);
+
 	public Task Insert(Expense expense);
 
 	public Task Update(Expense expense);

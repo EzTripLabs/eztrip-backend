@@ -105,6 +105,49 @@ public class ExpenseRepository : IExpenseRepository
 		});
 	}
 
+	public async Task<IEnumerable<Expense>> FindByEventId(Guid eventId, Guid tripId, Guid requesterUserId)
+	{
+		// Mostra todos os gastos nao-privados do evento + os privados do proprio requester (pagador).
+		// Diferente da listagem geral de gastos, aqui nao consideramos quem esta na divisao -
+		// e um resumo do evento, visivel a qualquer participante da viagem.
+		var sqlExpenses = @"
+			SELECT e.*, ev.name AS event_name
+			FROM expenses e
+			LEFT JOIN events ev ON ev.id = e.event_id
+			WHERE e.event_id = @eventId
+			  AND e.trip_id = @tripId
+			  AND (
+				e.is_private = false
+				OR e.paid_by_user_id = @requesterUserId
+			  )
+		";
+
+		var expenseDaos = (await connection.QueryAsync<ExpenseDao>(sqlExpenses, new { eventId, tripId, requesterUserId }, transaction).ConfigureAwait(false)).AsList();
+
+		if (expenseDaos.Count == 0)
+			return [];
+
+		var expenseIds = expenseDaos.Select(e => e.id).ToArray();
+
+		var sqlAssignments = @"
+			SELECT * FROM expense_assignments WHERE expense_id = ANY(@expenseIds)
+		";
+
+		var assignmentDaos = await connection.QueryAsync<ExpenseAssignmentDao>(sqlAssignments, new { expenseIds }, transaction).ConfigureAwait(false);
+
+		var assignmentsByExpense = assignmentDaos.GroupBy(a => a.expense_id).ToDictionary(g => g.Key, g => g.ToList());
+
+		return expenseDaos.Select(dao =>
+		{
+			var expense = dao.Export();
+
+			if (assignmentsByExpense.TryGetValue(dao.id, out var expenseAssignments))
+				expense.Assignments.AddRange(expenseAssignments.Select(a => a.Export()));
+
+			return expense;
+		});
+	}
+
 	public async Task Update(Expense expense)
 	{
 		var dao = ExpenseDao.FromEntity(expense);
