@@ -54,6 +54,10 @@ public static class ApplicationBuilderExtensions
 
 	public static IApplicationBuilder UseScalarApiReference(this WebApplication app)
 	{
+		if (app.Environment.IsDevelopment() == false)
+			return app;
+
+
 		app.MapOpenApi();
 		app.MapScalarApiReference(options =>
 		{

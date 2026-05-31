@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Hangfire;
 using Hangfire.Server;
 using Microsoft.Extensions.Logging;
@@ -5,6 +6,7 @@ using Shared.Kernel.Email.Abstractions;
 using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Models;
+using Shared.Observability;
 
 namespace Trips.Infrastructure.Email;
 
@@ -62,7 +64,25 @@ public sealed class SendEmailJob
 			}
 		}
 
-		var result = await sender.SendAsync(message, ct);
+		var retryCount = context?.GetJobParameter<int>("RetryCount") ?? 0;
+
+		EmailSendResult result;
+
+		using (var activity = TelemetryActivitySources.Application.StartActivity("Email: Send", ActivityKind.Internal))
+		{
+			if (activity is not null)
+			{
+				activity.SetTag(TelemetryTags.EmailType, message.Type.ToString());
+				activity.SetTag(TelemetryTags.EmailRecipient, message.To);
+				activity.SetTag(TelemetryTags.EmailMessageId, message.MessageId);
+				activity.SetTag(TelemetryTags.EmailAttempt, retryCount + 1);
+			}
+
+			result = await sender.SendAsync(message, ct);
+
+			if (!result.Success)
+				activity?.SetStatus(ActivityStatusCode.Error);
+		}
 
 		if (result.Success)
 		{
@@ -71,8 +91,6 @@ public sealed class SendEmailJob
 		}
 		else
 		{
-			var retryCount = context?.GetJobParameter<int>("RetryCount") ?? 0;
-
 			if (!result.IsTransientError)
 			{
 				await tracking.DeadLetterAsync(message.MessageId,

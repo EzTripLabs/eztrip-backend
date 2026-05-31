@@ -1,7 +1,9 @@
+using System.Diagnostics;
 using Hangfire;
 using Microsoft.Extensions.Logging;
 using NSubstitute;
 using Shared.Kernel.Email.Abstractions;
+using Shared.Observability;
 using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Models;
@@ -194,5 +196,52 @@ public class SendEmailJobTests
 			Arg.Is<string?>(s => s == null),
 			Arg.Is<int?>(i => i == null),
 			default);
+	}
+
+	[Fact]
+	public async Task ExecuteAsync_ShouldCreateActivity_WhenSendingEmail()
+	{
+		var activities = new List<Activity>();
+		using var listener = new ActivityListener();
+		listener.ShouldListenTo = source => source.Name == TelemetryConstants.ApplicationSourceName;
+		listener.Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData;
+		listener.ActivityStarted = a => activities.Add(a);
+		ActivitySource.AddActivityListener(listener);
+
+		var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+		tracking.ExistsAsync(message.MessageId, default).Returns(false);
+		sender.SendAsync(message, default).Returns(EmailSendResult.Ok(message.MessageId));
+
+		await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+		var activity = Assert.Single(activities);
+		Assert.NotNull(activity);
+		Assert.Contains("Email", activity.DisplayName);
+		Assert.Equal("EmailVerification", activity.GetTagItem(TelemetryTags.EmailType));
+		Assert.Equal("user@test.com", activity.GetTagItem(TelemetryTags.EmailRecipient));
+		Assert.Equal(message.MessageId, activity.GetTagItem(TelemetryTags.EmailMessageId));
+		Assert.Equal(1, activity.GetTagItem(TelemetryTags.EmailAttempt));
+	}
+
+	[Fact]
+	public async Task ExecuteAsync_ShouldSetErrorStatus_WhenEmailFails()
+	{
+		var activities = new List<Activity>();
+		using var listener = new ActivityListener();
+		listener.ShouldListenTo = source => source.Name == TelemetryConstants.ApplicationSourceName;
+		listener.Sample = (ref ActivityCreationOptions<ActivityContext> _) => ActivitySamplingResult.AllData;
+		listener.ActivityStarted = a => activities.Add(a);
+		ActivitySource.AddActivityListener(listener);
+
+		var message = new EmailMessage(EmailType.EmailVerification, "user@test.com", "Subject");
+		tracking.ExistsAsync(message.MessageId, default).Returns(false);
+		sender.SendAsync(message, default)
+			.Returns(EmailSendResult.Fail(message.MessageId, "SMTP error", isTransient: false));
+
+		await job.ExecuteAsync(message, null, Substitute.For<IJobCancellationToken>());
+
+		var activity = Assert.Single(activities);
+		Assert.NotNull(activity);
+		Assert.Equal(ActivityStatusCode.Error, activity.Status);
 	}
 }

@@ -4,5 +4,6 @@ public enum EmailType
 {
     EmailVerification,
     EmailVerificationResend,
-    PasswordReset
+    PasswordReset,
+    EmailInvitation
 }

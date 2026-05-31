@@ -12,5 +12,6 @@ public record UpdateEventCommand(
 	string Name,
 	string? Address,
 	string? Description,
-	string? AvgCost
+	string? AvgCost,
+	string? ActivityType
 ) : ICommand<Result<Guid>>;

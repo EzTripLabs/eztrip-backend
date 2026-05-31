@@ -90,17 +90,40 @@ public class Participant : Entity
 		UpdatedAt = DateTime.UtcNow;
 	}
 
-	public void RemoveFromTheTrip(Guid removedBy)
+	public void RemoveFromTheTrip(Guid? removedBy = null)
 	{
 		Active = false;
 		IsAdmin = false;
 		UpdatedAt = DateTime.UtcNow;
 
-		RaiseDomainEvent(new ParticipantRemovedDomainEvent(
+		if (removedBy is not null)
+		{
+			RaiseDomainEvent(new ParticipantRemovedDomainEvent(
+				TripId,
+				UserId,
+				removedBy.Value
+			));
+		}
+	}
+
+	public void TransferAdminTo(Participant newAdmin)
+	{
+		IsAdmin = false;
+		UpdatedAt = DateTime.UtcNow;
+
+		newAdmin.MakeAdmin();
+
+		RaiseDomainEvent(new ParticipantAdminTransferredDomainEvent(
 			TripId,
 			UserId,
-			removedBy
+			newAdmin.UserId
 		));
+	}
+
+	public void MakeAdmin()
+	{
+		IsAdmin = true;
+		UpdatedAt = DateTime.UtcNow;
 	}
 
 	public void ReactivateOnTheTrip()

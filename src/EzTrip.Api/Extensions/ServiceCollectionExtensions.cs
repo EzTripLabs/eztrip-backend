@@ -20,6 +20,8 @@ using OpenTelemetry.Metrics;
 using OpenTelemetry.Resources;
 using OpenTelemetry.Trace;
 using Shared.Kernel.Email.Abstractions;
+using Shared.Observability;
+using Trips.Infrastructure.Observability.Hangfire;
 using Shared.Kernel.Email.Configuration;
 using Shared.Kernel.Email.Contracts;
 using Shared.Kernel.Email.Localization;
@@ -105,6 +107,7 @@ public static class ServiceCollectionExtensions
 			config.RegisterServicesFromAssembly(typeof(EzTrip.Api.AssemblyReference).Assembly);
 
 			config.AddOpenBehavior(typeof(RequestLoggingPipelineBehavior<,>));
+			config.AddOpenBehavior(typeof(TelemetryBehavior<,>));
 		});
 
 		return services;
@@ -190,21 +193,25 @@ public static class ServiceCollectionExtensions
 
 	public static IServiceCollection AddTracingAndMetrics(this IServiceCollection services, IConfiguration config)
 	{
-		var otlpEndpoint = new Uri(config.GetValue<string>(
+		var otlpEndpointValue = config.GetValue<string>(
 			"OpenTelemetry:OtelExporterOtlpEndpoint"
-		));
+		);
 
 		services.AddOpenTelemetry()
-			.ConfigureResource(resource => resource.AddService("EzTrip.Api"))
+			.ConfigureResource(resource => resource.AddService(TelemetryConstants.ServiceName))
 			.WithTracing(tracing =>
 			{
 				tracing
 					.AddAspNetCoreInstrumentation()
 					.AddHttpClientInstrumentation()
 					.AddAWSInstrumentation()
-					.AddNpgsql();
+					.AddNpgsql()
+					.AddRedisInstrumentation()
+					.AddSource(TelemetryConstants.HangfireSourceName)
+					.AddSource(TelemetryConstants.ApplicationSourceName);
 
-				tracing.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+				if (otlpEndpointValue is not null)
+					tracing.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpointValue));
 			})
 			.WithMetrics(metrics =>
 			{
@@ -214,7 +221,8 @@ public static class ServiceCollectionExtensions
 					.AddAWSInstrumentation()
 					.AddNpgsqlInstrumentation();
 
-				metrics.AddOtlpExporter(options => options.Endpoint = otlpEndpoint);
+				if (otlpEndpointValue is not null)
+					metrics.AddOtlpExporter(options => options.Endpoint = new Uri(otlpEndpointValue));
 			});
 
 		return services;
@@ -239,6 +247,8 @@ public static class ServiceCollectionExtensions
 			serverOptions.Queues = ["emails", "default"];
 			serverOptions.WorkerCount = 5;
 		});
+
+		services.AddHangfireTelemetry();
 
 		return services;
 	}
@@ -295,6 +305,7 @@ public static class ServiceCollectionExtensions
 				AuthFlowSettings = config.GetSection("AuthFlowSettings").Get<AuthFlowSettings>() ?? new AuthFlowSettings(),
 				GoogleOAuthSettings = config.GetSection("GoogleOAuth").Get<GoogleOAuthSettings>() ?? new GoogleOAuthSettings(),
 				InvitationLinkSettings = config.GetSection("InvitationLink").Get<InvitationLinkSettings>() ?? new InvitationLinkSettings(),
+				EmailInvitationSettings = config.GetSection("EmailInvitationSettings").Get<EmailInvitationSettings>() ?? new EmailInvitationSettings(),
 				UrlSettings = config.GetSection("UrlSettings").Get<UrlSettings>() ?? new UrlSettings(),
 			}
 		);
@@ -316,7 +327,7 @@ public static class ServiceCollectionExtensions
 			return S3ClientFactory.Create(storageConfig);
 		});
 
-		services.AddSingleton<InvitationLinkGenerator>();
+		services.AddSingleton<InvitationGenerator>();
 
 		services.AddScoped<MediaService>();
 

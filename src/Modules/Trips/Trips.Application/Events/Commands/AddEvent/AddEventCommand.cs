@@ -11,6 +11,7 @@ public record AddEventCommand(
 	string? Address,
 	string? Description,
 	string? AvgCost,
+	string? ActivityType,
 	Guid? CreatedBy,
 	List<Guid>? ParticipantIds
 ) : ICommand<Result<Guid>>;

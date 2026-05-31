@@ -1,0 +1,157 @@
+<mjml>
+	<mj-head>
+		<mj-title>{{subjectText}}</mj-title>
+		<mj-preview>{{previewText}}</mj-preview>
+
+		<mj-raw>
+			<meta name="color-scheme" content="light dark">
+				<meta name="supported-color-schemes" content="light dark">
+    </mj-raw>
+
+		<mj-attributes>
+			<mj-all font-family="Plus Jakarta Sans, Ubuntu, Arial, sans-serif" />
+			<mj-text color="#111827" font-size="16px" line-height="1.6" />
+			<mj-button
+			  background-color="#7033FF"
+			  color="#FFFFFF"
+			  font-size="16px"
+			  font-weight="600"
+			  border-radius="20px"
+			  inner-padding="10px 22px"
+      />
+			<mj-section padding="0" />
+			<mj-column padding="0" />
+		</mj-attributes>
+
+		<mj-style inline="inline">
+			.email-bg {
+			padding: 12px;
+			background-color: #f5f7fb !important;
+			}
+			.card {
+			background-color: #ffffff !important;
+			border: 1px solid #e4e4e7 !important;
+			border-radius: 20px !important;
+			}
+			.title div {
+			color: #09090b !important;
+			font-size: 22px !important;
+			font-weight: 800 !important;
+			letter-spacing: -1.5px !important;
+			}
+			.description div {
+			color: #71717a !important;
+			font-size: 16px !important;
+			line-height: 1.7 !important;
+			}
+			.inviter-name div {
+			color: #09090b !important;
+			font-weight: 600 !important;
+			}
+			.trip-name div {
+			color: #7033ff !important;
+			font-weight: 700 !important;
+			}
+			.footer-text div {
+			color: #a1a1aa !important;
+			font-size: 13px !important;
+			}
+			.button td,
+			.button a {
+			background: #7033ff !important;
+			color: #ffffff !important;
+			border-radius: 20px !important;
+			}
+
+			@media (prefers-color-scheme: dark) {
+			.email-bg { background-color: #38383d !important; }
+			.card { background-color: #404046 !important; border-color: #52525b !important; }
+			.title div { color: #fafafa !important; }
+			.description div { color: #d4d4d8 !important; }
+			.inviter-name div { color: #fafafa !important; }
+			.trip-name div { color: #8b5bfd !important; }
+			.footer-text div { color: #a1a1aa !important; }
+			.button td, .button a { background: #8b5bfd !important; }
+			}
+
+			[data-ogsc] .email-bg { background-color: #38383d !important; }
+			[data-ogsc] .card { background-color: #404046 !important; border-color: #52525b !important; }
+			[data-ogsc] .title div { color: #fafafa !important; }
+			[data-ogsc] .description div { color: #d4d4d8 !important; }
+			[data-ogsc] .inviter-name div { color: #fafafa !important; }
+			[data-ogsc] .trip-name div { color: #8b5bfd !important; }
+			[data-ogsc] .button td, .button a { background: #8b5bfd !important; }
+		</mj-style>
+	</mj-head>
+
+	<mj-body css-class="email-bg" background-color="#F5F7FB">
+		<mj-wrapper css-class="card" padding="32px 20px">
+			<!-- LOGO -->
+			<mj-section padding="0 0 24px 0">
+				<mj-column>
+					<mj-image
+						width="100px"
+						align="left"
+						padding="0"
+						alt="EzTrip"
+						src="{{logoUrl}}" />
+				</mj-column>
+			</mj-section>
+
+			<!-- TITLE -->
+			<mj-section padding="0">
+				<mj-column>
+					<mj-text css-class="title" padding="0 0 8px 0">
+						{{email.email-invitation.title}}
+					</mj-text>
+
+					<mj-text css-class="description" padding="0 0 8px 0">
+						{{helloText}}
+					</mj-text>
+				</mj-column>
+			</mj-section>
+
+			<!-- INVITER INFO -->
+			<mj-section padding="0 0 24px 0">
+				<mj-column>
+					<mj-text css-class="description" padding="0 0 4px 0">
+						{{bodyText}}
+					</mj-text>
+				</mj-column>
+			</mj-section>
+
+			<!-- CTA BUTTON -->
+			<mj-section padding="0">
+				<mj-column>
+					<mj-button css-class="button" href="{{invitationUrl}}" padding="0">
+						{{ctaText}}
+					</mj-button>
+				</mj-column>
+			</mj-section>
+
+			<!-- FOOTER -->
+			<mj-section padding="24px 0 0 0">
+				<mj-column>
+					<mj-text css-class="footer-text" padding="0">
+						{{footerText}}
+					</mj-text>
+				</mj-column>
+			</mj-section>
+		</mj-wrapper>
+
+		<!-- POST-CARD FOOTER -->
+		<mj-section padding="16px 20px 32px 20px">
+			<mj-column>
+				<mj-text css-class="footer-text" align="center" padding="0 0 4px 0">
+					{{email.common.footer.contact}}
+				</mj-text>
+				<mj-text css-class="footer-text" align="center" padding="0 0 8px 0">
+					&#169; {{year}} {{email.common.footer.rights}}
+				</mj-text>
+				<mj-text css-class="footer-link" align="center" padding="0">
+					<a href="{{unsubscribeUrl}}">{{email.common.unsubscribe}}</a>
+				</mj-text>
+			</mj-column>
+		</mj-section>
+	</mj-body>
+</mjml>

@@ -2,6 +2,7 @@
 using EzTrip.Api.Dtos.Auth;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Trips.Application.Auth.Commands.ConfirmEmailCommand;
 using Trips.Application.Auth.Commands.ForgotPasswordCommand;
 using Trips.Application.Auth.Commands.LoginCommand;
@@ -16,6 +17,7 @@ namespace EzTrip.Api.Controllers;
 
 [ApiController]
 [Route("auth")]
+[EnableRateLimiting("Auth")]
 public class AuthController : ControllerBase
 {
 	private readonly IMediator mediator;
@@ -23,6 +25,7 @@ public class AuthController : ControllerBase
 	public AuthController(IMediator mediator) => this.mediator = mediator;
 
 	[HttpPost("register")]
+	[EnableRateLimiting("AuthEmail")]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -65,6 +68,7 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("verify-email/resend")]
+	[EnableRateLimiting("AuthEmail")]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> ResendVerificationEmail([FromBody] ResendVerificationEmailRequest request)
@@ -80,6 +84,7 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("login")]
+	[EnableRateLimiting("AuthStrict")]
 	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(AuthResponse))]
 	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -101,6 +106,7 @@ public class AuthController : ControllerBase
 	}
 
 	[HttpPost("forgot-password")]
+	[EnableRateLimiting("AuthEmail")]
 	[ProducesResponseType(StatusCodes.Status200OK)]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequest request)

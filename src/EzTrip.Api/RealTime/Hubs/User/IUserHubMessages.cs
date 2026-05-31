@@ -1,9 +1,11 @@
+using EzTrip.Api.RealTime.Hubs.User.Messages;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
+using EzTrip.Api.RealTime.Hubs.User.Messages.User;
 
 namespace EzTrip.Api.RealTime.Hubs.User;
 
@@ -21,6 +23,7 @@ public interface IUserHubMessages
 	#region Participant
 	public Task ParticipantJoined(ParticipantJoinedMessage message);
 	public Task ParticipantRemoved(ParticipantRemovedMessage message);
+	public Task AdminTransferred(AdminTransferredMessage message);
 	#endregion
 
 	#region Permission
@@ -33,9 +36,19 @@ public interface IUserHubMessages
 	public Task AccessRequestRejected(AccessRequestRejectedMessage message);
 	#endregion
 
-	#region Expense
+  #region Expense
 	public Task ExpenseCreated(ExpenseCreatedMessage message);
 	public Task ExpenseUpdated(ExpenseUpdatedMessage message);
 	public Task ExpenseDeleted(ExpenseDeletedMessage message);
+	#endregion
+
+	#region EmailInvitation
+	public Task EmailInvitationCreated(EmailInvitationCreatedMessage message);
+	public Task EmailInvitationRevoked(EmailInvitationRevokedMessage message);
+	public Task EmailInvitationAccepted(EmailInvitationAcceptedMessage message);
+  #endregion
+	  
+	#region User
+	public Task ForceLogout(ForceLogoutMessage message);
 	#endregion
 }
