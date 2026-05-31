@@ -15,8 +15,15 @@ public class TripSummary
 	public DateTime UpdatedAt { get; private set; }
 	public IEnumerable<ParticipantSummary> Participants { get; private set; }
 
+	// Orçamento pessoal do solicitante (null quando não há requester ou ele não definiu um).
+	public ParticipantBudgetSummary? Budget { get; private set; }
 
-	public TripSummary(Entities.Trip.Trip trip, IEnumerable<ParticipantSummary> participants)
+
+	public TripSummary(
+		Entities.Trip.Trip trip,
+		IEnumerable<ParticipantSummary> participants,
+		ParticipantBudgetSummary? budget = null
+	)
 	{
 		Id = trip.Id;
 		Name = trip.Name;
@@ -28,5 +35,6 @@ public class TripSummary
 		CreatedAt = trip.CreatedAt;
 		UpdatedAt = trip.UpdatedAt;
 		Participants = participants;
+		Budget = budget;
 	}
 }

@@ -8,6 +8,8 @@ public interface IExpenseRepository
 
 	public Task<IEnumerable<Expense>> FindAllByTripId(Guid tripId, Guid requesterUserId);
 
+	public Task<decimal> SumOwedAmountByUser(Guid tripId, Guid userId, string currency);
+
 	public Task Insert(Expense expense);
 
 	public Task Update(Expense expense);

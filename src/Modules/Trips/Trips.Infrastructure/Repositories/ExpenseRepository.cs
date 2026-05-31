@@ -105,6 +105,24 @@ public class ExpenseRepository : IExpenseRepository
 		});
 	}
 
+	public async Task<decimal> SumOwedAmountByUser(Guid tripId, Guid userId, string currency)
+	{
+		var sql = @"
+			SELECT COALESCE(SUM(ea.owed_amount), 0)
+			FROM expense_assignments ea
+			INNER JOIN expenses e ON e.id = ea.expense_id
+			WHERE e.trip_id = @tripId
+			  AND ea.user_id = @userId
+			  AND e.currency = @currency
+		";
+
+		return await connection.ExecuteScalarAsync<decimal>(
+			sql,
+			new { tripId, userId, currency },
+			transaction
+		).ConfigureAwait(false);
+	}
+
 	public async Task Update(Expense expense)
 	{
 		var dao = ExpenseDao.FromEntity(expense);

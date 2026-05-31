@@ -1,6 +1,7 @@
 ﻿using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
 using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.Aggregates.Trip.Participant;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Trips.Queries.GetTripById;
@@ -25,8 +26,26 @@ public class GetTripByIdQueryHandler : IQueryHandler<GetTripByIdQuery, TripSumma
 
 		var participantsSummaries = await unitOfWork.ParticipantRepository.FindSummariesByTripsIds([request.TripId]);
 
-		var tripSummary = new TripSummary(trip, participantsSummaries);
+		var budget = await BuildRequesterBudgetAsync(request.TripId, request.RequesterUserId);
+
+		var tripSummary = new TripSummary(trip, participantsSummaries, budget);
 
 		return tripSummary;
+	}
+
+	// O orçamento é pessoal: só calculamos o do participante que fez a requisição.
+	private async Task<ParticipantBudgetSummary?> BuildRequesterBudgetAsync(Guid tripId, Guid? requesterUserId)
+	{
+		if (requesterUserId is not Guid userId)
+			return null;
+
+		var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripId, userId);
+
+		if (participant?.Budget is not decimal amount || participant.BudgetCurrency is not string currency)
+			return null;
+
+		var used = await unitOfWork.ExpenseRepository.SumOwedAmountByUser(tripId, userId, currency);
+
+		return ParticipantBudgetSummary.Create(amount, currency, used);
 	}
 }
