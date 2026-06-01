@@ -11,6 +11,7 @@ using Trips.Application.Events.Commands.DeleteEvent;
 using Trips.Application.Events.Commands.GenerateEvents;
 using Trips.Application.Events.Commands.RemoveEventParticipant;
 using Trips.Application.Events.Commands.UpdateEvent;
+using Trips.Application.Events.Queries.GetEventDetails;
 using Trips.Application.Events.Queries.GetEventsByTripId;
 using Trips.Domain.ValueObjects;
 
@@ -39,6 +40,29 @@ public class EventsController : ControllerBase
 		var result = await mediator.Send(query);
 
 		return Ok(new GetEventsResponse(result));
+	}
+
+	[HttpGet("{eventId:guid}")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetEventDetailsResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden)]
+	[ProducesResponseType(StatusCodes.Status404NotFound)]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> GetEventDetails(
+		[FromRoute] Guid tripId,
+		[FromRoute] Guid eventId
+	)
+	{
+		var userId = User.GetId();
+
+		var query = new GetEventDetailsQuery(tripId, eventId, userId);
+
+		var result = await mediator.Send(query);
+
+		if (result is null)
+			return NotFound("Event not found");
+
+		return Ok(GetEventDetailsResponse.FromResult(result));
 	}
 
 	[HttpPost("generate")]
