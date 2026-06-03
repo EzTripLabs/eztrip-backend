@@ -48,7 +48,18 @@ public class EventParticipantRepository : IEventParticipantRepository
 
 	public async Task<IEnumerable<Guid>> FindUserIdsByEventId(Guid eventId)
 	{
-		var sql = "SELECT user_id FROM event_participants WHERE event_id = @eventId";
+		var sql = @"
+			SELECT p.user_id
+			FROM events e
+			INNER JOIN event_participants ep ON
+				e.id = ep.event_id
+			INNER JOIN participants p ON
+				p.trip_id = e.trip_id
+				AND p.user_id = ep.user_id
+				AND p.active = TRUE
+			WHERE
+				e.id = @eventId";
+
 		return await connection.QueryAsync<Guid>(sql, new { eventId }, transaction).ConfigureAwait(false);
 	}
 }
