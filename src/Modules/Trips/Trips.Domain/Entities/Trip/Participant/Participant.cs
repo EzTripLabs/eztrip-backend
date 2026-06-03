@@ -11,6 +11,8 @@ public class Participant : Entity
 	public bool Active { get; private set; }
 	public DateTime CreatedAt { get; private set; }
 	public DateTime UpdatedAt { get; private set; }
+	public decimal? Budget { get; private set; }
+	public string? BudgetCurrency { get; private set; }
 
 	private Participant() { }
 
@@ -20,7 +22,9 @@ public class Participant : Entity
 		bool isAdmin,
 		bool active,
 		DateTime createdAt,
-		DateTime updatedAt
+		DateTime updatedAt,
+		decimal? budget = null,
+		string? budgetCurrency = null
 	)
 	{
 		TripId = tripId;
@@ -29,6 +33,8 @@ public class Participant : Entity
 		Active = active;
 		CreatedAt = createdAt;
 		UpdatedAt = updatedAt;
+		Budget = budget;
+		BudgetCurrency = budgetCurrency;
 	}
 
 	public static Participant CreateAsAdmin(Guid tripId, Guid userId)
@@ -71,6 +77,19 @@ public class Participant : Entity
 		return participant;
 	}
 
+	public void SetBudget(decimal amount, string currency)
+	{
+		if (amount <= 0)
+			throw new InvalidOperationException("Budget amount must be greater than zero.");
+
+		if (string.IsNullOrWhiteSpace(currency))
+			throw new InvalidOperationException("Budget currency is required.");
+
+		Budget = amount;
+		BudgetCurrency = currency;
+		UpdatedAt = DateTime.UtcNow;
+	}
+
 	public void RemoveFromTheTrip(Guid? removedBy = null)
 	{
 		Active = false;
@@ -82,7 +101,7 @@ public class Participant : Entity
 			RaiseDomainEvent(new ParticipantRemovedDomainEvent(
 				TripId,
 				UserId,
-				removedBy ?? Guid.Empty
+				removedBy.Value
 			));
 		}
 	}

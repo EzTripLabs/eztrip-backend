@@ -108,6 +108,8 @@ public class TripsController : ControllerBase
 		return Ok();
 	}
 
+
+
 	[HttpDelete("{tripId:guid}")]
 	[ParticipantPermission]
 	[ProducesResponseType(StatusCodes.Status200OK)]

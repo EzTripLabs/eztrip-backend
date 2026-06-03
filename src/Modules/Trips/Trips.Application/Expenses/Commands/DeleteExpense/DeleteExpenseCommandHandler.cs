@@ -33,9 +33,11 @@ public class DeleteExpenseCommandHandler : CommandHandler<DeleteExpenseCommand>
 		if (!canDelete)
 			return "Only the owner or an admin can delete this expense";
 
+		var involvedUserIds = expense.GetInvolvedUserIds().ToList();
+
 		await UnitOfWork.ExpenseRepository.Delete(request.ExpenseId).ConfigureAwait(false);
 
-		DomainEvents.Add(new ExpenseDeletedDomainEvent(request.ExpenseId, request.TripId));
+		DomainEvents.Add(new ExpenseDeletedDomainEvent(request.ExpenseId, request.TripId, involvedUserIds.AsReadOnly()));
 		await DispatchDomainEventsAsync(cancellationToken).ConfigureAwait(false);
 
 		return Result.Success();

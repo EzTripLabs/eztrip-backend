@@ -28,7 +28,14 @@ public abstract class CommandHandler<TCommand, TResponse>
 		{
 			foreach (var domainEvent in DomainEvents)
 			{
-				await Mediator.Publish(domainEvent, cancellationToken).ConfigureAwait(false);
+				try
+				{
+					await Mediator.Publish(domainEvent, cancellationToken).ConfigureAwait(false);
+				}
+				catch (Exception ex)
+				{
+					Logger.LogError(ex, "Failed to publish domain event {DomainEventType}", domainEvent.GetType().Name);
+				}
 			}
 		}
 	}
@@ -61,7 +68,14 @@ public abstract class CommandHandler<TCommand>
 		{
 			foreach (var domainEvent in DomainEvents)
 			{
-				await Mediator.Publish(domainEvent, cancellationToken).ConfigureAwait(false);
+				try
+				{
+					await Mediator.Publish(domainEvent, cancellationToken).ConfigureAwait(false);
+				}
+				catch (Exception ex)
+				{
+					Logger.LogError(ex, "Failed to publish domain event {DomainEventType}", domainEvent.GetType().Name);
+				}
 			}
 		}
 	}

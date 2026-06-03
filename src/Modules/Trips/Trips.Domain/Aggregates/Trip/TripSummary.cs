@@ -15,8 +15,10 @@ public class TripSummary
 	public DateTime UpdatedAt { get; private set; }
 	public IEnumerable<ParticipantSummary> Participants { get; private set; }
 
-
-	public TripSummary(Entities.Trip.Trip trip, IEnumerable<ParticipantSummary> participants)
+	public TripSummary(
+		Entities.Trip.Trip trip,
+		IEnumerable<ParticipantSummary> participants
+	)
 	{
 		Id = trip.Id;
 		Name = trip.Name;

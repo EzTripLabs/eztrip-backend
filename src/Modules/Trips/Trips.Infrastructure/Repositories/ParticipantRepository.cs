@@ -302,6 +302,8 @@ public class ParticipantDao
 	public bool active { get; set; }
 	public DateTime created_at { get; set; }
 	public DateTime updated_at { get; set; }
+	public decimal? budget { get; set; }
+	public string? budget_currency { get; set; }
 
 	public ParticipantDao() { }
 
@@ -312,7 +314,9 @@ public class ParticipantDao
 		is_admin = entity.IsAdmin,
 		active = entity.Active,
 		created_at = entity.CreatedAt,
-		updated_at = entity.UpdatedAt
+		updated_at = entity.UpdatedAt,
+		budget = entity.Budget,
+		budget_currency = entity.BudgetCurrency
 	};
 
 	public Participant Export() => new(
@@ -321,7 +325,9 @@ public class ParticipantDao
 		is_admin,
 		active,
 		created_at,
-		updated_at
+		updated_at,
+		budget,
+		budget_currency
 	);
 }
 

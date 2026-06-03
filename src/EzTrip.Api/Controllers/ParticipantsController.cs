@@ -6,8 +6,11 @@ using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Trips.Application.Participants.Commands.RemoveParticipant;
+using Trips.Application.Participants.Commands.SetParticipantBudget;
 using Trips.Application.Participants.Commands.UpdatePermissions;
 using Trips.Application.Participants.Queries.FindParticipantPermissions;
+using Trips.Application.Participants.Queries.GetParticipantBudget;
+using Trips.Domain.Aggregates.Trip.Participant;
 
 namespace EzTrip.Api.Controllers;
 
@@ -114,11 +117,44 @@ public class ParticipantsController : ControllerBase
 
 		var command = new UpdatePermissionsCommand(tripId, participantId, request.Permissions);
 
-		var result = await mediator.Send(command);
+		await mediator.Send(command);
+
+		return Ok();
+	}
+
+	#region Budget
+
+	[HttpGet("me/budget")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(ParticipantBudgetSummary))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> GetBudget([FromRoute] Guid tripId)
+	{
+		var query = new GetParticipantBudgetQuery(tripId, User.GetId());
+
+		var result = await mediator.Send(query);
+
+		return Ok(result);
+	}
+
+	[HttpPut("me/budget")]
+	[ParticipantPermission]
+	[ProducesResponseType(StatusCodes.Status200OK)]
+	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
+	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
+	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
+	public async Task<IActionResult> SetBudget([FromRoute] Guid tripId, [FromBody] SetParticipantBudgetRequest request)
+	{
+		var command = new SetParticipantBudgetCommand(tripId, User.GetId(), request.Amount, request.Currency);
+
+		var result = await mediator.Send(command).ConfigureAwait(false);
 
 		if (!result.IsSuccess)
 			return BadRequest(ErrorResponse.FromResult(result));
 
 		return Ok();
 	}
+
+	#endregion
 }

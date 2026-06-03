@@ -5,12 +5,14 @@ using EzTrip.Api.RealTime.Hubs.User.Messages;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Budget;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
 using EzTrip.Api.RealTime.Hubs.User.Messages.User;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.Aggregates.Trip.Participant;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip;
 using Trips.Domain.Events.Trip.Expense;
@@ -53,8 +55,8 @@ public class RealTimeEventsHandler :
 	IDomainEventHandler<EmailInvitationCreatedDomainEvent>,
 	IDomainEventHandler<EmailInvitationRevokedDomainEvent>,
 	IDomainEventHandler<EmailInvitationAcceptedDomainEvent>,
-  
-    // User
+
+	// User
 	IDomainEventHandler<AccountDeletedDomainEvent>
 {
 	private readonly ILogger logger;
@@ -295,12 +297,16 @@ public class RealTimeEventsHandler :
 					.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
 					.ExpenseCreated(message);
 
+				await NotifyBudgetUpdatesAsync(domainEvent.TripId, expense.GetInvolvedUserIds());
+
 				return;
 			}
 
 			await hubContext.Clients
 				.Group(UserHub.TripGroup(domainEvent.TripId))
 				.ExpenseCreated(message);
+
+			await NotifyBudgetUpdatesAsync(domainEvent.TripId, expense.GetInvolvedUserIds());
 		});
 	}
 
@@ -321,12 +327,16 @@ public class RealTimeEventsHandler :
 					.Users(expense.GetInvolvedUserIds().Select(id => id.ToString()))
 					.ExpenseUpdated(message);
 
+				await NotifyBudgetUpdatesAsync(domainEvent.TripId, expense.GetInvolvedUserIds());
+
 				return;
 			}
 
 			await hubContext.Clients
 				.Group(UserHub.TripGroup(domainEvent.TripId))
 				.ExpenseUpdated(message);
+
+			await NotifyBudgetUpdatesAsync(domainEvent.TripId, expense.GetInvolvedUserIds());
 		});
 	}
 
@@ -339,6 +349,8 @@ public class RealTimeEventsHandler :
 			await hubContext.Clients
 				.Group(UserHub.TripGroup(domainEvent.TripId))
 				.ExpenseDeleted(message);
+
+			await NotifyBudgetUpdatesAsync(domainEvent.TripId, domainEvent.InvolvedUserIds);
 		});
 	}
 
@@ -398,8 +410,8 @@ public class RealTimeEventsHandler :
 
 	#endregion
 
-  
-  #region User
+
+	#region User
 
 	public async Task Handle(AccountDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
 	{
@@ -408,10 +420,31 @@ public class RealTimeEventsHandler :
 		await hubContext.Clients
 			.User(domainEvent.UserId.ToString())
 			.ForceLogout(forceLogoutMessage);
-  }
-  
-  #endregion
+	}
 
+	#endregion
+
+
+	private async Task NotifyBudgetUpdatesAsync(Guid tripId, IEnumerable<Guid> userIds)
+	{
+		foreach (var userId in userIds)
+		{
+			var participant = await unitOfWork.ParticipantRepository.FindByTripIdAndUserId(tripId, userId);
+
+			if (participant?.Budget is not decimal amount || participant.BudgetCurrency is not string currency)
+				continue;
+
+			var used = await unitOfWork.ExpenseRepository.SumOwedAmountByUser(tripId, userId, currency);
+
+			var budgetSummary = ParticipantBudgetSummary.Create(amount, currency, used);
+
+			var message = new ParticipantBudgetUpdatedMessage(tripId, budgetSummary);
+
+			await hubContext.Clients
+				.User(userId.ToString())
+				.BudgetUpdated(message);
+		}
+	}
 
 	private static async Task HandleWithTrace<T>(T _domainEvent, string eventName, Func<Task> handler)
 	{
