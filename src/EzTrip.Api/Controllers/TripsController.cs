@@ -1,13 +1,11 @@
 using EzTrip.Api.Attributes.ParticipantPermission;
 using EzTrip.Api.Dtos;
-using EzTrip.Api.Dtos.Participants;
 using EzTrip.Api.Dtos.Permissions;
 using EzTrip.Api.Dtos.Trips;
 using EzTrip.Api.Extensions;
 using MediatR;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Trips.Application.Participants.Commands.SetParticipantBudget;
 using Trips.Application.Trips.Commands.CreateTrip;
 using Trips.Application.Trips.Commands.DeleteTrip;
 using Trips.Application.Trips.Commands.UpdateTrip;
@@ -50,7 +48,7 @@ public class TripsController : ControllerBase
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
 	public async Task<IActionResult> GetById([FromRoute] Guid tripId)
 	{
-		var query = new GetTripByIdQuery(tripId, User.GetId());
+		var query = new GetTripByIdQuery(tripId);
 
 		var result = await mediator.Send(query);
 
@@ -110,23 +108,7 @@ public class TripsController : ControllerBase
 		return Ok();
 	}
 
-	[HttpPut("{tripId:guid}/budget")]
-	[ParticipantPermission(PermissionModule.Expenses.Add)]
-	[ProducesResponseType(StatusCodes.Status200OK)]
-	[ProducesResponseType(StatusCodes.Status400BadRequest, Type = typeof(ErrorResponse))]
-	[ProducesResponseType(StatusCodes.Status403Forbidden, Type = typeof(string))]
-	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
-	public async Task<IActionResult> SetBudget([FromRoute] Guid tripId, [FromBody] SetParticipantBudgetRequest request)
-	{
-		var command = new SetParticipantBudgetCommand(tripId, User.GetId(), request.Amount, request.Currency);
 
-		var result = await mediator.Send(command).ConfigureAwait(false);
-
-		if (!result.IsSuccess)
-			return BadRequest(ErrorResponse.FromResult(result));
-
-		return Ok();
-	}
 
 	[HttpDelete("{tripId:guid}")]
 	[ParticipantPermission]
