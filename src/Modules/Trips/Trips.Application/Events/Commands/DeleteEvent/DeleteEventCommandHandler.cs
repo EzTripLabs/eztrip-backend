@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
+using Trips.Domain.Events.Trip.Event;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Events.Commands.DeleteEvent;
@@ -39,6 +40,9 @@ public class DeleteEventCommandHandler : CommandHandler<DeleteEventCommand, Guid
 			return "Only the owner or an admin can delete this event";
 
 		await UnitOfWork.EventRepository.Delete(request.EventId);
+
+		DomainEvents.Add(new EventDeletedDomainEvent(request.EventId, request.TripId));
+		await DispatchDomainEventsAsync(cancellationToken);
 
 		return Result<Guid>.Success(request.EventId);
 	}

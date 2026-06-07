@@ -1,4 +1,5 @@
 using Trips.Domain.Primitives;
+using Trips.Domain.Events.Trip.Event;
 
 namespace Trips.Domain.Entities.Trip.Event;
 
@@ -56,7 +57,7 @@ public class Event : Entity
 		Guid? createdBy
 	)
 	{
-		return new Event()
+		var tripEvent = new Event()
 		{
 			Id = Guid.CreateVersion7(),
 			TripId = tripId,
@@ -70,6 +71,10 @@ public class Event : Entity
 			CreatedAt = DateTime.UtcNow,
 			UpdatedAt = DateTime.UtcNow
 		};
+
+		tripEvent.RaiseDomainEvent(new EventCreatedDomainEvent(tripEvent.Id, tripEvent.TripId));
+
+		return tripEvent;
 	}
 
 	public void Update(
@@ -89,5 +94,7 @@ public class Event : Entity
 		Metadata = metadata;
 
 		UpdatedAt = DateTime.UtcNow;
+
+		RaiseDomainEvent(new EventUpdatedDomainEvent(Id, TripId));
 	}
 }

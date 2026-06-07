@@ -78,6 +78,9 @@ public class AddEventCommandHandler : CommandHandler<AddEventCommand, Guid>
 			}
 		}
 
+		DomainEvents.AddRange(ev.GetDomainEvents());
+		await DispatchDomainEventsAsync(cancellationToken);
+
 		return Result<Guid>.Success(ev.Id);
 	}
 }

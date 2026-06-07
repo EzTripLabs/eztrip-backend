@@ -3,21 +3,26 @@ using EzTrip.Api.Dtos.Expenses;
 using EzTrip.Api.RealTime.Hubs.User;
 using EzTrip.Api.RealTime.Hubs.User.Messages;
 using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
+using EzTrip.Api.RealTime.Hubs.User.Messages.Event;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Budget;
+using EzTrip.Api.RealTime.Hubs.User.Messages.PackingList;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
 using EzTrip.Api.RealTime.Hubs.User.Messages.User;
 using Microsoft.AspNetCore.SignalR;
 using Trips.Domain.Aggregates.Trip;
+using Trips.Domain.Aggregates.Trip.Event;
 using Trips.Domain.Aggregates.Trip.Participant;
 using Trips.Domain.Entities.User.Notification;
 using Trips.Domain.Events.Trip;
+using Trips.Domain.Events.Trip.Event;
 using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
 using Trips.Domain.Events.Trip.Invitation.EmailInvitation;
+using Trips.Domain.Events.Trip.PackingList;
 using Trips.Domain.Events.User;
 using Trips.Domain.Events.Trip.Participant;
 using Trips.Domain.Events.User.Notification;
@@ -46,10 +51,18 @@ public class RealTimeEventsHandler :
 	IDomainEventHandler<AccessRequestAcceptedDomainEvent>,
 	IDomainEventHandler<AccessRequestRejectedDomainEvent>,
 
+	// Event
+	IDomainEventHandler<EventCreatedDomainEvent>,
+	IDomainEventHandler<EventUpdatedDomainEvent>,
+	IDomainEventHandler<EventDeletedDomainEvent>,
+
 	// Expense
 	IDomainEventHandler<ExpenseCreatedDomainEvent>,
 	IDomainEventHandler<ExpenseUpdatedDomainEvent>,
 	IDomainEventHandler<ExpenseDeletedDomainEvent>,
+
+	// PackingList
+	IDomainEventHandler<PackingListUpdatedDomainEvent>,
 
 	// EmailInvitation
 	IDomainEventHandler<EmailInvitationCreatedDomainEvent>,
@@ -278,6 +291,57 @@ public class RealTimeEventsHandler :
 	#endregion
 
 
+	#region Event
+
+	public async Task Handle(EventCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		await HandleWithTrace(domainEvent, "EventCreated", async () =>
+		{
+			var eventSummary = await FindEventSummary(domainEvent.EventId);
+
+			if (eventSummary is null)
+				return;
+
+			var message = new EventCreatedMessage(domainEvent.TripId, eventSummary);
+
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.EventCreated(message);
+		});
+	}
+
+	public async Task Handle(EventUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		await HandleWithTrace(domainEvent, "EventUpdated", async () =>
+		{
+			var eventSummary = await FindEventSummary(domainEvent.EventId);
+
+			if (eventSummary is null)
+				return;
+
+			var message = new EventUpdatedMessage(domainEvent.TripId, eventSummary);
+
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.EventUpdated(message);
+		});
+	}
+
+	public async Task Handle(EventDeletedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		await HandleWithTrace(domainEvent, "EventDeleted", async () =>
+		{
+			var message = new EventDeletedMessage(domainEvent.EventId, domainEvent.TripId);
+
+			await hubContext.Clients
+				.Group(UserHub.TripGroup(domainEvent.TripId))
+				.EventDeleted(message);
+		});
+	}
+
+	#endregion
+
+
 	#region Expense
 
 	public async Task Handle(ExpenseCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -357,6 +421,35 @@ public class RealTimeEventsHandler :
 	#endregion
 
 
+	#region PackingList
+
+	public async Task Handle(PackingListUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
+	{
+		await HandleWithTrace(domainEvent, "PackingListUpdated", async () =>
+		{
+			var packingList = await unitOfWork.PackingListRepository.FindSummary(
+				domainEvent.TripId,
+				domainEvent.UserId
+			);
+
+			if (packingList is null)
+				return;
+
+			var message = new PackingListUpdatedMessage(
+				domainEvent.TripId,
+				domainEvent.UserId,
+				packingList
+			);
+
+			await hubContext.Clients
+				.User(domainEvent.UserId.ToString())
+				.PackingListUpdated(message);
+		});
+	}
+
+	#endregion
+
+
 	#region EmailInvitation
 
 	public async Task Handle(EmailInvitationCreatedDomainEvent domainEvent, CancellationToken cancellationToken)
@@ -424,6 +517,18 @@ public class RealTimeEventsHandler :
 
 	#endregion
 
+
+	private async Task<EventSummary?> FindEventSummary(Guid eventId)
+	{
+		var tripEvent = await unitOfWork.EventRepository.FindById(eventId);
+
+		if (tripEvent is null)
+			return null;
+
+		var participantsIds = await unitOfWork.EventParticipantRepository.FindUserIdsByEventId(eventId);
+
+		return new EventSummary(tripEvent, participantsIds);
+	}
 
 	private async Task NotifyBudgetUpdatesAsync(Guid tripId, IEnumerable<Guid> userIds)
 	{

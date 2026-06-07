@@ -67,6 +67,9 @@ public class UpdateEventCommandHandler : CommandHandler<UpdateEventCommand, Guid
 
 		await UnitOfWork.EventRepository.Update(tripEvent);
 
+		DomainEvents.AddRange(tripEvent.GetDomainEvents());
+		await DispatchDomainEventsAsync(cancellationToken);
+
 		return Result<Guid>.Success(tripEvent.Id);
 	}
 }

@@ -101,11 +101,14 @@ public class GenerateEventsCommandHandler : CommandHandler<GenerateEventsCommand
 						endAt: s.EndAt,
 						createdBy: request.RequestedBy,
 						metadata: s.Metadata
-					));
+					)).ToList();
 
 					await unitOfWorkTx.EventRepository.BulkInsert(events);
 
 					transaction.Commit();
+
+					DomainEvents.AddRange(events.SelectMany(e => e.GetDomainEvents()));
+					await DispatchDomainEventsAsync(cancellationToken);
 
 					return Result<Guid>.Success(request.TripId);
 				}
