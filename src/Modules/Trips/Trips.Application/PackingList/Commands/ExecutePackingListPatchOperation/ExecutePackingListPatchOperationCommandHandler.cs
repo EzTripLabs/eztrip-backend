@@ -2,7 +2,7 @@
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
-using Trips.Domain.Events.Trip.PackingList;
+using Trips.Domain.Primitives;
 using Trips.Domain.Repositories;
 using Trips.Domain.Services.Trip.Packing.Patch;
 
@@ -57,17 +57,6 @@ public class ExecutePackingListPatchOperationCommandHandler
 				var (appliedVersion, conflictHint) = await service.ApplyOperations(request.BaseVersion, request.Operations);
 
 				transaction.Commit();
-
-				if (!conflictHint)
-				{
-					DomainEvents.Add(new PackingListUpdatedDomainEvent(
-						request.TripId,
-						request.UserId,
-						appliedVersion
-					));
-
-					await DispatchDomainEventsAsync(cancellationToken);
-				}
 
 				return Result<ExecutePackingListPatchOperationCommandResponse>.Success(
 					new ExecutePackingListPatchOperationCommandResponse(appliedVersion, conflictHint)

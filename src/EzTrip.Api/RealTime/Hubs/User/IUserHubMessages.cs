@@ -3,7 +3,6 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.AccessRequest;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Event;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
-using EzTrip.Api.RealTime.Hubs.User.Messages.PackingList;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Budget;
@@ -53,10 +52,6 @@ public interface IUserHubMessages
 
 	#region Budget
 	public Task BudgetUpdated(ParticipantBudgetUpdatedMessage message);
-	#endregion
-
-	#region PackingList
-	public Task PackingListUpdated(PackingListUpdatedMessage message);
 	#endregion
 
 	#region EmailInvitation

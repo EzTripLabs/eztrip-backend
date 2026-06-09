@@ -7,7 +7,6 @@ using EzTrip.Api.RealTime.Hubs.User.Messages.Event;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Expense;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Notification;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Budget;
-using EzTrip.Api.RealTime.Hubs.User.Messages.PackingList;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Participant;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Permission;
 using EzTrip.Api.RealTime.Hubs.User.Messages.Trip;
@@ -22,7 +21,6 @@ using Trips.Domain.Events.Trip.Event;
 using Trips.Domain.Events.Trip.Expense;
 using Trips.Domain.Events.Trip.Invitation.AccessRequest;
 using Trips.Domain.Events.Trip.Invitation.EmailInvitation;
-using Trips.Domain.Events.Trip.PackingList;
 using Trips.Domain.Events.User;
 using Trips.Domain.Events.Trip.Participant;
 using Trips.Domain.Events.User.Notification;
@@ -60,9 +58,6 @@ public class RealTimeEventsHandler :
 	IDomainEventHandler<ExpenseCreatedDomainEvent>,
 	IDomainEventHandler<ExpenseUpdatedDomainEvent>,
 	IDomainEventHandler<ExpenseDeletedDomainEvent>,
-
-	// PackingList
-	IDomainEventHandler<PackingListUpdatedDomainEvent>,
 
 	// EmailInvitation
 	IDomainEventHandler<EmailInvitationCreatedDomainEvent>,
@@ -415,35 +410,6 @@ public class RealTimeEventsHandler :
 				.ExpenseDeleted(message);
 
 			await NotifyBudgetUpdatesAsync(domainEvent.TripId, domainEvent.InvolvedUserIds);
-		});
-	}
-
-	#endregion
-
-
-	#region PackingList
-
-	public async Task Handle(PackingListUpdatedDomainEvent domainEvent, CancellationToken cancellationToken)
-	{
-		await HandleWithTrace(domainEvent, "PackingListUpdated", async () =>
-		{
-			var packingList = await unitOfWork.PackingListRepository.FindSummary(
-				domainEvent.TripId,
-				domainEvent.UserId
-			);
-
-			if (packingList is null)
-				return;
-
-			var message = new PackingListUpdatedMessage(
-				domainEvent.TripId,
-				domainEvent.UserId,
-				packingList
-			);
-
-			await hubContext.Clients
-				.User(domainEvent.UserId.ToString())
-				.PackingListUpdated(message);
 		});
 	}
 
