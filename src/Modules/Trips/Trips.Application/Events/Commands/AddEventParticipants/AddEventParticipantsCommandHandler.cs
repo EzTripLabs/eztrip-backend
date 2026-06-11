@@ -2,6 +2,7 @@ using MediatR;
 using Microsoft.Extensions.Logging;
 using Shared.Kernel.Abstractions;
 using Trips.Application.Abstractions;
+using Trips.Domain.Events.Trip.Event;
 using Trips.Domain.Repositories;
 
 namespace Trips.Application.Events.Commands.AddEventParticipants;
@@ -42,7 +43,12 @@ public class AddEventParticipantsCommandHandler : CommandHandler<AddEventPartici
 		}
 
 		if (newUserIds.Count > 0)
+		{
 			await UnitOfWork.EventParticipantRepository.BulkInsert(request.EventId, newUserIds);
+
+			DomainEvents.Add(new EventUpdatedDomainEvent(request.EventId, request.TripId));
+			await DispatchDomainEventsAsync(cancellationToken);
+		}
 
 		return Result<Guid>.Success(request.EventId);
 	}
