@@ -4,13 +4,13 @@ using Trips.Domain.Repositories;
 
 namespace Trips.Application.Events.Queries.GetEventDetails;
 
-public class GetEventDetailsQueryHandler : IQueryHandler<GetEventDetailsQuery, EventDetailsResult?>
+public class GetEventDetailsQueryHandler : IQueryHandler<GetEventDetailsQuery, EventSummary?>
 {
 	private readonly IUnitOfWork unitOfWork;
 
 	public GetEventDetailsQueryHandler(IUnitOfWork unitOfWork) => this.unitOfWork = unitOfWork;
 
-	public async Task<EventDetailsResult?> Handle(GetEventDetailsQuery request, CancellationToken cancellationToken)
+	public async Task<EventSummary?> Handle(GetEventDetailsQuery request, CancellationToken cancellationToken)
 	{
 		var tripEvent = await unitOfWork.EventRepository.FindById(request.EventId).ConfigureAwait(false);
 
@@ -19,12 +19,10 @@ public class GetEventDetailsQueryHandler : IQueryHandler<GetEventDetailsQuery, E
 
 		var participantsIds = await unitOfWork.EventParticipantRepository.FindUserIdsByEventId(tripEvent.Id).ConfigureAwait(false);
 
-		var eventSummary = new EventSummary(tripEvent, participantsIds);
+		var expensesIds = await unitOfWork.EventRepository.FindEventExpensesIds(request.EventId).ConfigureAwait(false);
 
-		var expenses = await unitOfWork.ExpenseRepository
-			.FindByEventId(request.EventId, request.TripId, request.RequesterUserId)
-			.ConfigureAwait(false);
+		var eventSummary = new EventSummary(tripEvent, participantsIds, expensesIds);
 
-		return new EventDetailsResult(eventSummary, expenses);
+		return eventSummary;
 	}
 }

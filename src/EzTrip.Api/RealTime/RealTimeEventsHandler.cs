@@ -493,7 +493,9 @@ public class RealTimeEventsHandler :
 
 		var participantsIds = await unitOfWork.EventParticipantRepository.FindUserIdsByEventId(eventId);
 
-		return new EventSummary(tripEvent, participantsIds);
+		var expensesIds = await unitOfWork.EventRepository.FindEventExpensesIds(eventId);
+
+		return new EventSummary(tripEvent, participantsIds, expensesIds);
 	}
 
 	private async Task NotifyBudgetUpdatesAsync(Guid tripId, IEnumerable<Guid> userIds)

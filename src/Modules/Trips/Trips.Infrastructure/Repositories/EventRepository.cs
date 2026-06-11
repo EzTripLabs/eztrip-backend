@@ -79,6 +79,52 @@ public class EventRepository : IEventRepository
 		return result.Select(dao => dao.Export());
 	}
 
+	public async Task<IEnumerable<Guid>> FindEventExpensesIds(Guid eventId)
+	{
+		var sql = @"
+			SELECT
+				e.id
+			FROM expenses e
+			WHERE
+				e.event_id = @eventId
+			ORDER BY
+				e.created_at ASC
+		";
+
+		return await connection.QueryAsync<Guid>(
+			sql,
+			new { eventId },
+			transaction
+		);
+	}
+
+	public async Task<Dictionary<Guid, IEnumerable<Guid>>> FindEventsExpensesIds(IEnumerable<Guid> eventsIds)
+	{
+		var sql = @"
+			SELECT
+				e.event_id,
+				e.id
+			FROM expenses e
+			WHERE
+				e.id = ANY(@eventsIds)
+			ORDER BY
+				e.event_id ASC, e.created_at ASC
+		";
+
+		var rows = await connection.QueryAsync<(Guid EventId, Guid ExpenseId)>(
+			sql,
+			new { eventsIds },
+			transaction
+		);
+
+		return rows
+			.GroupBy(x => x.EventId)
+			.ToDictionary(
+				g => g.Key,
+				g => g.Select(x => x.ExpenseId)
+			);
+	}
+
 	private const string UpdateSql = @"
 		UPDATE events
 		SET start_at = @start_at, end_at = @end_at, name = @name, address = @address,

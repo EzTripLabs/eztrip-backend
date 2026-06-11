@@ -11,8 +11,13 @@ public class EventSummary
 	public Dictionary<string, string> Metadata { get; }
 	public Guid? CreatedBy { get; }
 	public IEnumerable<Guid> ParticipantsIds { get; }
+	public IEnumerable<Guid> ExpensesIds { get; }
 
-	public EventSummary(Entities.Trip.Event.Event tripEvent, IEnumerable<Guid> participantsIds)
+	public EventSummary(
+		Entities.Trip.Event.Event tripEvent,
+		IEnumerable<Guid> participantsIds,
+		IEnumerable<Guid> expensesIds
+	)
 	{
 		Id = tripEvent.Id;
 		StartAt = tripEvent.StartAt;
@@ -23,5 +28,6 @@ public class EventSummary
 		CreatedBy = tripEvent.CreatedBy;
 		Metadata = tripEvent.Metadata;
 		ParticipantsIds = participantsIds;
+		ExpensesIds = expensesIds;
 	}
 }

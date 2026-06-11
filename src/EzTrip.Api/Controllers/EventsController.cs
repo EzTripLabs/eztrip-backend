@@ -13,6 +13,7 @@ using Trips.Application.Events.Commands.RemoveEventParticipant;
 using Trips.Application.Events.Commands.UpdateEvent;
 using Trips.Application.Events.Queries.GetEventDetails;
 using Trips.Application.Events.Queries.GetEventsByTripId;
+using Trips.Domain.Aggregates.Trip.Event;
 using Trips.Domain.ValueObjects;
 
 namespace EzTrip.Api.Controllers;
@@ -44,7 +45,7 @@ public class EventsController : ControllerBase
 
 	[HttpGet("{eventId:guid}")]
 	[ParticipantPermission]
-	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(GetEventDetailsResponse))]
+	[ProducesResponseType(StatusCodes.Status200OK, Type = typeof(EventSummary))]
 	[ProducesResponseType(StatusCodes.Status403Forbidden)]
 	[ProducesResponseType(StatusCodes.Status404NotFound)]
 	[ProducesResponseType(StatusCodes.Status500InternalServerError)]
@@ -62,7 +63,7 @@ public class EventsController : ControllerBase
 		if (result is null)
 			return NotFound("Event not found");
 
-		return Ok(GetEventDetailsResponse.FromResult(result));
+		return Ok(result);
 	}
 
 	[HttpPost("generate")]

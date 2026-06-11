@@ -5,10 +5,12 @@ namespace Trips.Domain.Repositories;
 public interface IEventRepository
 {
 	Task Insert(Event ev);
-	Task BulkInsert(IEnumerable<Event> events);
-	Task<Event?> FindById(Guid id);
-	Task<IEnumerable<Event>> FindByTripId(Guid tripId);
-	Task Update(Event ev);
-	Task Delete(Guid id);
-	Task DeleteByTripId(Guid tripId);
+	public Task BulkInsert(IEnumerable<Event> events);
+	public Task<Event?> FindById(Guid id);
+	public Task<IEnumerable<Guid>> FindEventExpensesIds(Guid eventId);
+	public Task<Dictionary<Guid, IEnumerable<Guid>>> FindEventsExpensesIds(IEnumerable<Guid> eventsIds);
+	public Task<IEnumerable<Event>> FindByTripId(Guid tripId);
+	public Task Update(Event ev);
+	public Task Delete(Guid id);
+	public Task DeleteByTripId(Guid tripId);
 }

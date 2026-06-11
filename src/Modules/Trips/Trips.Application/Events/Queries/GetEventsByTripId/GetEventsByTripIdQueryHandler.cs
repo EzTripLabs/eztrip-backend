@@ -23,7 +23,9 @@ public class GetEventsByTripIdQueryHandler : IQueryHandler<GetEventsByTripIdQuer
 		{
 			var participantsIds = await unitOfWork.EventParticipantRepository.FindUserIdsByEventId(tripEvent.Id);
 
-			result.Add(new EventSummary(tripEvent, participantsIds));
+			var expensesIds = await unitOfWork.EventRepository.FindEventExpensesIds(tripEvent.Id);
+
+			result.Add(new EventSummary(tripEvent, participantsIds, expensesIds));
 		}
 
 		return result;
