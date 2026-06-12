@@ -6,7 +6,7 @@ on:
 env:
   ECR_REPOSITORY: eztrip/backend
   EB_APPLICATION_NAME: eztrip-backend
-  EB_ENVIRONMENT_NAME: eztrip-backend-dev
+  EB_ENVIRONMENT_NAME: eztrip-backend-single-prod
 
 jobs:
   deploy:
