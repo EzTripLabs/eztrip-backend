@@ -33,7 +33,7 @@ public static class RateLimitingExtensions
                         $"user:{userId}",
                         _ => new SlidingWindowRateLimiterOptions
                         {
-                            PermitLimit = 160,
+                            PermitLimit = 180,
                             Window = TimeSpan.FromMinutes(1),
                             SegmentsPerWindow = 6,
                             AutoReplenishment = true
@@ -57,7 +57,7 @@ public static class RateLimitingExtensions
                     context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
                     _ => new SlidingWindowRateLimiterOptions
                     {
-                        PermitLimit = 10,
+                        PermitLimit = 20,
                         Window = TimeSpan.FromMinutes(1),
                         SegmentsPerWindow = 6,
                         AutoReplenishment = true
