@@ -59,7 +59,7 @@ public class TripRepository : ITripRepository
 				u.id = @userId
 				AND t.deleted_at IS NULL
 			ORDER BY
-				t.name ASC
+				t.updated_at DESC
 		";
 
 		var result = await connection.QueryAsync<TripDao>(sql, param: new { userId }, transaction).ConfigureAwait(false);
